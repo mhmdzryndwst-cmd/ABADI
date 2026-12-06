@@ -167,6 +167,65 @@ func _run_tests() -> void:
     var vehicle_profiles: Array[Dictionary] = game.get("vehicles")
     if not _expect(int(vehicle_profiles[0]["capacity"]) == 18 and int(vehicle_profiles[2]["capacity"]) == 42 and int(vehicle_profiles[4]["capacity"]) == 55, "Pickup families must retain their distinct payload capacities"): return
     if not _expect(float(vehicle_profiles[3]["speed"]) > float(vehicle_profiles[0]["speed"]), "Hilux should retain a higher base speed than the classic Pikan pickup"): return
+
+    # Vehicle purchases, switching, refueling, repairs and upgrades must persist atomically.
+    game.set("money", 1000000)
+    game.set("owned_vehicles", [0])
+    game.set("vehicle_index", 0)
+    game.set("fuel", 50.0)
+    game.set("vehicle_damage", 20.0)
+    var next_vehicle_price := int(vehicle_profiles[1]["price"])
+    game.call("_buy_next_vehicle")
+    var purchased_vehicles: Array = game.get("owned_vehicles")
+    if not _expect(purchased_vehicles.has(1) and int(game.get("vehicle_index")) == 1, "Buying a pickup should add ownership and select the new vehicle"): return
+    if not _expect(int(game.get("money")) == 1000000-next_vehicle_price and is_equal_approx(float(game.get("vehicle_damage")), 0.0), "Vehicle purchase should charge once and initialize the purchased vehicle"): return
+    var purchase_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(purchase_file != null, "Vehicle purchase should write a save file"): return
+    var purchase_save = JSON.parse_string(purchase_file.get_as_text())
+    purchase_file.close()
+    if not _expect(typeof(purchase_save) == TYPE_DICTIONARY and (purchase_save["owned_vehicles"] as Array).has(1), "Vehicle ownership should be present in the persisted save"): return
+
+    game.call("_cycle_vehicle", -1)
+    if not _expect(int(game.get("vehicle_index")) == 0, "Switching owned pickups should select the previous vehicle"): return
+    var switch_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var switch_save = JSON.parse_string(switch_file.get_as_text())
+    switch_file.close()
+    if not _expect(int(switch_save["vehicle_index"]) == 0, "Selected vehicle should persist after switching"): return
+
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(5, -5))
+    game.set("fuel", 0.0)
+    game.set("money", 1000000)
+    var tank_capacity := float(game.call("_vehicle_fuel_capacity"))
+    var refuel_cost := int(tank_capacity*35.0)
+    game.call("_refuel")
+    if not _expect(is_equal_approx(float(game.get("fuel")), tank_capacity) and int(game.get("money")) == 1000000-refuel_cost, "Refueling should fill the tank and charge the calculated cost"): return
+    var refuel_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var refuel_save = JSON.parse_string(refuel_file.get_as_text())
+    refuel_file.close()
+    if not _expect(is_equal_approx(float(refuel_save["fuel"]), tank_capacity) and int(refuel_save["money"]) == 1000000-refuel_cost, "Refueling result and payment should persist together"): return
+
+    game.set("truck_pos", Vector2(8, -5))
+    game.set("vehicle_damage", 20.0)
+    game.set("money", 1000000)
+    game.call("_repair_vehicle")
+    if not _expect(is_equal_approx(float(game.get("vehicle_damage")), 0.0) and int(game.get("money")) == 998200, "Repairing should clear damage and charge the repair bill"): return
+    var repair_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var repair_save = JSON.parse_string(repair_file.get_as_text())
+    repair_file.close()
+    if not _expect(is_equal_approx(float(repair_save["vehicle_damage"]), 0.0) and int(repair_save["money"]) == 998200, "Repair state and payment should persist together"): return
+
+    game.set("in_vehicle", false)
+    game.set("money", 1000000)
+    game.set("vehicle_engine_level", 0)
+    game.set("vehicle_capacity_level", 0)
+    game.set("vehicle_fuel_level", 0)
+    game.call("_upgrade_vehicle")
+    if not _expect(int(game.get("vehicle_engine_level")) == 1 and int(game.get("money")) == 998200, "Vehicle upgrade should apply one level and deduct its price"): return
+    var upgrade_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var upgrade_save = JSON.parse_string(upgrade_file.get_as_text())
+    upgrade_file.close()
+    if not _expect(int(upgrade_save["vehicle_engine_level"]) == 1 and int(upgrade_save["money"]) == 998200, "Vehicle upgrade and payment should persist together"): return
     var crop_value_wheat := int(game.call("_crop_market_value", "wheat", 2))
     var crop_value_pumpkin := int(game.call("_crop_market_value", "pumpkin", 2))
     if not _expect(crop_value_pumpkin > crop_value_wheat, "Pumpkin should retain a higher crop-specific market value than wheat"): return

@@ -742,21 +742,52 @@ func _typed_crop_stock_total(stock: Dictionary) -> int:
     return total
 
 
+func _vehicle_transaction_snapshot() -> Dictionary:
+    return {
+        "money":money, "fuel":fuel, "vehicle_damage":vehicle_damage,
+        "vehicle_index":vehicle_index, "owned_vehicles":owned_vehicles.duplicate(),
+        "vehicle_engine_level":vehicle_engine_level,
+        "vehicle_capacity_level":vehicle_capacity_level,
+        "vehicle_fuel_level":vehicle_fuel_level
+    }
+
+
+func _finish_vehicle_transaction(snapshot: Dictionary, success_message: String) -> bool:
+    if _save_game_silent():
+        _say(success_message)
+        return true
+    money = int(snapshot["money"])
+    fuel = float(snapshot["fuel"])
+    vehicle_damage = float(snapshot["vehicle_damage"])
+    vehicle_index = int(snapshot["vehicle_index"])
+    owned_vehicles.clear()
+    for previous_vehicle in snapshot["owned_vehicles"]:
+        owned_vehicles.append(int(previous_vehicle))
+    vehicle_engine_level = int(snapshot["vehicle_engine_level"])
+    vehicle_capacity_level = int(snapshot["vehicle_capacity_level"])
+    vehicle_fuel_level = int(snapshot["vehicle_fuel_level"])
+    _say("ذخیره تغییرات خودرو ناموفق بود؛ پول و وضعیت خودرو به حالت قبل برگشت.")
+    return false
+
+
 func _upgrade_vehicle() -> void:
     var total_level := vehicle_engine_level + vehicle_capacity_level + vehicle_fuel_level
     if total_level >= 6: _say("ارتقای بیشتری برای این خودرو وجود ندارد."); return
     var cost := 1800 + total_level * 1200
     if money < cost: _say("برای ارتقا %d تومان نیاز داری." % cost); return
+    var previous := _vehicle_transaction_snapshot()
     money -= cost
+    var result_message := ""
     if vehicle_engine_level <= vehicle_capacity_level and vehicle_engine_level <= vehicle_fuel_level:
         vehicle_engine_level += 1
-        _say("قدرت موتور ارتقا یافت.")
+        result_message = "قدرت موتور ارتقا یافت."
     elif vehicle_capacity_level <= vehicle_fuel_level:
         vehicle_capacity_level += 1
-        _say("ظرفیت بار خودرو ارتقا یافت.")
+        result_message = "ظرفیت بار خودرو ارتقا یافت."
     else:
         vehicle_fuel_level += 1
-        _say("مصرف سوخت خودرو بهبود یافت.")
+        result_message = "مصرف سوخت خودرو بهبود یافت."
+    _finish_vehicle_transaction(previous, result_message)
 
 func _deliver_order() -> void:
     if not in_vehicle or not _near(truck_pos,Vector2(7,-3),4.0):
@@ -2326,35 +2357,53 @@ func _buy_next_vehicle() -> void:
     if next<0: _say("همه خودروها را خریده‌ای."); return
     var price := int(vehicles[next]["price"])
     if money<price: _say("برای خرید %s پول کافی نداری." % vehicles[next]["name"]); return
-    money-=price; owned_vehicles.append(next); vehicle_index=next
-    fuel=float(vehicles[next]["fuel"]); vehicle_damage=0.0
-    _say("%s خریداری شد." % vehicles[next]["name"])
+    var previous := _vehicle_transaction_snapshot()
+    money -= price
+    owned_vehicles.append(next)
+    vehicle_index = next
+    fuel = float(vehicles[next]["fuel"])
+    vehicle_damage = 0.0
+    _finish_vehicle_transaction(previous, "%s خریداری شد." % vehicles[next]["name"])
+
 
 func _cycle_vehicle(direction: int) -> void:
     if in_vehicle: return
     if owned_vehicles.size()<2: _say("فعلاً فقط یک خودرو داری."); return
+    var previous := _vehicle_transaction_snapshot()
     var idx := owned_vehicles.find(vehicle_index)
     idx=(idx+direction+owned_vehicles.size())%owned_vehicles.size()
     vehicle_index=owned_vehicles[idx]
     fuel=minf(fuel,float(_current_vehicle()["fuel"]))
-    _say("خودروی انتخاب‌شده: %s" % _current_vehicle()["name"])
+    _finish_vehicle_transaction(previous, "خودروی انتخاب‌شده: %s" % _current_vehicle()["name"])
+
 
 func _refuel() -> void:
     if not in_vehicle or not _near(truck_pos,Vector2(5,-5),3.0):
         _say("برای سوخت‌گیری با وانت کنار پمپ بنزین برو."); return
     var tank_capacity := _vehicle_fuel_capacity()
     var cost := int(maxf(0.0, tank_capacity-fuel)*35.0)
+    if cost <= 0:
+        _say("باک خودرو پر است.")
+        return
     if money<cost: _say("پول کافی برای سوخت‌گیری نداری."); return
-    money-=cost; fuel=tank_capacity
-    _say("باک پر شد؛ %d تومان پرداخت کردی." % cost)
+    var previous := _vehicle_transaction_snapshot()
+    money -= cost
+    fuel = tank_capacity
+    _finish_vehicle_transaction(previous, "باک پر شد؛ %d تومان پرداخت کردی." % cost)
+
 
 func _repair_vehicle() -> void:
     if not in_vehicle or not _near(truck_pos,Vector2(8,-5),3.0):
         _say("برای تعمیر با وانت کنار تعمیرگاه برو."); return
+    if vehicle_damage <= 0.0:
+        _say("خودرو نیازی به تعمیر ندارد.")
+        return
     var cost := int(vehicle_damage*90.0)
     if money<cost: _say("پول کافی برای تعمیر نداری."); return
-    money-=cost; vehicle_damage=0.0
-    _say("خودرو تعمیر شد.")
+    var previous := _vehicle_transaction_snapshot()
+    money -= cost
+    vehicle_damage = 0.0
+    _finish_vehicle_transaction(previous, "خودرو تعمیر شد.")
 
 func _interact_vehicle() -> void:
     if _near(truck_pos,Vector2(7,-3),3.0): _try_sell()
