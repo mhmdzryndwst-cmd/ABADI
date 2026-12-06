@@ -4,11 +4,10 @@
  <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#b9d77c"/><stop offset="1" stop-color="#477744"/></linearGradient>
  <linearGradient id="bag" x2="0" y2="1"><stop stop-color="#e6c58a"/><stop offset="1" stop-color="#9a6840"/></linearGradient>
  <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#d8f2e7"/><stop offset="1" stop-color="#4f9b85"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
 </defs>
 <!-- 0 Wheat: golden ripe ear -->
 <g transform="translate(0 0)">
- <ellipse cx="64" cy="111" rx="33" ry="7" fill="#241b13" opacity=".22" filter="url(#shadow)"/>
+ <ellipse cx="64" cy="111" rx="33" ry="7" fill="#241b13" opacity=".22"/>
  <path d="M64 112 Q61 70 66 23" fill="none" stroke="#527b3d" stroke-width="6" stroke-linecap="round"/>
  <path d="M64 84 Q37 75 29 56 Q50 55 64 72 M64 96 Q88 83 99 63 Q77 65 64 84" fill="url(#leaf)" stroke="#466b38" stroke-width="2"/>
  <g fill="url(#gold)" stroke="#a56d24" stroke-width="1.5">
