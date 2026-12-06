@@ -16,6 +16,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Extract uploaded source archive when present
+        run: |
+          if [ -f Abadi-source.zip ] && [ ! -f Abadi_Godot_Project/project.godot ]; then
+            unzip -q Abadi-source.zip
+          fi
+
       - name: Verify source project
         run: |
           test -f Abadi_Godot_Project/project.godot
