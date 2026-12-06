@@ -929,7 +929,10 @@ func _draw_game_panel() -> void:
     match active_panel:
         GamePanel.INVENTORY:
             _text_left("وسایل و محصولات همراه تو", Vector2(365, 225), 18, Color("#e8d8b5"), 520)
-            var seed_summary := "  •  ".join(["%s: %d" % [str(c["name"]), int(seed_stock.get(str(c["id"]), 0))] for c in crop_catalog])
+            var seed_summary := ""
+            for c in crop_catalog:
+                if not seed_summary.is_empty(): seed_summary += "  •  "
+                seed_summary += "%s: %d" % [str(c["name"]), int(seed_stock.get(str(c["id"]), 0))]
             _text_left("بذرها: " + seed_summary, Vector2(365, 590), 14, Color("#c9d9b8"), 540)
             _text_left("کود: %d" % fertilizer, Vector2(365, 615), 14, Color("#e5c98d"), 180)
             var items := [["بذر", seeds], ["محصول برداشت‌شده", harvest], ["تخم‌مرغ", eggs], ["شیر", milk], ["خوراک دام", feed], ["بار وانت", cargo + carried_eggs + carried_milk], ["سوخت خودرو", "%d%%" % int(fuel / maxf(1.0, _vehicle_fuel_capacity()) * 100.0)], ["پول نقد", "%d تومان" % money]]
