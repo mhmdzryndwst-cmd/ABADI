@@ -1781,9 +1781,7 @@ func _collect_milk() -> void:
 
 
 func _buy_supplies() -> void:
-    if _near(player_pos, Vector2(-4,-2), 3.0) or _near(player_pos, Vector2(3,-2), 3.0):
-        if money < 500:
-            _say("خرید تکی بذر و لوازم از بخش کالاهای فروشگاه انجام می‌شود.")
+    _say("برای خرید هر بذر یا وسیله، تصویر همان کالا را در فروشگاه لمس کن.")
 
 func _buy_animal() -> void:
     if _near(player_pos,Vector2(-5,-4),3.0) and money>=250:
