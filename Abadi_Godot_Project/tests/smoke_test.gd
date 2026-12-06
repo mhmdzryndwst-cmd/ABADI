@@ -200,6 +200,27 @@ func _run_tests() -> void:
     if not _expect(int(land_save["land_level"]) == 1 and int(land_save["money"]) == 5000, "Land expansion and payment should persist together"): return
     if not _expect((game.get("crop_cells") as Array).size() == 24, "First land expansion should unlock the larger field grid"): return
 
+    game.set("chickens", 2)
+    game.set("cows", 1)
+    game.set("feed", 3)
+    game.set("eggs", 0)
+    game.set("milk", 0)
+    game.set("animal_happiness", 55)
+    if not _expect(bool(game.call("_produce_animal_goods")), "Animal production should complete when the save succeeds"): return
+    if not _expect(int(game.get("feed")) == 0 and int(game.get("eggs")) == 2 and int(game.get("milk")) == 1, "Fed animals should consume feed and produce their matching goods"): return
+    var production_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var production_save = JSON.parse_string(production_file.get_as_text())
+    production_file.close()
+    if not _expect(int(production_save["feed"]) == 0 and int(production_save["eggs"]) == 2 and int(production_save["milk"]) == 1, "Animal production and feed use should persist together"): return
+
+    game.set("animals_petted_today", false)
+    game.set("animal_happiness", 55)
+    game.call("_care_for_animals")
+    var care_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var care_save = JSON.parse_string(care_file.get_as_text())
+    care_file.close()
+    if not _expect(int(care_save["animal_happiness"]) == 70 and bool(care_save["animals_petted_today"]), "Animal care and daily limit should persist together"): return
+
     # Vehicle purchases, switching, refueling, repairs and upgrades must persist atomically.
     game.set("money", 1000000)
     game.set("owned_vehicles", [0])

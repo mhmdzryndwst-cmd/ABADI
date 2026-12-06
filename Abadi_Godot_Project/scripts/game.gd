@@ -420,22 +420,7 @@ func _process(delta: float) -> void:
     animal_timer += delta
     if animal_timer >= 35.0:
         animal_timer = 0.0
-        var animals := chickens + cows
-        if animals > 0:
-            var ration: Dictionary = _allocate_animal_feed(feed)
-            var fed_chickens := int(ration["chickens"])
-            var fed_cows := int(ration["cows"])
-            var fed_animals := fed_chickens + fed_cows
-            feed -= fed_animals
-            var care_bonus := 1.0 + float(animal_happiness) / 100.0 * 0.25
-            eggs += int(round(float(fed_chickens) * care_bonus))
-            milk += int(round(float(fed_cows) * care_bonus))
-            if fed_animals == animals:
-                _say("همه دام‌ها تغذیه شدند؛ شادی %d%% تولید را افزایش داد." % animal_happiness)
-            elif fed_animals > 0:
-                _say("خوراک فقط به بخشی از دام‌ها رسید؛ تولید متناسب با دام‌های تغذیه‌شده ثبت شد.")
-            else:
-                _say("خوراک دام تمام شده است؛ برای تولید دوباره خوراک تهیه کن.")
+        _produce_animal_goods()
 
     for car in traffic:
         car["x"] = float(car["x"]) + float(car["dir"]) * float(car["speed"]) * delta
@@ -1377,6 +1362,37 @@ func _draw_villager() -> void:
     _draw_atlas_sprite(Vector2i(6, 3), p + Vector2(0, -2 + bob), Vector2(58, 70))
     _draw_atlas_sprite(Vector2i(7, 3), _world_point(villager_pos + Vector2(0.65, 0.38)) + Vector2(0, bob), Vector2(42, 40))
 
+func _produce_animal_goods() -> bool:
+    var animals := chickens + cows
+    if animals <= 0:
+        return true
+    var ration: Dictionary = _allocate_animal_feed(feed)
+    var fed_chickens := int(ration["chickens"])
+    var fed_cows := int(ration["cows"])
+    var fed_animals := fed_chickens + fed_cows
+    if fed_animals <= 0:
+        _say("خوراک دام تمام شده است؛ برای تولید دوباره خوراک تهیه کن.")
+        return true
+    var previous_feed := feed
+    var previous_eggs := eggs
+    var previous_milk := milk
+    feed -= fed_animals
+    var care_bonus := 1.0 + float(animal_happiness) / 100.0 * 0.25
+    eggs += int(round(float(fed_chickens) * care_bonus))
+    milk += int(round(float(fed_cows) * care_bonus))
+    if not _save_game_silent():
+        feed = previous_feed
+        eggs = previous_eggs
+        milk = previous_milk
+        _say("ذخیره تولید دام ناموفق بود؛ خوراک و محصولات به حالت قبل برگشت.")
+        return false
+    if fed_animals == animals:
+        _say("همه دام‌ها تغذیه شدند؛ شادی %d%% تولید را افزایش داد." % animal_happiness)
+    else:
+        _say("خوراک فقط به بخشی از دام‌ها رسید؛ تولید متناسب با دام‌های تغذیه‌شده ذخیره شد.")
+    return true
+
+
 func _allocate_animal_feed(available_feed: int) -> Dictionary:
     var animal_total := chickens + cows
     if animal_total <= 0 or available_feed <= 0:
@@ -1403,9 +1419,16 @@ func _care_for_animals() -> void:
     if animals_petted_today:
         _say("امروز به دام‌ها رسیدگی کرده‌ای؛ فردا دوباره به دیدنشان بیا.")
         return
+    var previous_happiness := animal_happiness
+    var previous_petted := animals_petted_today
     animals_petted_today = true
     animal_happiness = mini(100, animal_happiness + 15)
-    _say("به دام‌ها رسیدگی کردی. شادابی آن‌ها به %d%% رسید؛ خوراک کافی هم برای تولید لازم است." % animal_happiness)
+    if _save_game_silent():
+        _say("به دام‌ها رسیدگی کردی. شادابی آن‌ها به %d%% رسید؛ خوراک کافی هم برای تولید لازم است." % animal_happiness)
+    else:
+        animal_happiness = previous_happiness
+        animals_petted_today = previous_petted
+        _say("ذخیره رسیدگی به دام‌ها ناموفق بود؛ تغییرات اعمال نشد.")
 
 func _talk_to_villager() -> void:
     if villager_last_chat_day != day:
