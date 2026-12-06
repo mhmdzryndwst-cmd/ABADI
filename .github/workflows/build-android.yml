@@ -76,7 +76,18 @@ jobs:
         shell: bash
         run: |
           python3 -c 'from pathlib import Path; p=Path("Abadi_Godot_Project/scripts/game.gd"); a=p.read_text(encoding="utf-8").splitlines(); assert len(a)>=614 and "var h" in a[613], "Unexpected source at game.gd:614"; a[613]=a[613].replace("var h", "var h: float", 1); p.write_text("\n".join(a)+"\n", encoding="utf-8")'
-          python3 -c 'from pathlib import Path; import re; p=Path("Abadi_Godot_Project/export_presets.cfg"); s=p.read_text(encoding="utf-8"); keys=("keystore/debug","keystore/debug_user","keystore/debug_password"); [(None if re.search(r"(?m)^"+re.escape(k)+r"=",s) else None) for k in keys]; s="\n".join((k+"=\"\"" if re.match(r"^"+re.escape(k)+r"=",line) else line) for line in s.splitlines()); [None for k in keys if k in s]; p.write_text(s+"\n",encoding="utf-8")'
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("Abadi_Godot_Project/export_presets.cfg")
+          lines = p.read_text(encoding="utf-8").splitlines()
+          keys = ("keystore/debug", "keystore/debug_user", "keystore/debug_password")
+          for i, line in enumerate(lines):
+              for key in keys:
+                  if line.startswith(key + "="):
+                      lines[i] = key + '=""'
+          p.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          PY
 
       - name: Import and validate project
         run: |
