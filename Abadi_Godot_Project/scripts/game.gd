@@ -1028,18 +1028,14 @@ func _draw_game_panel() -> void:
                 draw_rect(r, slot_color, true)
                 draw_rect(r, Color("#e3c27b", 0.95) if is_selected else Color(0.78, 0.69, 0.49, 0.42), false, 1.5 if is_selected else 1.0)
                 draw_rect(Rect2(r.position + Vector2(7, 7), Vector2(42, 42)), Color("#d2b56e", 0.16), true)
-                var glyph := "🌾"
-                match str(item["kind"]):
-                    "seed": glyph = "✦"
-                    "crop": glyph = "▥"
-                    "egg": glyph = "●"
-                    "milk": glyph = "◒"
-                    "feed": glyph = "✿"
-                    "fertilizer": glyph = "＋"
-                    "pesticide": glyph = "◇"
-                    "compost": glyph = "❖"
-                    "money": glyph = "＄"
-                _text(glyph, Vector2(r.position.x + 28, r.position.y + 36), 22, Color("#f3d48b"))
+                var icon_tint := Color("#d8b86c")
+                if str(item["kind"]) == "seed":
+                    match str(item["id"]):
+                        "corn": icon_tint = Color("#e5c34f")
+                        "pumpkin": icon_tint = Color("#df8b45")
+                        "turnip": icon_tint = Color("#c7a2d8")
+                        _: icon_tint = Color("#d8b86c")
+                _draw_inventory_icon(str(item["kind"]), r.position + Vector2(28, 29), icon_tint)
                 _text_left(str(item["name"]), Vector2(r.position.x + 56, r.position.y + 23), 13, Color("#e5dcc4"), 124)
                 _text_left("× " + str(item["count"]), Vector2(r.position.x + 56, r.position.y + 46), 17, Color("#fff0c8"), 124)
             _text_left("موجودی ابزار و بذرها در ذخیره بازی نگهداری می‌شود.", Vector2(365, 545), 13, Color("#b8c8b3"), 520)
@@ -1093,6 +1089,47 @@ func _draw_game_panel() -> void:
         GamePanel.MAP:
             _text_left("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
             _draw_minimap()
+
+func _draw_inventory_icon(kind: String, center: Vector2, tint: Color) -> void:
+    # Small original pixel-art icons; no platform emoji or external font glyphs required.
+    var ink := tint.darkened(0.42)
+    match kind:
+        "seed":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(-12, -8), center + Vector2(12, -8), center + Vector2(9, 12), center + Vector2(-9, 12)]), tint)
+            draw_rect(Rect2(center + Vector2(-8, -12), Vector2(16, 5)), ink)
+            draw_line(center + Vector2(-6, -2), center + Vector2(6, -2), Color("#fff0bd"), 2)
+            draw_circle(center + Vector2(0, 5), 2.5, ink)
+        "crop":
+            draw_line(center + Vector2(0, 12), center + Vector2(0, -11), ink, 3)
+            draw_line(center + Vector2(0, 3), center + Vector2(-10, -5), tint, 4)
+            draw_line(center + Vector2(0, -2), center + Vector2(9, -11), tint.lightened(0.12), 4)
+            draw_line(center + Vector2(0, -7), center + Vector2(-6, -15), tint, 3)
+            draw_line(center + Vector2(0, -7), center + Vector2(7, -16), tint, 3)
+        "egg":
+            draw_ellipse_safe(center + Vector2(0, 1), Vector2(9, 12), Color("#f2e7cb"))
+            draw_circle(center + Vector2(-3, -4), 2, Color("#ffffff", 0.8))
+        "milk":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(-8, -10), center + Vector2(8, -10), center + Vector2(7, 12), center + Vector2(-7, 12)]), Color("#e7e6d9"))
+            draw_rect(Rect2(center + Vector2(-5, -14), Vector2(10, 5)), Color("#9fc5d0"))
+            draw_rect(Rect2(center + Vector2(-6, 0), Vector2(12, 4)), Color("#8ab6c5"))
+        "feed", "fertilizer", "compost":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(-11, -7), center + Vector2(11, -7), center + Vector2(8, 12), center + Vector2(-8, 12)]), tint)
+            draw_line(center + Vector2(-9, -7), center + Vector2(9, -7), ink, 3)
+            draw_line(center + Vector2(-6, 0), center + Vector2(6, 0), Color("#fff0bd"), 2)
+            if kind == "compost":
+                draw_circle(center + Vector2(-3, 5), 2, ink)
+                draw_circle(center + Vector2(4, 4), 2, ink)
+        "pesticide":
+            draw_rect(Rect2(center + Vector2(-7, -8), Vector2(14, 20)), tint)
+            draw_rect(Rect2(center + Vector2(-4, -13), Vector2(8, 6)), ink)
+            draw_rect(Rect2(center + Vector2(-5, -1), Vector2(10, 6)), Color("#e8e4cb"))
+        "money":
+            draw_circle(center + Vector2(0, 1), 12, Color("#b58c3f"))
+            draw_circle(center + Vector2(0, 1), 8, Color("#efd17b"))
+            draw_line(center + Vector2(-3, -4), center + Vector2(3, -4), ink, 2)
+            draw_line(center + Vector2(0, -5), center + Vector2(0, 8), ink, 2)
+        _:
+            draw_circle(center, 10, tint)
 
 func _handle_panel_input(pos: Vector2) -> void:
     if panel_close_rect.has_point(pos):
