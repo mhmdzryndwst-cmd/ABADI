@@ -1047,7 +1047,8 @@ func _draw_game_panel() -> void:
                 var row := int(i / 3)
                 var r := Rect2(350 + col * 198, 263 + row * 66, 186, 58)
                 var item: Dictionary = inventory_items[i]
-                var is_selected := str(item["kind"]) == "seed" and crop_catalog[selected_crop]["id"] == item["id"]
+                var item_kind := str(item["kind"])
+                var is_selected := (item_kind == "seed" and crop_catalog[selected_crop]["id"] == item["id"]) or (item_kind == "fertilizer" and selected_tool == "fertilize") or (item_kind == "pesticide" and selected_tool == "spray") or (item_kind == "compost" and selected_tool == "compost")
                 var slot_color := Color("#38553d") if is_selected else Color("#263b30")
                 draw_rect(r, Color("#18271f"), true)
                 draw_rect(r, slot_color, true)
