@@ -119,6 +119,18 @@ func _run_tests() -> void:
     if not _expect(int(game.get("compost")) == 0, "Compost should be consumed"): return
     if not _expect(int((game.get("soil_quality") as Array)[0]) == 92, "Compost should improve soil quality"): return
 
+    game.set("selected_tool", "water")
+    game.call("_apply_tool", 0)
+    if not _expect(bool((game.get("watered") as Array)[0]), "Watering should mark the crop as watered"): return
+    if not _expect((game.get("farm_effects") as Array).size() > 0, "Watering should spawn a visible farm effect"): return
+    var stages: Array = game.get("crop_stage")
+    stages[0] = 3
+    game.set("crop_stage", stages)
+    game.set("selected_tool", "harvest")
+    game.call("_apply_tool", 0)
+    if not _expect(int((game.get("crop_stage") as Array)[0]) == 0, "Harvesting should clear the mature plot"): return
+    if not _expect((game.get("farm_effects") as Array).size() >= 2, "Harvesting should spawn a harvest burst"): return
+
     print("ABADI interaction, animal-care, seasons and crop-system smoke tests passed.")
     quit(0)
 
