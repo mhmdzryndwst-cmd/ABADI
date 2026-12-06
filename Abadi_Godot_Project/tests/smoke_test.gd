@@ -86,7 +86,10 @@ func _run_tests() -> void:
     if not _expect(int(game.get("selected_crop")) == 1, "Crop selector should cycle to corn"): return
     game.set("selected_crop", 0)
     game.set("day", 1)
-    game.call("_apply_tool", 0)
+    var farm_cells: Array = game.get("crop_cells")
+    var first_plot: Vector2i = farm_cells[0]
+    var plot_screen_position: Vector2 = game.call("_world_point", Vector2(first_plot))
+    game.call("_use_tool_at", plot_screen_position)
     var planted_stages: Array = game.get("crop_stage")
     var planted_kinds: Array = game.get("crop_kind")
     if not _expect(int(planted_stages[0]) == 1, "Selected crop seed should plant on an empty field"): return
