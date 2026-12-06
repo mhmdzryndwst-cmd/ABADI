@@ -497,8 +497,7 @@ func _draw_cinematic_intro() -> void:
     # Fine cinematic frame.
     var inset := 34.0
     var frame_color := Color(0.73, 0.57, 0.27, 0.34)
-    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)    var corner := 24.0
-    for c in [Vector2(inset, inset), Vector2(size.x-inset, inset), Vector2(inset, size.y-inset), Vector2(size.x-inset, size.y-inset)]:
+    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)    var corner := 24.0    for c in [Vector2(inset, inset), Vector2(size.x-inset, inset), Vector2(inset, size.y-inset), Vector2(size.x-inset, size.y-inset)]:
         var sx := 1.0 if c.x < center.x else -1.0
         var sy := 1.0 if c.y < center.y else -1.0
         draw_line(c, c + Vector2(corner*sx, 0), Color("#c9a45b"), 2.0)
@@ -997,8 +996,7 @@ func _draw_truck() -> void:
             cab_length = 29.0
             bed_length = 45.0
             width = 31.0
-        3: # Hilux: broad double cab and short utility bed
-            cab_length = 43.0
+        3: # Hilux: broad double cab and short utility bed            cab_length = 43.0
             bed_length = 28.0
             width = 32.0
         4: # GMC: large cab and wide heavy-duty bed
@@ -1012,7 +1010,8 @@ func _draw_truck() -> void:
     var front_y := -total * 0.5
     var cab_back_y := front_y + cab_length
     var bed_end_y := cab_back_y + bed_length
-    # Reinforced ladder chassis and four layered off-road tyres.    draw_rect(Rect2(Vector2(-width * 0.5 + 2.0, front_y + 8.0), Vector2(width - 4.0, total - 16.0)), Color("#343a35"))
+    # Reinforced ladder chassis and four layered off-road tyres.
+    draw_rect(Rect2(Vector2(-width * 0.5 + 2.0, front_y + 8.0), Vector2(width - 4.0, total - 16.0)), Color("#343a35"))
     for side in [-1.0, 1.0]:
         for axle_y in [front_y + cab_length * 0.48, cab_back_y + bed_length * 0.68]:
             var wheel_pos := Vector2(side * (width * 0.5 - 1.0), axle_y)
@@ -1497,8 +1496,7 @@ func _handle_panel_input(pos: Vector2) -> void:
             elif journal_help_rect.has_point(pos):
                 show_help = not show_help
                 achievements_visible = false
-        GamePanel.INVENTORY:
-            var inventory_items := _inventory_items()
+        GamePanel.INVENTORY:            var inventory_items := _inventory_items()
             for i in range(inventory_items.size()):
                 var col := i % 3
                 var row := int(i / 3)
@@ -1997,8 +1995,7 @@ func _try_sell() -> void:
         var crop_id := str(crop["id"])
         crop_earned += _crop_market_value(crop_id, int(cargo_stock.get(crop_id, 0)))
     var earned := crop_earned + carried_eggs*EGG_PRICE + carried_milk*MILK_PRICE
-    if earned<=0:
-        _say("بار وانت خالی است.")
+    if earned<=0:        _say("بار وانت خالی است.")
         return
     money+=earned
     daily_earned += earned
