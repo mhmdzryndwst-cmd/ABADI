@@ -783,17 +783,10 @@ func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
     draw_colored_polygon(pts,color)
 
 func _draw_buildings() -> void:
+    # Starter farm layout: one farmhouse, one storage shed and a small market depot.
     _draw_house(_world_point(Vector2(-4, -2)))
     _draw_shed(_world_point(Vector2(3, -2)))
-    _draw_barn(_world_point(Vector2(-5, -4)), Color("#b58a54"), "مرغداری")
-    _draw_barn(_world_point(Vector2(-5, -6)), Color("#8b6650"), "گاوداری")
     _draw_barn(_world_point(Vector2(7, -3)), Color("#627d8b"), "بازار")
-    _draw_barn(_world_point(Vector2(5, -5)), Color("#bd9b4b"), "پمپ")
-    _draw_barn(_world_point(Vector2(8, -5)), Color("#777d83"), "تعمیرگاه")
-    if buildings_owned.has("greenhouse"):
-        _draw_barn(_world_point(Vector2(2, -6)), Color("#6d9a83"), "گلخانه")
-    if buildings_owned.has("inn"):
-        _draw_barn(_world_point(Vector2(10, -5)), Color("#9b7955"), "مسافرخانه")
 
 func _draw_house(p: Vector2) -> void:
     _draw_atlas_sprite(Vector2i(2, 1), p + Vector2(0, -7), Vector2(142, 142))
@@ -856,65 +849,61 @@ func _draw_truck() -> void:
     draw_set_transform(p + Vector2(0, -7), truck_angle, Vector2.ONE)
     # Pixel-art wheels and chassis, drawn separately so each pickup has its own silhouette.
     var total := cab_length + bed_length
-    var rear_y := total * 0.48
     var front_y := -total * 0.5
+    var cab_back_y := front_y + cab_length
+    var bed_end_y := cab_back_y + bed_length
     for side in [-1.0, 1.0]:
-        draw_rect(Rect2(Vector2(side * (width * 0.5 - 2.0) - 4.0, -rear_y + 8.0), Vector2(8, 17)), Color("#252923"))
-        draw_rect(Rect2(Vector2(side * (width * 0.5 - 2.0) - 4.0, front_y + cab_length * 0.5), Vector2(8, 17)), Color("#252923"))
+        draw_rect(Rect2(Vector2(side * (width * 0.5 - 2.0) - 4.0, cab_back_y + bed_length * 0.68), Vector2(8, 17)), Color("#252923"))
+        draw_rect(Rect2(Vector2(side * (width * 0.5 - 2.0) - 4.0, front_y + cab_length * 0.48), Vector2(8, 17)), Color("#252923"))
     var bed := PackedVector2Array([
-        Vector2(-width * 0.5, -rear_y), Vector2(width * 0.5, -rear_y),
-        Vector2(width * 0.5, cab_length * 0.5), Vector2(width * 0.5 - 3, cab_length * 0.5 + bed_length),
-        Vector2(-width * 0.5 + 3, cab_length * 0.5 + bed_length), Vector2(-width * 0.5, cab_length * 0.5)
+        Vector2(-width * 0.5, cab_back_y), Vector2(width * 0.5, cab_back_y),
+        Vector2(width * 0.5, bed_end_y - 4), Vector2(width * 0.5 - 3, bed_end_y),
+        Vector2(-width * 0.5 + 3, bed_end_y), Vector2(-width * 0.5, bed_end_y - 4)
     ])
     draw_colored_polygon(bed, dark)
-    draw_rect(Rect2(Vector2(-width * 0.5 + 4, cab_length * 0.5 + 4), Vector2(width - 8, bed_length - 9)), body.darkened(0.16))
-    draw_line(Vector2(-width * 0.5 + 4, cab_length * 0.5 + 4), Vector2(width * 0.5 - 4, cab_length * 0.5 + 4), light, 2)
-    draw_line(Vector2(-width * 0.5 + 4, cab_length * 0.5 + bed_length - 5), Vector2(width * 0.5 - 4, cab_length * 0.5 + bed_length - 5), light, 2)
+    draw_rect(Rect2(Vector2(-width * 0.5 + 4, cab_back_y + 4), Vector2(width - 8, bed_length - 9)), body.darkened(0.16))
+    draw_line(Vector2(-width * 0.5 + 4, cab_back_y + 4), Vector2(width * 0.5 - 4, cab_back_y + 4), light, 2)
+    draw_line(Vector2(-width * 0.5 + 4, bed_end_y - 5), Vector2(width * 0.5 - 4, bed_end_y - 5), light, 2)
     # Cabin silhouette varies with the real-world vehicle family.
     var cab := PackedVector2Array([
-        Vector2(-width * 0.5, -rear_y + 2), Vector2(width * 0.5, -rear_y + 2),
+        Vector2(-width * 0.5, cab_back_y), Vector2(width * 0.5, cab_back_y),
         Vector2(width * 0.5 + 1, front_y + cab_length * 0.32),
         Vector2(width * 0.5 - 5, front_y), Vector2(-width * 0.5 + 5, front_y),
         Vector2(-width * 0.5 - 1, front_y + cab_length * 0.32)
     ])
     draw_colored_polygon(cab, body)
-    draw_line(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.30), Vector2(width * 0.5 - 4, front_y + cab_length * 0.30), dark, 2)
+    draw_line(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.44), Vector2(width * 0.5 - 4, front_y + cab_length * 0.30), dark, 2)
     var glass := Color("#9fc5c8")
     draw_colored_polygon(PackedVector2Array([
         Vector2(-width * 0.5 + 5, front_y + 5), Vector2(width * 0.5 - 5, front_y + 5),
-        Vector2(width * 0.5 - 7, front_y + cab_length * 0.28), Vector2(-width * 0.5 + 7, front_y + cab_length * 0.28)
+        Vector2(width * 0.5 - 7, front_y + cab_length * 0.42), Vector2(-width * 0.5 + 7, front_y + cab_length * 0.42)
     ]), glass)
-    draw_line(Vector2(0, front_y + 5), Vector2(0, front_y + cab_length * 0.28), Color("#5d7777"), 2)
+    draw_line(Vector2(0, front_y + 5), Vector2(0, front_y + cab_length * 0.42), Color("#5d7777"), 2)
     draw_rect(Rect2(Vector2(-width * 0.5 + 4, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
     draw_rect(Rect2(Vector2(width * 0.5 - 9, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
     draw_line(Vector2(-width * 0.5, -rear_y), Vector2(width * 0.5, -rear_y), light, 2)
     if vehicle_index == 2:
         # Zamyad's tall cargo rails and unmistakable work-truck bed.
         for rail_x in [-width * 0.5 + 3, width * 0.5 - 3]:
-            draw_line(Vector2(rail_x, cab_length * 0.5 + 5), Vector2(rail_x, cab_length * 0.5 + bed_length - 5), light, 3)
+            draw_line(Vector2(rail_x, cab_back_y + 5), Vector2(rail_x, bed_end_y - 5), light, 3)
     elif vehicle_index == 3 or vehicle_index == 4:
         # Double-cab side window and wider front grille on modern pickups.
         draw_rect(Rect2(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.34), Vector2(width - 8, 5)), Color("#25363a"))
     if cargo > 0 or carried_eggs > 0 or carried_milk > 0:
-        draw_rect(Rect2(Vector2(-width * 0.5 + 6, cab_length * 0.5 + 10), Vector2(width - 12, 12)), Color("#d0a65e"))
+        draw_rect(Rect2(Vector2(-width * 0.5 + 6, cab_back_y + 10), Vector2(width - 12, 12)), Color("#d0a65e"))
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_decor() -> void:
-    # Layered tree canopies, fruit, fences, stones and wildflowers.
-    for x in range(-7, -2):
-        var p := _world_point(Vector2(x, -8))
-        _draw_atlas_sprite(Vector2i(4, 2), p, Vector2(62, 62))
-    var tree_positions := [Vector2(-9, -2), Vector2(-10, 1), Vector2(10, -1), Vector2(11, 2), Vector2(9, 6)]
-    for i in range(tree_positions.size()):
-        var p := _world_point(tree_positions[i])
-        var tree_cell := Vector2i(0, 1) if i % 2 == 0 else Vector2i(1, 1)
-        var tree_size := Vector2(104, 112) if i % 2 == 0 else Vector2(116, 124)
-        _draw_atlas_sprite(tree_cell, p + Vector2(0, -12), tree_size)
-    for i in range(7):
-        var p := _world_point(Vector2(-3.0 + float(i), 5.0))
-        _draw_atlas_sprite(Vector2i(5, 2), p + Vector2(0, -4), Vector2(52, 48))
-    _draw_atlas_sprite(Vector2i(6, 2), _world_point(Vector2(12, 4)), Vector2(64, 54))
-    _draw_atlas_sprite(Vector2i(7, 2), _world_point(Vector2(-11, 5)), Vector2(66, 58))
+    # Keep the first farm deliberately open: no trees, bushes or orchard props.
+    # A few low fence posts frame the growing plots without cluttering the view.
+    for x in range(-2, 4):
+        var post := _world_point(Vector2(x, -2))
+        draw_rect(Rect2(post + Vector2(-3, -22), Vector2(6, 24)), Color("#76543a"))
+        draw_rect(Rect2(post + Vector2(-5, -25), Vector2(10, 5)), Color("#c29a62"))
+    for y in range(-1, 2):
+        var post := _world_point(Vector2(4, y))
+        draw_rect(Rect2(post + Vector2(-3, -22), Vector2(6, 24)), Color("#76543a"))
+        draw_rect(Rect2(post + Vector2(-5, -25), Vector2(10, 5)), Color("#c29a62"))
 
 func _draw_animals() -> void:
     for i in range(chickens):
