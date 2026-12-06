@@ -282,6 +282,7 @@ func _run_tests() -> void:
     game.set("daily_reward_claimed", false)
 
     # Loading must reject a mismatched farm inventory without moving any product.
+    game.set("cargo", 12)
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(0, 1))
     game.set("harvest", 7)
