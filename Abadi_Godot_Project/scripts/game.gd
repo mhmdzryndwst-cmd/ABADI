@@ -66,6 +66,8 @@ var cows := 0
 var eggs := 0
 var milk := 0
 var animal_timer := 0.0
+var animal_happiness := 55
+var animals_petted_today := false
 var traffic: Array[Dictionary] = []
 
 var touch_move := Vector2.ZERO
@@ -301,6 +303,9 @@ func _process(delta: float) -> void:
         clock = 6.0
         day += 1
         completed_days += 1
+        if not animals_petted_today:
+            animal_happiness = maxi(20, animal_happiness - 8)
+        animals_petted_today = false
         daily_earned = 0
         daily_reward_claimed = false
         daily_goal = 3000 + (day - 1) * 500
@@ -359,9 +364,10 @@ func _process(delta: float) -> void:
         if animals == 0:
             pass
         elif fed_animals == animals:
-            eggs += chickens
-            milk += cows
-            _say("دام‌ها تغذیه شدند و تولید روزانه انجام شد.")
+            var care_bonus := 1.0 + float(animal_happiness) / 100.0 * 0.25
+            eggs += int(round(float(chickens) * care_bonus))
+            milk += int(round(float(cows) * care_bonus))
+            _say("دام‌ها تغذیه شدند؛ شادی %d%% باعث افزایش تولید شد." % animal_happiness)
         else:
             var ratio := float(fed_animals) / float(animals)
             eggs += int(floor(chickens * ratio))
@@ -805,6 +811,17 @@ func _draw_villager() -> void:
     _draw_atlas_sprite(Vector2i(6, 3), p + Vector2(0, -2 + bob), Vector2(58, 70))
     _draw_atlas_sprite(Vector2i(7, 3), _world_point(villager_pos + Vector2(0.65, 0.38)) + Vector2(0, bob), Vector2(42, 40))
 
+func _care_for_animals() -> void:
+    if chickens + cows <= 0:
+        _say("هنوز دامی نداری؛ از فروشگاه روستا مرغ یا گاو بخر.")
+        return
+    if animals_petted_today:
+        _say("امروز به دام‌ها رسیدگی کرده‌ای؛ فردا دوباره به دیدنشان بیا.")
+        return
+    animals_petted_today = true
+    animal_happiness = mini(100, animal_happiness + 15)
+    _say("به دام‌ها رسیدگی کردی. شادابی آن‌ها به %d%% رسید؛ خوراک کافی هم برای تولید لازم است." % animal_happiness)
+
 func _talk_to_villager() -> void:
     var line := "سلام همسایه! به آبادی خوش آمدی."
     if mission_index == 0:
@@ -846,7 +863,11 @@ func _draw_hud() -> void:
         _text_left(message, Vector2(488, 53), 16, Color("#fff3d4"), 610)
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
-    if not in_vehicle and _near(player_pos, villager_pos, 1.8):
+    if chickens + cows > 0:
+        _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(470, 135), 15, Color("#c4e7a4"), 250)
+    if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
+        _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(470, 160), 15, Color("#f4df9a"), 650)
+    elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
         _text_left("حاج رضا نزدیک توست؛ برای گفتگو «اقدام» را بزن.", Vector2(470, 135), 15, Color("#f4df9a"), 650)
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
@@ -1174,7 +1195,9 @@ func _handle_game_pointer(pos: Vector2) -> void:
     elif vehicle_toggle_rect.has_point(pos):
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
-        if not in_vehicle and _near(player_pos, villager_pos, 1.8):
+        if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
+            _care_for_animals()
+        elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
             _talk_to_villager()
         elif in_vehicle:
             if _near(truck_pos, Vector2(7, -3), 3.0):
@@ -1454,7 +1477,7 @@ func _save_game_silent() -> void:
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
         "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,
         "land_level":land_level,"vehicle_index":vehicle_index,"owned_vehicles":owned_vehicles,
-        "vehicle_damage":vehicle_damage,"feed":feed,"daily_goal":daily_goal,
+        "vehicle_damage":vehicle_damage,"feed":feed,"animal_happiness":animal_happiness,"animals_petted_today":animals_petted_today,"daily_goal":daily_goal,
         "daily_earned":daily_earned,"daily_reward_claimed":daily_reward_claimed,
         "market_price":market_price,"completed_days":completed_days,
         "reputation":reputation,"mission_index":mission_index,"mission_progress":mission_progress,
@@ -1527,7 +1550,7 @@ func _load_game() -> void:
     cargo=maxi(0,int(parsed.get("cargo",0))); carried_eggs=maxi(0,int(parsed.get("carried_eggs",0)))
     carried_milk=maxi(0,int(parsed.get("carried_milk",0))); land_level=clampi(int(parsed.get("land_level",0)),0,2)
     vehicle_index=int(parsed.get("vehicle_index",0)); vehicle_damage=clampf(float(parsed.get("vehicle_damage",0.0)),0.0,100.0)
-    feed=maxi(0,int(parsed.get("feed",feed))); daily_goal=int(parsed.get("daily_goal",daily_goal))
+    feed=maxi(0,int(parsed.get("feed",feed))); animal_happiness=clampi(int(parsed.get("animal_happiness",55)),0,100); animals_petted_today=bool(parsed.get("animals_petted_today",false)); daily_goal=int(parsed.get("daily_goal",daily_goal))
     if daily_goal < 500:
         daily_goal = 3000 + maxi(0, day - 1) * 500
     daily_earned=int(parsed.get("daily_earned",daily_earned))
