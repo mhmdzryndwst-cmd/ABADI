@@ -48,13 +48,18 @@ jobs:
               if line.startswith(key + "="):
                   print(line)
           PY
+      - name: Generate original pixel-art world atlas
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/generate_abadi_art.py
+          test -s Abadi_Godot_Project/assets/generated/abadi_world_atlas.png
       - name: Commit extracted source project
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Abadi_Godot_Project
+          git add Abadi_Godot_Project tools/generate_abadi_art.py
           if git diff --cached --quiet; then
             echo "Source project already imported; no commit needed."
           else
