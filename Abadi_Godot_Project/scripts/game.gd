@@ -508,8 +508,8 @@ func _draw_menu_screen() -> void:
         _center_text("نسخه توسعه‌ای — اطلاعات بازی به‌صورت محلی ذخیره می‌شود", Vector2(0, 400), 17, Color("#d8b978"))
         _menu_button(menu_back_rect, "بازگشت", Color("#315c45"))
     elif screen_state == ScreenState.PAUSED:
-        draw_rect(Rect2(395, 270, 490, 310), Color(0.025, 0.055, 0.043, 0.88), true)
-        draw_rect(Rect2(395, 270, 490, 310), Color(0.78, 0.63, 0.35, 0.62), false, 1.3)
+        draw_rect(Rect2(395, 270, 490, 370), Color(0.025, 0.055, 0.043, 0.88), true)
+        draw_rect(Rect2(395, 270, 490, 370), Color(0.78, 0.63, 0.35, 0.62), false, 1.3)
         _center_text("بازی متوقف شد", Vector2(0, 180), 44, Color("#f5d994"))
         _menu_button(menu_start_rect, "ادامه بازی", Color("#315c45"))
         _menu_button(menu_continue_rect, "ذخیره بازی", Color("#35483d"))
@@ -877,9 +877,9 @@ func _draw_game_panel() -> void:
                 _text_left("دستاوردها و جایزه‌های یک‌باره", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
                 for i in range(achievement_defs.size()):
                     var item: Dictionary = achievement_defs[i]
-                    var y := 260.0 + float(i) * 42.0
+                    var y := 248.0 + float(i) * 34.0
                     var done := achievement_claimed[i]
-                    draw_rect(Rect2(365, y - 25, 520, 34), Color("#294333" if done else "#202f28"), true)
+                    draw_rect(Rect2(365, y - 21, 520, 29), Color("#294333" if done else "#202f28"), true)
                     _text_left(("✓ " if done else "○ ") + str(item["title"]), Vector2(380, y), 15, Color("#d7e8c8") if done else Color("#fff0c8"), 330)
                     _text_left("جایزه: %d" % int(item["reward"]), Vector2(720, y), 14, Color("#e9c879"), 150)
             else:
