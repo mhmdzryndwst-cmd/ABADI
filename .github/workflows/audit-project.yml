@@ -2,7 +2,7 @@ name: Audit ABADI source (no APK)
 # Validate the farming-focused source without producing an APK.
 
 concurrency:
-  group: abadi-source-audit-${{ github.ref }}
+  group: abadi-source-audit-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 on:
