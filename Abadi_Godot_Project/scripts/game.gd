@@ -1437,7 +1437,6 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_R: _repair_vehicle()
             KEY_G: _buy_supplies()
             KEY_H: show_help = not show_help; achievements_visible = false
-            KEY_C: achievements_visible = not achievements_visible; show_help = false
             KEY_M: active_panel = GamePanel.MAP if active_panel != GamePanel.MAP else GamePanel.NONE
             KEY_U: _upgrade_vehicle()
             KEY_K: _deliver_order()
