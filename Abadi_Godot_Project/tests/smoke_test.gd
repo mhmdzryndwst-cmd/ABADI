@@ -20,6 +20,9 @@ func _run_tests() -> void:
     if not _expect(int(game.call("_safe_vehicle_index", 999)) == 4, "Out-of-range saved vehicle index must be clamped before vehicle access"): return
     if not _expect(game.call("_safe_loaded_dictionary", "broken", {"wheat":3}) == {"wheat":3}, "Malformed saved dictionaries should fall back safely"): return
     if not _expect((game.call("_safe_loaded_array", "broken") as Array).is_empty(), "Malformed saved arrays should fall back to an empty array"): return
+    if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":2,"corn":3,"pumpkin":0,"turnip":1})) == 6, "Typed crop inventory total should include all known crops"): return
+    if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":-1,"corn":9})) == -1, "Negative typed crop inventory must be rejected"): return
+    if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":8,"unknown_crop":1})) == -1, "Unknown crop identifiers must be rejected"): return
     game.set("settings_ui_scale", 0.9)
     if not _expect(int(game.call("_ui_font_size", 20)) == 18, "Small UI scale should reduce text size consistently"): return
     game.set("settings_ui_scale", 1.2)
@@ -207,6 +210,14 @@ func _run_tests() -> void:
     game.call("_deliver_order")
     var invalid_stock: Dictionary = game.get("cargo_stock")
     if not _expect(int(game.get("cargo")) == 12 and int(invalid_stock["wheat"]) == 5, "Invalid cargo manifests must be rejected atomically without losing stock"): return
+
+    # Negative or unknown crop entries must not be hidden by a clamped sum.
+    game.set("cargo", 8)
+    game.set("cargo_stock", {"wheat":-1, "corn":9, "pumpkin":0, "turnip":0})
+    game.set("order_progress", 0)
+    game.call("_deliver_order")
+    var negative_manifest: Dictionary = game.get("cargo_stock")
+    if not _expect(int(game.get("cargo")) == 8 and int(negative_manifest["wheat"]) == -1 and int(negative_manifest["corn"]) == 9 and int(game.get("order_progress")) == 0, "Negative crop manifest must be rejected without losing or delivering stock"): return
 
     # Loading must reject a mismatched farm inventory without moving any product.
     game.set("in_vehicle", true)

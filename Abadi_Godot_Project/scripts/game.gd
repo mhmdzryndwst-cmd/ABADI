@@ -699,6 +699,22 @@ func _safe_loaded_array(value: Variant) -> Array:
 func _safe_vehicle_index(value: int) -> int:
     return clampi(value, 0, vehicles.size() - 1)
 
+func _typed_crop_stock_total(stock: Dictionary) -> int:
+    var total := 0
+    for key in stock:
+        var known_crop := false
+        for crop in crop_catalog:
+            if str(crop["id"]) == str(key):
+                known_crop = true
+                break
+        if not known_crop:
+            return -1
+        var raw_count: Variant = stock[key]
+        if typeof(raw_count) != TYPE_INT or int(raw_count) < 0:
+            return -1
+        total += int(raw_count)
+    return total
+
 
 func _upgrade_vehicle() -> void:
     var total_level := vehicle_engine_level + vehicle_capacity_level + vehicle_fuel_level
@@ -729,10 +745,8 @@ func _deliver_order() -> void:
     if amount <= 0: _say("بار مناسب سفارش را همراه وانت بیاور."); return
     if kind == "crop":
         # Validate the full typed stock before mutating anything; never partially consume an invalid manifest.
-        var typed_total := 0
-        for crop in crop_catalog:
-            typed_total += maxi(0, int(cargo_stock.get(str(crop["id"]), 0)))
-        if typed_total != cargo or typed_total < amount:
+        var typed_total := _typed_crop_stock_total(cargo_stock)
+        if typed_total < 0 or typed_total != cargo or typed_total < amount:
             _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ سفارش لغو شد.")
             return
         var remaining := amount
@@ -2035,14 +2049,8 @@ func _load_cargo() -> void:
     if not _near(truck_pos,Vector2(0,1),4.0):
         _say("برای بارگیری کنار مزرعه و انبار بیا.")
         return
-    var typed_harvest := 0
-    for crop in crop_catalog:
-        var stock_count := int(harvest_stock.get(str(crop["id"]), 0))
-        if stock_count < 0:
-            _say("موجودی انبار نامعتبر است؛ بارگیری لغو شد.")
-            return
-        typed_harvest += stock_count
-    if typed_harvest != harvest:
+    var typed_harvest := _typed_crop_stock_total(harvest_stock)
+    if typed_harvest < 0 or typed_harvest != harvest:
         _say("موجودی انبار با اطلاعات محصولات هم‌خوانی ندارد؛ بارگیری لغو شد.")
         return
     var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
@@ -2080,14 +2088,8 @@ func _try_sell() -> void:
     if not _near(truck_pos,Vector2(7,-3),3.0):
         _say("برای فروش، وانت را تا بازار بران.")
         return
-    var typed_cargo := 0
-    for crop in crop_catalog:
-        var stock_count := int(cargo_stock.get(str(crop["id"]), 0))
-        if stock_count < 0:
-            _say("موجودی بار نامعتبر است؛ فروش لغو شد.")
-            return
-        typed_cargo += stock_count
-    if typed_cargo != cargo:
+    var typed_cargo := _typed_crop_stock_total(cargo_stock)
+    if typed_cargo < 0 or typed_cargo != cargo:
         _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ فروش لغو شد.")
         return
     var crop_earned := 0
