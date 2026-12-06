@@ -793,11 +793,6 @@ func _draw_farm() -> void:
         draw_rect(Rect2(p + Vector2(-19, 18), Vector2(38, 3)), Color("#30271f", 0.72), true)
         draw_rect(Rect2(p + Vector2(-19, 18), Vector2(38.0 * soil_ratio, 3)), soil_color, true)
         if crop_stage[i] > 0:
-            var stage_cell := Vector2i(4 + crop_stage[i], 0)
-            var crop_tint := Color.WHITE
-            if crop_kind[i] == "corn": crop_tint = Color(1.0, 0.91, 0.55)
-            elif crop_kind[i] == "pumpkin": crop_tint = Color(1.0, 0.68, 0.38)
-            elif crop_kind[i] == "turnip": crop_tint = Color(0.83, 0.72, 0.94)
             var growth_ratio := 1.0 if crop_stage[i] >= 3 else clampf(crop_timer[i] / 22.0, 0.0, 1.0)
             _draw_crop_plant(p, crop_kind[i], crop_stage[i], growth_ratio)
             draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36, 4)), Color("#30271f", 0.82), true)
