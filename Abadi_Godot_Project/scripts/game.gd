@@ -1075,7 +1075,7 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_back_to_items_rect, "خدمات دیگر فروشگاه", Color("#526c43"))
             else:
                 _text_left("خدمات و توسعه‌های روستا", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
-                _hud_button(shop_supplies_rect, "خرید بذر و خوراک", Color("#526c43"))
+                _hud_button(shop_supplies_rect, "کالاهای فروشگاه", Color("#526c43"))
                 _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
                 _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
                 _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
@@ -1240,7 +1240,7 @@ func _handle_panel_input(pos: Vector2) -> void:
                         _purchase_shop_item(shop_items[i])
                         return
             else:
-                if shop_supplies_rect.has_point(pos): _buy_supplies()
+                if shop_supplies_rect.has_point(pos): shop_services_view = false
                 elif shop_animal_rect.has_point(pos): _buy_animal()
                 elif shop_land_rect.has_point(pos): _buy_land()
                 elif shop_building_rect.has_point(pos): _buy_building()
@@ -1567,6 +1567,7 @@ func _handle_game_pointer(pos: Vector2) -> void:
         active_panel = GamePanel.INVENTORY
     elif village_button_rect.has_point(pos):
         active_panel = GamePanel.SHOP
+        shop_services_view = false
     elif journal_button_rect.has_point(pos):
         active_panel = GamePanel.JOURNAL
     elif world_map_button_rect.has_point(pos):
