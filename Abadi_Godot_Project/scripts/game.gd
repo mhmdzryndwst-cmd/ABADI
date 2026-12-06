@@ -699,7 +699,13 @@ func _deliver_order() -> void:
     var amount := mini(available,needed)
     if amount <= 0: _say("بار مناسب سفارش را همراه وانت بیاور."); return
     if kind == "crop":
-        # Keep aggregate cargo and per-crop cargo stock in sync when fulfilling orders.
+        # Validate the full typed stock before mutating anything; never partially consume an invalid manifest.
+        var typed_total := 0
+        for crop in crop_catalog:
+            typed_total += maxi(0, int(cargo_stock.get(str(crop["id"]), 0)))
+        if typed_total != cargo or typed_total < amount:
+            _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ سفارش لغو شد.")
+            return
         var remaining := amount
         for crop in crop_catalog:
             if remaining <= 0:
@@ -709,9 +715,6 @@ func _deliver_order() -> void:
             var taken := mini(in_stock, remaining)
             cargo_stock[crop_id] = in_stock - taken
             remaining -= taken
-        if remaining > 0:
-            _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ سفارش لغو شد.")
-            return
         cargo -= amount
     elif kind == "milk":
         carried_milk -= amount
