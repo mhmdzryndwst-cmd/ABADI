@@ -66,9 +66,9 @@ var animal_timer := 0.0
 var traffic: Array[Dictionary] = []
 
 var touch_move := Vector2.ZERO
-var joystick_center := Vector2(108, 590)
+var joystick_center := Vector2(105, 600)
 var joystick_active := false
-var action_button_rect := Rect2(1090, 570, 150, 100)
+var action_button_rect := Rect2(1090, 620, 160, 76)
 var save_button_rect := Rect2(1005, 18, 112, 48)
 var daily_reward_rect := Rect2(575, 155, 390, 34)
 var camera_offset := Vector2.ZERO
@@ -83,6 +83,8 @@ var intro_prompt_visible := false
 
 # Main flow and future online-ready architecture (server is intentionally not connected yet).
 enum ScreenState { MAIN_MENU, PLAYING, SETTINGS, ABOUT, PAUSED }
+enum GamePanel { NONE, INVENTORY, SHOP, JOURNAL, MAP }
+var active_panel: int = GamePanel.NONE
 var screen_state: int = ScreenState.MAIN_MENU
 var settings_return_state: int = ScreenState.MAIN_MENU
 var has_save := false
@@ -136,7 +138,7 @@ var menu_about_rect := Rect2(650, 460, 190, 58)
 var menu_back_rect := Rect2(440, 570, 400, 56)
 var setting_quality_rect := Rect2(340, 235, 600, 58)
 var setting_ui_rect := Rect2(340, 315, 600, 58)
-var pause_button_rect := Rect2(1130, 18, 125, 48)
+var pause_button_rect := Rect2(1160, 18, 100, 48)
 var map_button_rect := Rect2(18, 305, 120, 42)
 var help_button_rect := Rect2(148, 305, 120, 42)
 var quick_refuel_rect := Rect2(1080, 545, 78, 42)
@@ -151,6 +153,25 @@ var quick_animal_rect := Rect2(480, 555, 120, 48)
 var quick_land_rect := Rect2(610, 555, 120, 48)
 var quick_build_rect := Rect2(740, 555, 120, 48)
 var quick_vehicle_rect := Rect2(870, 555, 120, 48)
+var bag_button_rect := Rect2(280, 636, 130, 54)
+var village_button_rect := Rect2(425, 636, 130, 54)
+var journal_button_rect := Rect2(570, 636, 130, 54)
+var world_map_button_rect := Rect2(715, 636, 130, 54)
+var vehicle_toggle_rect := Rect2(1090, 565, 160, 48)
+var panel_rect := Rect2(320, 130, 640, 470)
+var panel_close_rect := Rect2(900, 143, 42, 42)
+var shop_supplies_rect := Rect2(365, 225, 250, 62)
+var shop_animal_rect := Rect2(635, 225, 250, 62)
+var shop_land_rect := Rect2(365, 300, 250, 62)
+var shop_building_rect := Rect2(635, 300, 250, 62)
+var shop_vehicle_rect := Rect2(365, 375, 250, 62)
+var shop_order_rect := Rect2(635, 375, 250, 62)
+var shop_refuel_rect := Rect2(365, 450, 250, 62)
+var shop_repair_rect := Rect2(635, 450, 250, 62)
+var shop_upgrade_rect := Rect2(365, 525, 520, 48)
+var journal_reward_rect := Rect2(365, 465, 250, 55)
+var journal_order_rect := Rect2(635, 465, 250, 55)
+var journal_achievement_rect := Rect2(365, 535, 520, 45)
 
 var vehicles: Array[Dictionary] = [
     {"name":"پیکان وانت", "price":0, "speed":3.0, "capacity":18, "fuel":78.0, "color":Color("#b8c2c5")},
@@ -736,72 +757,98 @@ func _draw_player() -> void:
     _draw_atlas_sprite(Vector2i(frame, 2), p + Vector2(0, -2), Vector2(58, 70))
 
 func _draw_hud() -> void:
-    draw_rect(Rect2(18,18,520,116),Color(0.08,0.12,0.10,0.84),true)
-    _text("زندگی روستایی  |  روز %d" % day,Vector2(34,48),21,Color.WHITE)
-    _text("پول: %d  بذر: %d  محصول: %d" % [money,seeds,harvest],Vector2(34,78),17,Color("#f4df9a"))
-    _text("سوخت: %d%%  تخم‌مرغ: %d  شیر: %d" % [int((fuel / maxf(1.0, _vehicle_fuel_capacity())) * 100.0),eggs,milk],Vector2(34,106),16,Color("#d8e6d3"))
-    draw_rect(save_button_rect,Color("#263d32"),true)
-    _text("ذخیره",Vector2(1026,49),16,Color.WHITE)
-    draw_rect(pause_button_rect,Color("#574532"),true)
-    _text("توقف",Vector2(1168,49),17,Color.WHITE)
-    draw_rect(Rect2(18,145,340,150),Color(0.08,0.12,0.10,0.78),true)
-    _text("۱ کاشت  ۲ آبیاری  ۳ برداشت  ۴ فروش",Vector2(32,174),15,Color.WHITE)
-    _text("E سوار/پیاده  Space اقدام",Vector2(32,201),15,Color.WHITE)
-    _text("L بارگیری  B خرید دام  N زمین",Vector2(32,228),15,Color("#f4df9a"))
-    _text("V خرید خودرو  F سوخت  R تعمیر  G خرید آذوقه",Vector2(32,255),14,Color("#f4df9a"))
-    draw_rect(map_button_rect, Color("#405b70"), true)
-    draw_rect(help_button_rect, Color("#405b70"), true)
-    _text("نقشه", Vector2(55,333), 15, Color.WHITE)
-    _text("راهنما", Vector2(177,333), 15, Color.WHITE)
-    draw_rect(achievement_button_rect, Color("#6a5638"), true)
-    _text("دستاوردها", Vector2(291,333), 15, Color.WHITE)
-    _text("خوراک دام: %d  مرغ: %d  گاو: %d" % [feed,chickens,cows],Vector2(580,70),16,Color("#f4df9a"))
-    _text("هدف فروش امروز: %d  فروش امروز: %d" % [daily_goal,daily_earned],Vector2(580,96),15,Color.WHITE)
-    _text("اعتبار روستا: %d  |  نرخ هر محصول: %d  |  هوا: %s" % [reputation,market_price,_weather_name()],Vector2(580,122),15,Color("#f4df9a"))
-    if daily_earned >= daily_goal and not daily_reward_claimed:
-        _text("هدف روزانه کامل شد! پاداش ۷۰۰ تومان آماده دریافت است (J)",Vector2(580,174),14,Color("#a8e0a0"))
-    if mission_index < mission_defs.size():
-        var m: Dictionary = mission_defs[mission_index]
-        _text("ماموریت: %s (%d/%d)" % [m["title"],mission_progress,int(m["target"])],Vector2(580,148),15,Color("#fff1c4"))
-    else:
-        _text("همه ماموریت‌های اصلی انجام شدند!",Vector2(580,148),15,Color("#a8e0a0"))
-    if not tutorial_completed and tutorial_step < TUTORIAL_STEPS.size():
-        draw_rect(Rect2(380, 505, 590, 42), Color(0.06,0.10,0.08,0.88), true)
-        draw_rect(Rect2(380, 505, 590, 42), Color(0.82,0.68,0.39,0.75), false, 1.0)
-        _text("آموزش %d/%d: %s" % [tutorial_step + 1, TUTORIAL_STEPS.size(), TUTORIAL_STEPS[tutorial_step]["text"]], Vector2(394, 532), 15, Color("#fff0c8"))
-    if map_visible:
-        _draw_minimap()
-    _text("وانت: %s  بار: %d/%d" % [str(_current_vehicle()["name"]),cargo+carried_eggs+carried_milk,_vehicle_capacity()],Vector2(580,42),17,Color.WHITE)
+    draw_rect(Rect2(18, 18, 430, 104), Color(0.035, 0.075, 0.06, 0.88), true)
+    draw_rect(Rect2(18, 18, 430, 104), Color("#c7a45e"), false, 1.4)
+    _text("آبادی  •  روز %d  •  ساعت %02d:00" % [day, int(clock)], Vector2(36, 49), 21, Color("#f5dfaa"))
+    _text("دارایی: %d   بذر: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE)
+    _text("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"))
+    _hud_button(pause_button_rect, "توقف", Color("#594532"))
     if message_time > 0.0:
-        draw_rect(Rect2(380,20,590,54),Color(0.08,0.12,0.10,0.88),true)
-        _text(message,Vector2(398,54),16,Color("#fff4d5"))
-    if show_help:
-        draw_rect(Rect2(300,170,660,390),Color(0.06,0.09,0.08,0.96),true)
-        _text("راهنمای بازی",Vector2(330,210),25,Color("#f4df9a"))
-        _text("حرکت: جوی‌استیک یا WASD | ابزارها: ۱ کاشت، ۲ آبیاری، ۳ برداشت",Vector2(330,250),16,Color.WHITE)
-        _text("دامداری: B خرید دام، نزدیک مرغداری تخم‌مرغ و نزدیک گاوداری شیر جمع کن.",Vector2(330,285),16,Color.WHITE)
-        _text("محصولات را با وانت بارگیری کن و به بازار ببر؛ فروش فقط در بازار انجام می‌شود.",Vector2(330,320),16,Color.WHITE)
-        _text("G خرید بذر و خوراک دام | N توسعه زمین | V خرید خودرو",Vector2(330,355),16,Color.WHITE)
-        _text("F سوخت‌گیری در پمپ | R تعمیر در تعمیرگاه | H بستن راهنما",Vector2(330,390),16,Color.WHITE)
-        _text("هر حیوان برای تولید به خوراک نیاز دارد. خوراک را از فروشگاه تهیه کن.",Vector2(330,425),16,Color("#f4df9a"))
-        _text("J دریافت پاداش هدف فروش روزانه | قیمت محصولات هر روز تغییر می‌کند.",Vector2(330,460),16,Color("#a8e0a0"))
-    if achievements_visible:
-        var panel := Rect2(315, 155, 650, 420)
-        draw_rect(panel, Color(0.035,0.065,0.055,0.97), true)
-        draw_rect(panel, Color("#c7a45e"), false, 2.0)
-        _text("دستاوردهای آبادی", Vector2(345,195), 26, Color("#f4df9a"))
-        _text("با پیشرفت در بازی، جایزه‌های یک‌باره دریافت می‌کنی.", Vector2(345,225), 15, Color("#d8d0bc"))
-        for i in range(achievement_defs.size()):
-            var item: Dictionary = achievement_defs[i]
-            var y := 270.0 + float(i) * 47.0
-            var done := achievement_claimed[i]
-            draw_rect(Rect2(340,y-27,600,39), Color("#254232" if done else "#172820"), true)
-            var progress := _achievement_progress(i)
-            var target := int(item["target"])
-            _text("%s  %s" % [("✓" if done else "○"), str(item["title"])], Vector2(354,y-2), 16, Color("#a8e0a0") if done else Color("#fff0c8"))
-            _text("%d/%d  |  جایزه: %d" % [mini(progress,target),target,int(item["reward"])], Vector2(760,y-2), 14, Color("#d9c18a"))
-        _text("برای بستن، دوباره دکمه دستاوردها را لمس کن.", Vector2(345,550), 14, Color("#c9bd9e"))
+        var message_rect := Rect2(470, 20, 650, 54)
+        draw_rect(message_rect, Color(0.035, 0.075, 0.06, 0.90), true)
+        draw_rect(message_rect, Color(0.78, 0.65, 0.39, 0.55), false, 1.0)
+        _text(message, Vector2(488, 53), 16, Color("#fff3d4"))
+    if daily_earned >= daily_goal and not daily_reward_claimed:
+        _text("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"))
+    if active_panel != GamePanel.NONE:
+        _draw_game_panel()
 
+func _hud_button(rect: Rect2, label: String, color: Color, selected: bool = false) -> void:
+    draw_rect(rect, color.lightened(0.12) if selected else color, true)
+    draw_rect(rect, Color("#d5b875") if selected else Color(0.75, 0.67, 0.48, 0.72), false, 1.3)
+    draw_line(rect.position + Vector2(8, 5), rect.position + Vector2(rect.size.x - 8, 5), Color(1, 1, 1, 0.12), 1.0)
+    _text(label, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.64), 17, Color("#fff8e6"))
+
+func _draw_game_panel() -> void:
+    draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.015, 0.03, 0.025, 0.45), true)
+    draw_rect(panel_rect, Color("#172820"), true)
+    draw_rect(panel_rect, Color("#c7a45e"), false, 2.0)
+    draw_rect(Rect2(332, 142, 616, 58), Color("#243d30"), true)
+    var heading := "کوله‌پشتی" if active_panel == GamePanel.INVENTORY else ("فروشگاه آبادی" if active_panel == GamePanel.SHOP else ("دفتر روستا" if active_panel == GamePanel.JOURNAL else "نقشه آبادی"))
+    _text(heading, Vector2(355, 180), 27, Color("#f5dfaa"))
+    _hud_button(panel_close_rect, "×", Color("#68483a"))
+    match active_panel:
+        GamePanel.INVENTORY:
+            _text("وسایل و محصولات همراه تو", Vector2(365, 225), 18, Color("#e8d8b5"))
+            var items := [["بذر", seeds], ["محصول برداشت‌شده", harvest], ["تخم‌مرغ", eggs], ["شیر", milk], ["خوراک دام", feed], ["بار وانت", cargo + carried_eggs + carried_milk], ["سوخت خودرو", "%d%%" % int(fuel / maxf(1.0, _vehicle_fuel_capacity()) * 100.0)], ["پول نقد", "%d تومان" % money]]
+            for i in range(items.size()):
+                var col := i % 2
+                var row := int(i / 2)
+                var r := Rect2(365 + col * 270, 245 + row * 72, 250, 58)
+                draw_rect(r, Color("#263d30"), true)
+                draw_rect(r, Color(0.78, 0.66, 0.42, 0.45), false, 1.0)
+                _text(str(items[i][0]), Vector2(r.position.x + 14, r.position.y + 23), 15, Color("#d9c9a7"))
+                _text(str(items[i][1]), Vector2(r.position.x + 14, r.position.y + 47), 18, Color("#fff0c8"))
+            _text("موجودی‌ها به‌صورت خودکار ذخیره می‌شوند.", Vector2(365, 565), 14, Color("#b7c5ad"))
+        GamePanel.SHOP:
+            _text("برای خرید، ارتقا و خدمات روستا یکی از گزینه‌ها را انتخاب کن.", Vector2(365, 218), 15, Color("#d8d0bc"))
+            _hud_button(shop_supplies_rect, "خرید بذر و خوراک", Color("#526c43"))
+            _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
+            _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
+            _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
+            _hud_button(shop_vehicle_rect, "خرید خودروی بعدی", Color("#4b5961"))
+            _hud_button(shop_order_rect, "تحویل سفارش", Color("#66513a"))
+            _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
+            _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
+            _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
+        GamePanel.JOURNAL:
+            _text("ماموریت‌ها، هدف روزانه و پیشرفت تو", Vector2(365, 220), 16, Color("#d8d0bc"))
+            for i in range(mission_defs.size()):
+                var m: Dictionary = mission_defs[i]
+                var y := 260.0 + float(i) * 42.0
+                var done := i < mission_index
+                draw_rect(Rect2(365, y - 25, 520, 34), Color("#294333" if done else "#202f28"), true)
+                _text(("✓ " if done else "○ ") + str(m["title"]), Vector2(380, y), 15, Color("#d7e8c8") if done else Color("#fff0c8"))
+                if i == mission_index:
+                    _text("%d/%d" % [mission_progress, int(m["target"])], Vector2(790, y), 14, Color("#e9c879"))
+            _hud_button(journal_reward_rect, "دریافت پاداش روزانه", Color("#526c43"), daily_earned >= daily_goal and not daily_reward_claimed)
+            _hud_button(journal_order_rect, "تحویل سفارش تجاری", Color("#66513a"))
+            _hud_button(journal_achievement_rect, "نمایش دستاوردها: %d از %d" % [achievement_claimed.count(true), achievement_defs.size()], Color("#405b70"))
+        GamePanel.MAP:
+            _text("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"))
+            _draw_minimap()
+
+func _handle_panel_input(pos: Vector2) -> void:
+    if panel_close_rect.has_point(pos):
+        active_panel = GamePanel.NONE
+        return
+    match active_panel:
+        GamePanel.SHOP:
+            if shop_supplies_rect.has_point(pos): _buy_supplies()
+            elif shop_animal_rect.has_point(pos): _buy_animal()
+            elif shop_land_rect.has_point(pos): _buy_land()
+            elif shop_building_rect.has_point(pos): _buy_building()
+            elif shop_vehicle_rect.has_point(pos): _buy_next_vehicle()
+            elif shop_order_rect.has_point(pos): _deliver_order()
+            elif shop_refuel_rect.has_point(pos): _refuel()
+            elif shop_repair_rect.has_point(pos): _repair_vehicle()
+            elif shop_upgrade_rect.has_point(pos): _upgrade_vehicle()
+        GamePanel.JOURNAL:
+            if journal_reward_rect.has_point(pos): _claim_daily_reward()
+            elif journal_order_rect.has_point(pos): _deliver_order()
+            elif journal_achievement_rect.has_point(pos): achievements_visible = not achievements_visible
+        GamePanel.MAP, GamePanel.INVENTORY:
+            pass
 
 func _weather_name() -> String:
     match weather_state:
@@ -858,16 +905,22 @@ func _check_achievements() -> void:
 
 
 func _draw_minimap() -> void:
-    var rect := Rect2(970,150,275,190)
-    draw_rect(rect,Color(0.06,0.09,0.08,0.94),true)
-    draw_rect(Rect2(rect.position+Vector2(8,8),rect.size-Vector2(16,16)),Color("#78936b"),true)
-    draw_rect(Rect2(1090,158,24,170),Color("#8d8068"))
-    var player := rect.position+Vector2(137.5,95)+(player_pos*Vector2(8,5))
-    var truck := rect.position+Vector2(137.5,95)+(truck_pos*Vector2(8,5))
-    draw_circle(rect.position+Vector2(137.5,95),5,Color("#d9c58a"))
-    draw_circle(player,5,Color("#3c9ce0"))
-    draw_circle(truck,6,Color("#e0a13d"))
-    _text("نقشه کوچک (M)",Vector2(985,174),13,Color.WHITE)
+    var rect := Rect2(390, 240, 500, 300)
+    draw_rect(rect, Color("#66885b"), true)
+    draw_rect(rect, Color("#c8b078"), false, 2.0)
+    draw_line(rect.position + Vector2(20, 210), rect.position + Vector2(480, 90), Color("#9b8867"), 34)
+    draw_line(rect.position + Vector2(20, 210), rect.position + Vector2(480, 90), Color("#d5c69b"), 2)
+    draw_rect(Rect2(rect.position + Vector2(70, 50), Vector2(110, 82)), Color("#8d704f"), true)
+    draw_rect(Rect2(rect.position + Vector2(325, 50), Vector2(105, 72)), Color("#9b7850"), true)
+    draw_circle(rect.position + Vector2(125, 95), 12, Color("#f1d27b"))
+    draw_circle(rect.position + Vector2(380, 86), 10, Color("#f1d27b"))
+    var player := rect.position + Vector2(250, 150) + Vector2(player_pos.x * 7.0, player_pos.y * 4.0)
+    var truck := rect.position + Vector2(250, 150) + Vector2(truck_pos.x * 7.0, truck_pos.y * 4.0)
+    draw_circle(player, 8, Color("#55b9e8"))
+    draw_circle(truck, 9, Color("#e5a84c"))
+    _text("مزرعه", rect.position + Vector2(78, 45), 14, Color.WHITE)
+    _text("بازار", rect.position + Vector2(337, 45), 14, Color.WHITE)
+    _text("آبی: تو     طلایی: وانت", rect.position + Vector2(15, 285), 14, Color("#fff0c8"))
 
 func _advance_mission(kind: String, amount: int) -> void:
     if mission_index >= mission_defs.size():
