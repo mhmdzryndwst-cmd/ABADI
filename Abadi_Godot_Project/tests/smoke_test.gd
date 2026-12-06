@@ -142,8 +142,7 @@ func _run_tests() -> void:
     var crop_value_wheat := int(game.call("_crop_market_value", "wheat", 2))
     var crop_value_pumpkin := int(game.call("_crop_market_value", "pumpkin", 2))
     if not _expect(crop_value_pumpkin > crop_value_wheat, "Pumpkin should retain a higher crop-specific market value than wheat"): return
-    var stock: Dictionary = game.get("harvest_stock")
-    stock["pumpkin"] = 5
+    var stock: Dictionary = {"wheat":0, "corn":0, "pumpkin":5, "turnip":0}
     game.set("harvest_stock", stock)
     game.set("harvest", 5)
     game.set("in_vehicle", true)

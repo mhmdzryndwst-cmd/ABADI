@@ -1279,7 +1279,7 @@ func _draw_game_panel() -> void:
                 _draw_item_icon(str(item["id"]), str(item["kind"]), r.position + Vector2(28, 29), Vector2(44, 44))
                 _text_left(str(item["name"]), Vector2(r.position.x + 56, r.position.y + 23), 13, Color("#e5dcc4"), 124)
                 _text_left("× " + str(item["count"]), Vector2(r.position.x + 56, r.position.y + 46), 17, Color("#fff0c8"), 124)
-            _text_left("موجودی ابزار و بذرها در ذخیره بازی نگهداری می‌شود.", Vector2(365, 545), 13, Color("#b8c8b3"), 520)
+            _text_left("محصولات برداشت‌شده در چهار خانه جداگانه نگهداری می‌شوند.", Vector2(365, 590), 11, Color("#b8c8b3"), 520)
         GamePanel.SHOP:
             if not shop_services_view:
                 _text_left("برای خرید هر وسیله، تصویر آن را لمس کن.", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
