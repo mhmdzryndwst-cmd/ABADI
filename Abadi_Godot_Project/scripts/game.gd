@@ -515,11 +515,11 @@ func _draw_cinematic_intro() -> void:
         if studio_font != null:
             var measured := studio_font.get_string_size(word, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).x
             var pos := Vector2((size.x - measured) * 0.5, center.y + 20.0)
-            draw_string(studio_font, pos + Vector2(0, 3), word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.55,0.35,0.12,fade*0.35))
-            draw_string(studio_font, pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.96,0.79,0.43,fade))
+            draw_string(studio_font, pos + Vector2(0, 3), word, HORIZONTAL_ALIGNMENT_LEFT, -1, _ui_font_size(font_size), Color(0.55,0.35,0.12,fade*0.35))
+            draw_string(studio_font, pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, _ui_font_size(font_size), Color(0.96,0.79,0.43,fade))
         draw_line(Vector2(center.x-150, center.y+54), Vector2(center.x+150, center.y+54), Color(0.83,0.66,0.34,fade*0.75), 1.5)
         var sub := "A WORLD BUILT FROM THE GROUND UP"
-        draw_string(ui_font, Vector2(0, center.y+91), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color(0.79,0.77,0.68,fade*0.72))
+        draw_string(ui_font, Vector2(0, center.y+91), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(14), Color(0.79,0.77,0.68,fade*0.72))
     elif intro_phase == 1:
         var t := clampf(intro_time / 1.15, 0.0, 1.0)
         var alpha := sin(t * PI)
@@ -534,19 +534,19 @@ func _draw_cinematic_intro() -> void:
         var title_text := "آبادی"
         if title_font != null:
             # Layered soft glow gives the calligraphic title a fantasy-like, hand-inked presence.
-            draw_string(title_font, Vector2(0, center.y + 36), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, title_size + 8, Color(0.78,0.49,0.18,fade*0.16))
-            draw_string(title_font, Vector2(0, center.y + 30), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, title_size + 3, Color(0.96,0.76,0.40,fade*0.38))
-            draw_string(title_font, Vector2(0, center.y + 24), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, title_size, Color(1.0,0.91,0.68,fade))
+            draw_string(title_font, Vector2(0, center.y + 36), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(title_size + 8), Color(0.78,0.49,0.18,fade*0.16))
+            draw_string(title_font, Vector2(0, center.y + 30), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(title_size + 3), Color(0.96,0.76,0.40,fade*0.38))
+            draw_string(title_font, Vector2(0, center.y + 24), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(title_size), Color(1.0,0.91,0.68,fade))
         # Decorative ink strokes and a small gold ornament.
         var line_y := center.y + 95.0
         var line_w := 90.0 + fade * 115.0
         draw_line(Vector2(center.x-line_w, line_y), Vector2(center.x-34, line_y-5), Color(0.82,0.63,0.31,fade*0.9), 2.0)
         draw_line(Vector2(center.x+34, line_y-5), Vector2(center.x+line_w, line_y), Color(0.82,0.63,0.31,fade*0.9), 2.0)
         draw_circle(center, 3.0, Color(1.0,0.83,0.48,fade))
-        draw_string(ui_font, Vector2(0, center.y+145), "زندگی، زمین، تلاش و رؤیای یک آبادی", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(0.91,0.86,0.73,fade*0.9))
+        draw_string(ui_font, Vector2(0, center.y+145), "زندگی، زمین، تلاش و رؤیای یک آبادی", HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(22), Color(0.91,0.86,0.73,fade*0.9))
         if intro_prompt_visible:
             var pulse := 0.55 + 0.35 * sin(anim_time * 3.0)
-            draw_string(ui_font, Vector2(0, size.y-72), "برای ورود به آبادی لمس کن", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(1.0,0.86,0.56,pulse))
+            draw_string(ui_font, Vector2(0, size.y-72), "برای ورود به آبادی لمس کن", HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(20), Color(1.0,0.86,0.56,pulse))
 
 func _draw_menu_screen() -> void:
     var size := get_viewport_rect().size
