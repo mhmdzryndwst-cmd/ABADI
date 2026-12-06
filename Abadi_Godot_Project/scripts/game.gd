@@ -1851,7 +1851,7 @@ func _draw_minimap() -> void:
     _text_left("بازار", rect.position + Vector2(337, 45), 14, Color.WHITE, 90)
     _text_left("آبی: تو     طلایی: وانت", rect.position + Vector2(15, 285), 14, Color("#fff0c8"), 300)
 
-func _advance_mission(kind: String, amount: int) -> void:
+func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     if amount <= 0 or mission_index < 0 or mission_index >= mission_defs.size():
         return
     var m: Dictionary = mission_defs[mission_index]
@@ -1870,6 +1870,9 @@ func _advance_mission(kind: String, amount: int) -> void:
     reputation += 5
     mission_index += 1
     mission_progress = 0
+    if not persist:
+        _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
+        return
     if _save_game_silent():
         _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
     else:
@@ -2181,18 +2184,46 @@ func _try_sell() -> void:
     if earned <= 0:
         _say("بار وانت خالی است.")
         return
+    var previous_money := money
+    var previous_daily_earned := daily_earned
+    var previous_lifetime_sales := lifetime_sales
+    var previous_reputation := reputation
+    var previous_cargo := cargo
+    var previous_cargo_stock := cargo_stock.duplicate(true)
+    var previous_carried_eggs := carried_eggs
+    var previous_carried_milk := carried_milk
+    var previous_mission_index := mission_index
+    var previous_mission_progress := mission_progress
+
     money += earned
     daily_earned += earned
     lifetime_sales += earned
     reputation += maxi(1, int(earned / 1500))
-    _advance_mission("sales", earned)
+    _advance_mission("sales", earned, false)
     if cargo > 0:
-        _advance_mission("delivery", 1)
-    cargo=0
+        _advance_mission("delivery", 1, false)
+    cargo = 0
     for crop in crop_catalog:
         cargo_stock[str(crop["id"])] = 0
     carried_eggs = 0
     carried_milk = 0
+
+    # A sale is one transaction: money, counters, mission progress and cleared cargo
+    # must reach disk together or all of them are restored.
+    if not _save_game_silent():
+        money = previous_money
+        daily_earned = previous_daily_earned
+        lifetime_sales = previous_lifetime_sales
+        reputation = previous_reputation
+        cargo = previous_cargo
+        cargo_stock = previous_cargo_stock
+        carried_eggs = previous_carried_eggs
+        carried_milk = previous_carried_milk
+        mission_index = previous_mission_index
+        mission_progress = previous_mission_progress
+        _say("ذخیره فروش ناموفق بود؛ پول و بار بدون تغییر باقی ماند.")
+        return
+
     _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
     _tutorial_event("sell")
     if daily_earned >= daily_goal and not daily_reward_claimed:
