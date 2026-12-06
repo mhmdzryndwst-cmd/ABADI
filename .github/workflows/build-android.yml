@@ -6,6 +6,7 @@ on:
     branches: [main, master]
     paths:
       - 'Abadi-source.zip'
+      - '.github/workflows/build-android.yml'
       - 'Abadi_Godot_Project/**'
 
 permissions:
