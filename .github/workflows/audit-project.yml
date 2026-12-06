@@ -1,5 +1,9 @@
 name: Audit ABADI source (no APK)
-# Revalidate the complete source after the 0.15.0 inventory and visual refresh.
+# Validate the farming-focused source without producing an APK.
+
+concurrency:
+  group: abadi-source-audit-${{ github.ref }}
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
@@ -16,6 +20,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-22.04
+    timeout-minutes: 18
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -72,6 +77,7 @@ jobs:
           set -euo pipefail
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --quit-after 8
       - name: Interaction tests without APK
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
