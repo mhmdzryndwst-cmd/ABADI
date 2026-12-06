@@ -20,6 +20,13 @@ func _run_tests() -> void:
     if not _expect(int(game.call("_safe_vehicle_index", 999)) == 4, "Out-of-range saved vehicle index must be clamped before vehicle access"): return
     if not _expect(game.call("_safe_loaded_dictionary", "broken", {"wheat":3}) == {"wheat":3}, "Malformed saved dictionaries should fall back safely"): return
     if not _expect((game.call("_safe_loaded_array", "broken") as Array).is_empty(), "Malformed saved arrays should fall back to an empty array"): return
+    game.set("settings_ui_scale", 0.9)
+    if not _expect(int(game.call("_ui_font_size", 20)) == 18, "Small UI scale should reduce text size consistently"): return
+    game.set("settings_ui_scale", 1.2)
+    if not _expect(int(game.call("_ui_font_size", 20)) == 24, "Large UI scale should enlarge all shared UI text"): return
+    game.set("settings_ui_scale", 1.0)
+    game.call("_cycle_ui_scale")
+    if not _expect(is_equal_approx(float(game.get("settings_ui_scale")), 1.1), "UI scale control should cycle from 100% to 110%"): return
     game.call("_handle_game_pointer", Vector2(345, 663))
     if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
     game.set("selected_crop", 1)

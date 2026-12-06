@@ -614,10 +614,10 @@ func _draw_menu_screen() -> void:
 func _menu_button(rect: Rect2, label: String, color: Color) -> void:
     draw_rect(rect, color, true)
     draw_rect(rect, Color(0.82,0.68,0.39,0.75), false, 1.3)
-    draw_string(ui_font, Vector2(rect.position.x, rect.position.y + rect.size.y*0.63), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, int(22.0*settings_ui_scale), Color.WHITE)
+    draw_string(ui_font, Vector2(rect.position.x, rect.position.y + rect.size.y*0.63), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, _ui_font_size(22), Color.WHITE)
 
 func _center_text(label: String, baseline: Vector2, font_size: int, color: Color) -> void:
-    draw_string(ui_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, get_viewport_rect().size.x, int(float(font_size)*settings_ui_scale), color)
+    draw_string(ui_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, get_viewport_rect().size.x, _ui_font_size(font_size), color)
 
 func _start_new_game() -> void:
     # Preserve the previous local save before starting over.
@@ -650,7 +650,7 @@ func _handle_menu_input(pos: Vector2) -> void:
         elif menu_about_rect.has_point(pos): screen_state=ScreenState.ABOUT
     elif screen_state == ScreenState.SETTINGS:
         if setting_quality_rect.has_point(pos): settings_quality=(settings_quality+1)%3; _make_traffic(); _save_settings()
-        elif setting_ui_rect.has_point(pos): settings_ui_scale=1.0 if settings_ui_scale>=1.2 else settings_ui_scale+0.1; _save_settings()
+        elif setting_ui_rect.has_point(pos): _cycle_ui_scale()
         elif menu_back_rect.has_point(pos): screen_state=settings_return_state; _save_settings()
     elif screen_state == ScreenState.ABOUT:
         if menu_back_rect.has_point(pos): screen_state=ScreenState.MAIN_MENU
@@ -659,6 +659,19 @@ func _handle_menu_input(pos: Vector2) -> void:
         elif menu_continue_rect.has_point(pos): _save_game(); screen_state=ScreenState.PLAYING
         elif menu_settings_rect.has_point(pos): settings_return_state=ScreenState.PAUSED; screen_state=ScreenState.SETTINGS
         elif menu_back_rect.has_point(pos): _save_game_silent(); screen_state=ScreenState.MAIN_MENU
+
+func _ui_font_size(base_size: int) -> int:
+    return maxi(10, roundi(float(base_size) * settings_ui_scale))
+
+func _cycle_ui_scale() -> void:
+    var scale_steps: Array[float] = [0.9, 1.0, 1.1, 1.2]
+    var next_index := 0
+    for i in range(scale_steps.size()):
+        if is_equal_approx(settings_ui_scale, scale_steps[i]):
+            next_index = (i + 1) % scale_steps.size()
+            break
+    settings_ui_scale = scale_steps[next_index]
+    _save_settings()
 
 func _save_settings() -> void:
     var f := FileAccess.open("user://abadi_settings.json",FileAccess.WRITE)
@@ -1321,13 +1334,13 @@ func _draw_hud() -> void:
         _draw_game_panel()
 
 func _text_left(s: String, p: Vector2, size: int, color: Color, width: float = -1.0) -> void:
-    draw_string(ui_font, p, s, HORIZONTAL_ALIGNMENT_LEFT, width, size, color)
+    draw_string(ui_font, p, s, HORIZONTAL_ALIGNMENT_LEFT, width, _ui_font_size(size), color)
 
 func _hud_button(rect: Rect2, label: String, color: Color, selected: bool = false) -> void:
     draw_rect(rect, color.lightened(0.12) if selected else color, true)
     draw_rect(rect, Color("#d5b875") if selected else Color(0.75, 0.67, 0.48, 0.72), false, 1.3)
     draw_line(rect.position + Vector2(8, 5), rect.position + Vector2(rect.size.x - 8, 5), Color(1, 1, 1, 0.12), 1.0)
-    draw_string(ui_font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.64), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 17, Color("#fff8e6"))
+    draw_string(ui_font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.64), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, _ui_font_size(17), Color("#fff8e6"))
 
 func _draw_game_panel() -> void:
     draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.015, 0.03, 0.025, 0.45), true)
@@ -1789,7 +1802,7 @@ func _draw_touch_controls() -> void:
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
 
 func _text(s: String, p: Vector2, size: int, color: Color) -> void:
-    draw_string(ui_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(float(size)*settings_ui_scale),color)
+    draw_string(ui_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,_ui_font_size(size),color)
 
 func _unhandled_input(event: InputEvent) -> void:
     if intro_active:
@@ -1810,7 +1823,7 @@ func _unhandled_input(event: InputEvent) -> void:
             if screen_state == ScreenState.SETTINGS:
                 match event.keycode:
                     KEY_Q: settings_quality = (settings_quality + 1) % 3; _make_traffic(); _save_settings()
-                    KEY_U: settings_ui_scale = 1.0 if settings_ui_scale >= 1.2 else settings_ui_scale + 0.1; _save_settings()
+                    KEY_U: _cycle_ui_scale()
                     KEY_ESCAPE: screen_state = ScreenState.MAIN_MENU
             elif event.keycode == KEY_ESCAPE:
                 if screen_state == ScreenState.PAUSED:
