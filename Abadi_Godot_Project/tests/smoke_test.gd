@@ -1,6 +1,11 @@
 extends SceneTree
 
 func _initialize() -> void:
+    var watchdog := create_timer(60.0)
+    watchdog.timeout.connect(func():
+        push_error("ABADI TEST FAILED: smoke test watchdog expired")
+        quit(1)
+    )
     call_deferred("_run_tests")
 
 func _run_tests() -> void:
