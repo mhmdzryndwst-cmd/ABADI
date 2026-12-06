@@ -6,6 +6,7 @@ on:
     branches: [main, master]
     paths:
       - '.github/workflows/import-source.yml'
+      - 'tools/generate_abadi_art.py'
 
 permissions:
   contents: write
