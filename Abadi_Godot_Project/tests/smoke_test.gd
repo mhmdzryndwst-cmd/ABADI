@@ -283,6 +283,20 @@ func _run_tests() -> void:
     game.call("_advance_mission", "harvest", 12)
     if not _expect(int(game.get("mission_index")) == 1 and int(game.get("money")) == 1100, "A repeated event must not pay the previous mission again"): return
 
+    # Haji Reza's relationship grows once per in-game day and is saved.
+    game.set("day", 6)
+    game.set("villager_friendship", 0)
+    game.set("villager_last_chat_day", -1)
+    game.call("_talk_to_villager")
+    if not _expect(int(game.get("villager_friendship")) == 1 and int(game.get("villager_last_chat_day")) == 6, "First daily conversation should increase friendship once"): return
+    game.call("_talk_to_villager")
+    if not _expect(int(game.get("villager_friendship")) == 1, "Repeated conversations on the same day must not farm friendship"): return
+    var villager_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(villager_save_file != null, "Villager relationship should persist immediately"): return
+    var villager_save_data = JSON.parse_string(villager_save_file.get_as_text())
+    villager_save_file.close()
+    if not _expect(typeof(villager_save_data) == TYPE_DICTIONARY and int(villager_save_data.get("villager_friendship", -1)) == 1 and int(villager_save_data.get("villager_last_chat_day", -1)) == 6, "Villager relationship and daily chat lock must be saved together"): return
+
     # Daily rewards are claimable once and cannot be farmed by repeated taps.
     game.set("daily_goal", 3000)
     game.set("daily_earned", 3000)

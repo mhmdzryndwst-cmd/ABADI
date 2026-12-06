@@ -69,6 +69,8 @@ var animal_bob := 0.0
 var villager_pos := Vector2(7.0, -3.0)
 var villager_target := Vector2(7.0, -3.0)
 var villager_anim := 0.0
+var villager_friendship := 0
+var villager_last_chat_day := -1
 var mission_defs: Array[Dictionary] = [
     {"title":"اولین برداشت", "desc":"۱۲ واحد محصول برداشت کن", "target":12, "reward":900, "kind":"harvest"},
     {"title":"تاجر روستا", "desc":"۳۰۰۰ تومان از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
@@ -636,6 +638,7 @@ func _start_new_game() -> void:
     chickens=0; cows=0; eggs=0; milk=0; buildings_owned.clear(); order_index=0; order_progress=0
     vehicle_engine_level=0; vehicle_capacity_level=0; vehicle_fuel_level=0
     tutorial_step=0; tutorial_completed=false
+    villager_friendship=0; villager_last_chat_day=-1
     weather_state=0; lifetime_harvested=0; lifetime_sales=0
     achievements_visible=false; achievement_claimed=[false,false,false,false,false,false]
     crop_cells.clear(); crop_stage.clear(); crop_timer.clear(); watered.clear(); crop_kind.clear(); crop_fertilized.clear(); crop_quality.clear(); crop_pest.clear(); crop_disease.clear(); soil_quality.clear()
@@ -1351,20 +1354,35 @@ func _care_for_animals() -> void:
     _say("به دام‌ها رسیدگی کردی. شادابی آن‌ها به %d%% رسید؛ خوراک کافی هم برای تولید لازم است." % animal_happiness)
 
 func _talk_to_villager() -> void:
-    var line := "سلام همسایه! به آبادی خوش آمدی."
+    if villager_last_chat_day != day:
+        var previous_friendship := villager_friendship
+        var previous_chat_day := villager_last_chat_day
+        villager_friendship = mini(30, villager_friendship + 1)
+        villager_last_chat_day = day
+        if not _save_game_silent():
+            villager_friendship = previous_friendship
+            villager_last_chat_day = previous_chat_day
+            _say("گفتگو ثبت نشد؛ دوباره امتحان کن.")
+            return
+
+    var line := "سلام همسایه! خوشحالم که هر روز به آبادی سر می‌زنی."
     if mission_index == 0:
         line = "اول چند بذر بکار و محصولت را آبیاری کن؛ زمین با صبر به تو برکت می‌دهد."
     elif mission_index == 1:
         line = "محصول رسیده را با وانت به بازار ببر؛ صبح‌ها قیمت‌ها را بررسی کن."
+    elif villager_friendship >= 10:
+        line = "به تو اعتماد دارم؛ اگر همین‌طور ادامه بدهی، این روستا روزی به یک آبادی بزرگ تبدیل می‌شود."
     elif weather_state == 2:
         line = "باران نعمت خداست؛ امروز زمین‌هایت بدون آب‌پاش هم سیراب می‌شوند."
     elif chickens + cows == 0:
         line = "اگر خواستی دامداری راه بیندازی، اول خوراک دام کافی تهیه کن."
     elif money < 2500:
         line = "فعلاً خرج اضافه نکن؛ فروش منظم محصول، سرمایه مزرعه را زیاد می‌کند."
+    elif villager_friendship >= 5:
+        line = "بازار را خوب زیر نظر بگیر؛ قیمت محصولات هر روز کمی تغییر می‌کند."
     else:
         line = "آبادی با تلاش تو آبادتر می‌شود. هر روز سری به بازار و همسایه‌ها بزن."
-    _say("حاج رضا: " + line)
+    _say("حاج رضا (رفاقت %d/30): %s" % [villager_friendship, line])
 
 func _draw_player() -> void:
     if in_vehicle:
@@ -1404,7 +1422,7 @@ func _draw_hud() -> void:
     if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
         _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(470, 160), 15, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
-        _text_left("حاج رضا نزدیک توست؛ برای گفتگو «اقدام» را بزن.", Vector2(470, 135), 15, Color("#f4df9a"), 650)
+        _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(470, 135), 15, Color("#f4df9a"), 650)
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
 
@@ -2431,6 +2449,7 @@ func _save_game_silent() -> bool:
         "buildings_owned":buildings_owned,"order_index":order_index,"order_progress":order_progress,
         "vehicle_engine_level":vehicle_engine_level,"vehicle_capacity_level":vehicle_capacity_level,"vehicle_fuel_level":vehicle_fuel_level,
         "tutorial_step":tutorial_step,"tutorial_completed":tutorial_completed,
+        "villager_friendship":villager_friendship,"villager_last_chat_day":villager_last_chat_day,
         "weather_state":weather_state,"lifetime_harvested":lifetime_harvested,"lifetime_sales":lifetime_sales,"achievement_claimed":achievement_claimed
     }
     var saved := _write_save_atomically(data)
@@ -2543,6 +2562,8 @@ func _load_game() -> void:
     compost = maxi(0, int(parsed.get("compost", 4)))
     tutorial_step=clampi(int(parsed.get("tutorial_step",0)),0,TUTORIAL_STEPS.size())
     tutorial_completed=bool(parsed.get("tutorial_completed", loaded_schema < 7 or tutorial_step >= TUTORIAL_STEPS.size()))
+    villager_friendship=clampi(int(parsed.get("villager_friendship",0)),0,30)
+    villager_last_chat_day=clampi(int(parsed.get("villager_last_chat_day",-1)),-1,day)
     weather_state=clampi(int(parsed.get("weather_state",0)),0,2)
     lifetime_harvested=maxi(0,int(parsed.get("lifetime_harvested",harvest)))
     lifetime_sales=maxi(0,int(parsed.get("lifetime_sales",daily_earned)))
