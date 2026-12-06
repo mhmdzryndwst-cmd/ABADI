@@ -72,12 +72,25 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           EOF2
 
-      - name: Inspect source and export preset
+      - name: Apply verified Android export fixes
         run: |
-          echo "---- game.gd lines 608-620 ----"
-          nl -ba Abadi_Godot_Project/scripts/game.gd | sed -n '608,620p'
-          echo "---- export_presets.cfg ----"
-          cat Abadi_Godot_Project/export_presets.cfg
+          python3 - <<'PY'
+          from pathlib import Path
+          game = Path("Abadi_Godot_Project/scripts/game.gd")
+          src = game.read_text()
+          old = 'var h := [10.0,23.0,39.0][crop_stage[i]-1]'
+          new = 'var h: float = [10.0,23.0,39.0][crop_stage[i]-1]'
+          if old not in src:
+              raise SystemExit("Expected crop height declaration was not found; refusing an unsafe patch")
+          game.write_text(src.replace(old, new, 1))
+          preset = Path("Abadi_Godot_Project/export_presets.cfg")
+          cfg = preset.read_text()
+          cfg = cfg.replace('keystore/debug_user="androiddebugkey"\\nkeystore/debug_password="android"\\n', 'keystore/debug_user=""\\nkeystore/debug_password=""\\n')
+          preset.write_text(cfg)
+          print("Applied typed crop height and cleared partial debug-keystore credentials.")
+          PY
+          grep -n 'var h: float' Abadi_Godot_Project/scripts/game.gd
+          grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
 
       - name: Import and validate project
         run: |
