@@ -5,7 +5,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
     var packed := load("res://scenes/main.tscn") as PackedScene
-    assert(packed != null, "Main scene must load")
+    if not _expect(packed != null, "Main scene must load"): return
     var game := packed.instantiate()
     get_root().add_child(game)
     await process_frame
@@ -13,73 +13,73 @@ func _run_tests() -> void:
     game.set("intro_active", false)
     game.set("screen_state", 1)
     game.call("_handle_game_pointer", Vector2(345, 663))
-    assert(int(game.get("active_panel")) == 1, "Backpack button should open inventory")
+    if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
 
     game.call("_handle_panel_input", Vector2(490, 663))
-    assert(int(game.get("active_panel")) == 2, "Village tab should switch to shop")
+    if not _expect(int(game.get("active_panel")) == 2, "Village tab should switch to shop"): return
 
     game.call("_handle_panel_input", Vector2(921, 164))
-    assert(int(game.get("active_panel")) == 0, "Close button should dismiss the panel")
+    if not _expect(int(game.get("active_panel")) == 0, "Close button should dismiss the panel"): return
 
     game.set("player_pos", game.get("villager_pos"))
     game.call("_handle_game_pointer", Vector2(1170, 658))
-    assert(str(game.get("message")).begins_with("حاج رضا:"), "Action near NPC should start a dialogue")
+    if not _expect(str(game.get("message")).begins_with("حاج رضا:"), "Action near NPC should start a dialogue"): return
 
     game.set("active_panel", 3)
     game.call("_handle_panel_input", Vector2(760, 557))
-    assert(bool(game.get("show_help")), "Journal help tab should open help content")
+    if not _expect(bool(game.get("show_help")), "Journal help tab should open help content"): return
 
     game.set("chickens", 1)
     game.set("cows", 1)
     game.set("animal_happiness", 40)
     game.set("animals_petted_today", false)
     game.call("_care_for_animals")
-    assert(int(game.get("animal_happiness")) == 55, "Daily animal care should raise happiness by 15")
-    assert(bool(game.get("animals_petted_today")), "Animal care should be limited to once per day")
+    if not _expect(int(game.get("animal_happiness")) == 55, "Daily animal care should raise happiness by 15"): return
+    if not _expect(bool(game.get("animals_petted_today")), "Animal care should be limited to once per day"): return
     game.call("_care_for_animals")
-    assert(int(game.get("animal_happiness")) == 55, "Repeated care on the same day must not stack")
+    if not _expect(int(game.get("animal_happiness")) == 55, "Repeated care on the same day must not stack"): return
 
     game.set("day", 1)
-    assert(int(game.call("_season_index")) == 0, "Day 1 should be spring")
-    assert(str(game.call("_season_name")) == "بهار", "Spring label should be Persian")
-    assert(is_equal_approx(float(game.call("_season_growth_multiplier")), 1.20), "Spring growth multiplier should be 1.20")
+    if not _expect(int(game.call("_season_index")) == 0, "Day 1 should be spring"): return
+    if not _expect(str(game.call("_season_name")) == "بهار", "Spring label should be Persian"): return
+    if not _expect(is_equal_approx(float(game.call("_season_growth_multiplier")), 1.20), "Spring growth multiplier should be 1.20"): return
     game.set("day", 8)
-    assert(int(game.call("_season_index")) == 1, "Day 8 should be summer")
+    if not _expect(int(game.call("_season_index")) == 1, "Day 8 should be summer"): return
     game.set("day", 15)
-    assert(int(game.call("_season_index")) == 2, "Day 15 should be autumn")
+    if not _expect(int(game.call("_season_index")) == 2, "Day 15 should be autumn"): return
     game.set("day", 22)
-    assert(int(game.call("_season_index")) == 3, "Day 22 should be winter")
-    assert(is_equal_approx(float(game.call("_season_growth_multiplier")), 0.55), "Winter growth should slow without a greenhouse")
+    if not _expect(int(game.call("_season_index")) == 3, "Day 22 should be winter"): return
+    if not _expect(is_equal_approx(float(game.call("_season_growth_multiplier")), 0.55), "Winter growth should slow without a greenhouse"): return
     game.set("day", 29)
-    assert(int(game.call("_season_year")) == 2, "Day 29 should start year two")
-    assert(int(game.call("_season_index")) == 0, "Day 29 should return to spring")
+    if not _expect(int(game.call("_season_year")) == 2, "Day 29 should start year two"): return
+    if not _expect(int(game.call("_season_index")) == 0, "Day 29 should return to spring"): return
     game.set("day", 1)
     game.set("market_price", 100)
     game.call("_on_season_changed")
-    assert(int(game.get("market_price")) == 112, "Spring transition should apply its market adjustment")
+    if not _expect(int(game.get("market_price")) == 112, "Spring transition should apply its market adjustment"): return
 
     game.set("day", 1)
-    assert(is_equal_approx(float(game.call("_crop_season_factor", "wheat")), 1.0), "Wheat should grow normally in spring")
-    assert(is_equal_approx(float(game.call("_crop_season_factor", "turnip")), 1.0), "Turnip should grow normally in spring")
+    if not _expect(is_equal_approx(float(game.call("_crop_season_factor", "wheat")), 1.0), "Wheat should grow normally in spring"): return
+    if not _expect(is_equal_approx(float(game.call("_crop_season_factor", "turnip")), 1.0), "Turnip should grow normally in spring"): return
     game.set("day", 8)
-    assert(is_equal_approx(float(game.call("_crop_season_factor", "wheat")), 0.35), "Out-of-season wheat should grow slowly")
-    assert(is_equal_approx(float(game.call("_crop_season_factor", "corn")), 1.0), "Corn should grow normally in summer")
+    if not _expect(is_equal_approx(float(game.call("_crop_season_factor", "wheat")), 0.35), "Out-of-season wheat should grow slowly"): return
+    if not _expect(is_equal_approx(float(game.call("_crop_season_factor", "corn")), 1.0), "Corn should grow normally in summer"): return
     game.set("selected_crop", 0)
     game.call("_cycle_crop_selection")
-    assert(int(game.get("selected_crop")) == 1, "Crop selector should cycle to corn")
+    if not _expect(int(game.get("selected_crop")) == 1, "Crop selector should cycle to corn"): return
     game.set("selected_crop", 0)
     game.set("day", 1)
     game.call("_apply_tool", 0)
     var planted_stages: Array = game.get("crop_stage")
     var planted_kinds: Array = game.get("crop_kind")
-    assert(int(planted_stages[0]) == 1, "Selected crop seed should plant on an empty field")
-    assert(str(planted_kinds[0]) == "wheat", "The planted plot should remember its crop type")
+    if not _expect(int(planted_stages[0]) == 1, "Selected crop seed should plant on an empty field"): return
+    if not _expect(str(planted_kinds[0]) == "wheat", "The planted plot should remember its crop type"): return
     game.set("selected_tool", "fertilize")
     game.set("fertilizer", 1)
     game.call("_apply_tool", 0)
     var fertilized: Array = game.get("crop_fertilized")
-    assert(bool(fertilized[0]), "Fertilizer should be applied to a growing crop")
-    assert(int(game.get("fertilizer")) == 0, "Applying fertilizer should consume one unit")
+    if not _expect(bool(fertilized[0]), "Fertilizer should be applied to a growing crop"): return
+    if not _expect(int(game.get("fertilizer")) == 0, "Applying fertilizer should consume one unit"): return
     var pests: Array = game.get("crop_pest")
     var diseases: Array = game.get("crop_disease")
     var soils: Array = game.get("soil_quality")
@@ -90,14 +90,22 @@ func _run_tests() -> void:
     game.set("pesticide", 1)
     game.set("selected_tool", "spray")
     game.call("_apply_tool", 0)
-    assert(int(game.get("pesticide")) == 0, "Spraying should consume one pesticide")
-    assert(int((game.get("crop_pest") as Array)[0]) == 0, "Spraying should reduce pest pressure")
-    assert(int((game.get("crop_disease") as Array)[0]) == 0, "Spraying should reduce disease pressure")
+    if not _expect(int(game.get("pesticide")) == 0, "Spraying should consume one pesticide"): return
+    if not _expect(int((game.get("crop_pest") as Array)[0]) == 0, "Spraying should reduce pest pressure"): return
+    if not _expect(int((game.get("crop_disease") as Array)[0]) == 0, "Spraying should reduce disease pressure"): return
     game.set("compost", 1)
     game.set("selected_tool", "compost")
     game.call("_apply_tool", 0)
-    assert(int(game.get("compost")) == 0, "Compost should be consumed")
-    assert(int((game.get("soil_quality") as Array)[0]) == 92, "Compost should improve soil quality")
+    if not _expect(int(game.get("compost")) == 0, "Compost should be consumed"): return
+    if not _expect(int((game.get("soil_quality") as Array)[0]) == 92, "Compost should improve soil quality"): return
 
     print("ABADI interaction, animal-care, seasons and crop-system smoke tests passed.")
     quit(0)
+
+
+func _expect(condition: bool, message: String) -> bool:
+    if condition:
+        return true
+    push_error("ABADI TEST FAILED: " + message)
+    quit(1)
+    return false
