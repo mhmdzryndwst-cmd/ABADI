@@ -264,13 +264,10 @@ func _run_tests() -> void:
     if not _expect(int(game.get("money")) == 800 and int(game.get("reputation")) == 3, "Repeated daily reward claim must not duplicate payment"): return
 
     # A completed achievement pays once and persists its claimed flag.
-    game.set("achievement_claimed", [false, false, false, false, false, false])
     game.set("lifetime_harvested", 30)
     game.set("lifetime_sales", 0)
     game.set("chickens", 1)
     game.set("cows", 1)
-    game.set("owned_vehicles", [0])
-    game.set("buildings_owned", [])
     game.set("money", 100)
     game.set("reputation", 0)
     game.call("_check_achievements")
