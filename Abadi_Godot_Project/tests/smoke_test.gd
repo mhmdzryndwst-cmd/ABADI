@@ -157,7 +157,22 @@ func _run_tests() -> void:
             pumpkin_slot = true
     if not _expect(pumpkin_slot, "Backpack should show a separate slot for each harvested crop"): return
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status and vehicle smoke tests passed.")
+    # Crop orders must consume both aggregate cargo and the matching per-crop inventory.
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(7, -3))
+    game.set("order_index", 0)
+    game.set("order_progress", 0)
+    game.set("cargo", 7)
+    game.set("cargo_stock", {"wheat":3, "corn":4, "pumpkin":0, "turnip":0})
+    game.call("_deliver_order")
+    var remaining_cargo_stock: Dictionary = game.get("cargo_stock")
+    var remaining_typed_cargo := 0
+    for crop_id in remaining_cargo_stock:
+        remaining_typed_cargo += int(remaining_cargo_stock[crop_id])
+    if not _expect(int(game.get("cargo")) == 0 and remaining_typed_cargo == 0, "Crop order delivery must consume typed cargo stock as well as aggregate cargo"): return
+    if not _expect(int(game.get("order_progress")) == 7, "Partial crop order delivery should preserve order progress"): return
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed order delivery and vehicle smoke tests passed.")
     quit(0)
 
 
