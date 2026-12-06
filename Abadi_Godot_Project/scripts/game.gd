@@ -872,7 +872,7 @@ func _draw_truck() -> void:
         Vector2(-width * 0.5 - 1, front_y + cab_length * 0.32)
     ])
     draw_colored_polygon(cab, body)
-    draw_line(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.44), Vector2(width * 0.5 - 4, front_y + cab_length * 0.30), dark, 2)
+    draw_line(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.30), Vector2(width * 0.5 - 4, front_y + cab_length * 0.30), dark, 2)
     var glass := Color("#9fc5c8")
     draw_colored_polygon(PackedVector2Array([
         Vector2(-width * 0.5 + 5, front_y + 5), Vector2(width * 0.5 - 5, front_y + 5),
@@ -881,7 +881,7 @@ func _draw_truck() -> void:
     draw_line(Vector2(0, front_y + 5), Vector2(0, front_y + cab_length * 0.42), Color("#5d7777"), 2)
     draw_rect(Rect2(Vector2(-width * 0.5 + 4, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
     draw_rect(Rect2(Vector2(width * 0.5 - 9, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
-    draw_line(Vector2(-width * 0.5, -rear_y), Vector2(width * 0.5, -rear_y), light, 2)
+    draw_line(Vector2(-width * 0.5, cab_back_y), Vector2(width * 0.5, cab_back_y), light, 2)
     if vehicle_index == 2:
         # Zamyad's tall cargo rails and unmistakable work-truck bed.
         for rail_x in [-width * 0.5 + 3, width * 0.5 - 3]:
