@@ -716,6 +716,21 @@ func _run_tests() -> void:
     game.set("lifetime_sales", 0)
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 1 and int((game.get("cargo_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve all cargo"): return
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(7, -3))
+    game.set("cargo", 12)
+    game.set("cargo_stock", {"wheat":12,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("order_index", 0)
+    game.set("order_progress", 0)
+    game.set("money", 1000)
+    game.call("_deliver_order")
+    if not _expect(int(game.get("order_index")) == 0 and int(game.get("order_progress")) == 0 and int(game.get("cargo")) == 12 and int(game.get("money")) == 1000, "Failed order delivery save must restore the order ledger, payout and full cargo"): return
+    game.set("in_vehicle", false)
+    game.set("owned_vehicles", [0])
+    game.set("vehicle_index", 0)
+    game.set("money", 20000)
+    game.call("_buy_next_vehicle")
+    if not _expect((game.get("owned_vehicles") as Array) == [0] and int(game.get("vehicle_index")) == 0 and int(game.get("money")) == 20000, "Failed vehicle purchase save must roll back ownership, selection and payment"): return
     game.set("fertilizer", 0)
     var blocked_fertilizer_item: Dictionary = (game.call("_shop_items") as Array)[4]
     game.call("_purchase_shop_item", blocked_fertilizer_item)
@@ -830,6 +845,29 @@ func _run_tests() -> void:
     game.set("money", 10)
     game.call("_refuel")
     if not _expect(is_equal_approx(float(game.get("fuel")), 30.0) and int(game.get("money")) == 10, "Refueling must not change fuel or money when funds are insufficient"): return
+    game.set("money", 200000)
+    game.set("owned_vehicles", [0])
+    game.set("vehicle_index", 0)
+    game.call("_buy_next_vehicle")
+    if not _expect((game.get("owned_vehicles") as Array).has(1) and int(game.get("vehicle_index")) == 1, "Buying the next pickup should unlock and select the Mazda 2000"): return
+    if not _expect(int(game.get("money")) == 182000, "Buying the next pickup should charge its exact listed price"): return
+    game.call("_upgrade_vehicle")
+    if not _expect(int(game.get("vehicle_engine_level")) == 1 and int(game.get("vehicle_capacity_level")) == 0, "First vehicle upgrade should improve the engine"): return
+    game.call("_upgrade_vehicle")
+    if not _expect(int(game.get("vehicle_capacity_level")) == 1, "Second vehicle upgrade should improve cargo capacity"): return
+    game.call("_upgrade_vehicle")
+    if not _expect(int(game.get("vehicle_fuel_level")) == 1, "Third vehicle upgrade should improve fuel capacity"): return
+    if not _expect(int(game.get("money")) == 173000, "Three vehicle upgrades should charge their escalating prices exactly"): return
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(8, -5))
+    game.set("vehicle_damage", 50.0)
+    game.set("money", 20000)
+    game.call("_repair_vehicle")
+    if not _expect(is_equal_approx(float(game.get("vehicle_damage")), 0.0) and int(game.get("money")) == 15500, "Repair shop should restore vehicle condition and charge ninety per damage point"): return
+    game.set("vehicle_damage", 20.0)
+    game.set("money", 10)
+    game.call("_repair_vehicle")
+    if not _expect(is_equal_approx(float(game.get("vehicle_damage")), 20.0) and int(game.get("money")) == 10, "Repair shop must leave the vehicle unchanged when funds are insufficient"): return
     game.set("in_vehicle", false)
 
     game.set("vehicle_index", 0)
