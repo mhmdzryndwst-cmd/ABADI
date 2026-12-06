@@ -2010,7 +2010,9 @@ func _try_sell() -> void:
     cargo=0
     for crop in crop_catalog:
         cargo_stock[str(crop["id"])] = 0
-    carried_eggs=0; carried_milk=0    _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
+    carried_eggs = 0
+    carried_milk = 0
+    _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
     _tutorial_event("sell")
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _say("هدف فروش روزانه تکمیل شد؛ با J پاداش را دریافت کن.")
