@@ -33,31 +33,6 @@ func _run_tests() -> void:
     game.call("_cycle_ui_scale")
     if not _expect(is_equal_approx(float(game.get("settings_ui_scale")), 1.1), "UI scale control should cycle from 100% to 110%"): return
 
-    # Settings must survive restart, clamp hostile values, and ignore malformed files.
-    game.set("settings_quality", 2)
-    game.set("settings_ui_scale", 1.1)
-    game.call("_save_settings")
-    game.set("settings_quality", 0)
-    game.set("settings_ui_scale", 0.9)
-    game.call("_load_settings")
-    if not _expect(int(game.get("settings_quality")) == 2 and is_equal_approx(float(game.get("settings_ui_scale")), 1.1), "Graphics quality and UI scale should persist across game restarts"): return
-    var settings_file := FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
-    if not _expect(settings_file != null, "Settings regression test should be able to write its fixture"): return
-    settings_file.store_string(JSON.stringify({"quality":99,"ui_scale":0.1}))
-    settings_file.close()
-    game.call("_load_settings")
-    if not _expect(int(game.get("settings_quality")) == 2 and is_equal_approx(float(game.get("settings_ui_scale")), 0.9), "Out-of-range saved settings should be clamped to supported limits"): return
-    settings_file = FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
-    if not _expect(settings_file != null, "Settings regression test should be able to replace its fixture"): return
-    settings_file.store_string("{broken json")
-    settings_file.close()
-    game.set("settings_quality", 1)
-    game.set("settings_ui_scale", 1.0)
-    game.call("_load_settings")
-    if not _expect(int(game.get("settings_quality")) == 1 and is_equal_approx(float(game.get("settings_ui_scale")), 1.0), "Malformed settings JSON must not overwrite current in-memory preferences"): return
-    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://abadi_settings.json"))
-    game.set("settings_quality", 2)
-    game.set("settings_ui_scale", 1.0)
     game.call("_handle_game_pointer", Vector2(345, 663))
     if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
     game.set("selected_crop", 1)
@@ -617,6 +592,22 @@ func _run_tests() -> void:
     if not _expect(int(game.get("settings_quality")) == 1, "Graphics quality should persist in the settings file"): return
     if not _expect(is_equal_approx(float(game.get("settings_ui_scale")), 1.2), "UI scale should persist in the settings file"): return
     var invalid_settings := FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
+    if not _expect(invalid_settings != null, "Test should be able to write numeric boundary settings"): return
+    invalid_settings.store_string(JSON.stringify({"quality":99,"ui_scale":0.1}))
+    invalid_settings.close()
+    game.set("settings_quality", 1)
+    game.set("settings_ui_scale", 1.0)
+    game.call("_load_settings")
+    if not _expect(int(game.get("settings_quality")) == 2 and is_equal_approx(float(game.get("settings_ui_scale")), 0.9), "Out-of-range numeric settings should be clamped to supported limits"): return
+    invalid_settings = FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
+    if not _expect(invalid_settings != null, "Test should be able to write wrong-type settings"): return
+    invalid_settings.store_string(JSON.stringify({"quality":"high","ui_scale":"large"}))
+    invalid_settings.close()
+    game.set("settings_quality", 1)
+    game.set("settings_ui_scale", 1.0)
+    game.call("_load_settings")
+    if not _expect(int(game.get("settings_quality")) == 1 and is_equal_approx(float(game.get("settings_ui_scale")), 1.0), "Wrong-type setting values must be ignored without overwriting valid preferences"): return
+    invalid_settings = FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
     if not _expect(invalid_settings != null, "Test should be able to write malformed settings"): return
     invalid_settings.store_string("{ broken")
     invalid_settings.close()
