@@ -497,7 +497,11 @@ func _draw_cinematic_intro() -> void:
     # Fine cinematic frame.
     var inset := 34.0
     var frame_color := Color(0.73, 0.57, 0.27, 0.34)
-    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)    var corner := 24.0    for c in [Vector2(inset, inset), Vector2(size.x-inset, inset), Vector2(inset, size.y-inset), Vector2(size.x-inset, size.y-inset)]:        var sx := 1.0 if c.x < center.x else -1.0        var sy := 1.0 if c.y < center.y else -1.0
+    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)
+    var corner := 24.0
+    for c in [Vector2(inset, inset), Vector2(size.x-inset, inset), Vector2(inset, size.y-inset), Vector2(size.x-inset, size.y-inset)]:
+        var sx := 1.0 if c.x < center.x else -1.0
+        var sy := 1.0 if c.y < center.y else -1.0
         draw_line(c, c + Vector2(corner*sx, 0), Color("#c9a45b"), 2.0)
         draw_line(c, c + Vector2(0, corner*sy), Color("#c9a45b"), 2.0)
 
@@ -1498,7 +1502,9 @@ func _handle_panel_input(pos: Vector2) -> void:
             elif journal_help_rect.has_point(pos):
                 show_help = not show_help
                 achievements_visible = false
-        GamePanel.INVENTORY:            var inventory_items := _inventory_items()            for i in range(inventory_items.size()):
+        GamePanel.INVENTORY:
+            var inventory_items := _inventory_items()
+            for i in range(inventory_items.size()):
                 var col := i % 3
                 var row := int(i / 3)
                 var slot := Rect2(350 + col * 198, 263 + row * 66, 186, 58)
@@ -1510,7 +1516,8 @@ func _handle_panel_input(pos: Vector2) -> void:
                         var count := int(seed_stock.get(crop_id, 0))
                         if count <= 0:
                             _say("از این بذر موجودی نداری؛ از فروشگاه تهیه کن.")
-                            return                        for crop_index in range(crop_catalog.size()):
+                            return
+                        for crop_index in range(crop_catalog.size()):
                             if str(crop_catalog[crop_index]["id"]) == crop_id:
                                 selected_crop = crop_index
                                 break
@@ -1956,6 +1963,16 @@ func _load_cargo() -> void:
     if not _near(truck_pos,Vector2(0,1),4.0):
         _say("برای بارگیری کنار مزرعه و انبار بیا.")
         return
+    var typed_harvest := 0
+    for crop in crop_catalog:
+        var stock_count := int(harvest_stock.get(str(crop["id"]), 0))
+        if stock_count < 0:
+            _say("موجودی انبار نامعتبر است؛ بارگیری لغو شد.")
+            return
+        typed_harvest += stock_count
+    if typed_harvest != harvest:
+        _say("موجودی انبار با اطلاعات محصولات هم‌خوانی ندارد؛ بارگیری لغو شد.")
+        return
     var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
     if room<=0:
         _say("ظرفیت وانت پر است.")
@@ -1991,13 +2008,26 @@ func _try_sell() -> void:
     if not _near(truck_pos,Vector2(7,-3),3.0):
         _say("برای فروش، وانت را تا بازار بران.")
         return
+    var typed_cargo := 0
+    for crop in crop_catalog:
+        var stock_count := int(cargo_stock.get(str(crop["id"]), 0))
+        if stock_count < 0:
+            _say("موجودی بار نامعتبر است؛ فروش لغو شد.")
+            return
+        typed_cargo += stock_count
+    if typed_cargo != cargo:
+        _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ فروش لغو شد.")
+        return
     var crop_earned := 0
     for crop in crop_catalog:
         var crop_id := str(crop["id"])
         crop_earned += _crop_market_value(crop_id, int(cargo_stock.get(crop_id, 0)))
-    var earned := crop_earned + carried_eggs*EGG_PRICE + carried_milk*MILK_PRICE    if earned<=0:        _say("بار وانت خالی است.")
+    var earned := crop_earned + carried_eggs * EGG_PRICE + carried_milk * MILK_PRICE
+    if earned <= 0:
+        _say("بار وانت خالی است.")
         return
-    money+=earned    daily_earned += earned
+    money += earned
+daily_earned += earned
     lifetime_sales += earned
     reputation += maxi(1, int(earned / 1500))
     _advance_mission("sales", earned)

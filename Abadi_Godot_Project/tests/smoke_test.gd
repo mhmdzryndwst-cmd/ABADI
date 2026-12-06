@@ -195,7 +195,35 @@ func _run_tests() -> void:
     var invalid_stock: Dictionary = game.get("cargo_stock")
     if not _expect(int(game.get("cargo")) == 12 and int(invalid_stock["wheat"]) == 5, "Invalid cargo manifests must be rejected atomically without losing stock"): return
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed order delivery and vehicle smoke tests passed.")
+    # Loading must reject a mismatched farm inventory without moving any product.
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(0, 1))
+    game.set("harvest", 7)
+    game.set("harvest_stock", {"wheat":3, "corn":0, "pumpkin":0, "turnip":0})
+    game.call("_load_cargo")
+    if not _expect(int(game.get("harvest")) == 7 and int(game.get("cargo")) == 12, "Invalid harvest manifests must not be loaded"): return
+
+    # Selling must reject inconsistent typed cargo, then correctly settle a valid mixed load.
+    game.set("truck_pos", Vector2(7, -3))
+    game.set("cargo", 12)
+    game.set("cargo_stock", {"wheat":5, "corn":0, "pumpkin":0, "turnip":0})
+    game.set("carried_eggs", 2)
+    game.set("carried_milk", 1)
+    game.set("money", 1000)
+    game.call("_try_sell")
+    if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 12, "Selling must reject inconsistent cargo atomically"): return
+
+    game.set("cargo", 2)
+    game.set("cargo_stock", {"wheat":1, "corn":1, "pumpkin":0, "turnip":0})
+    game.set("harvest", 0)
+    game.set("harvest_stock", {"wheat":0, "corn":0, "pumpkin":0, "turnip":0})
+    game.call("_try_sell")
+    if not _expect(int(game.get("money")) == 1490, "Mixed crop, egg and milk sale should calculate the exact payout"): return
+    if not _expect(int(game.get("cargo")) == 0 and int(game.get("carried_eggs")) == 0 and int(game.get("carried_milk")) == 0, "Successful sale should clear all sold cargo"): return
+    var sold_stock: Dictionary = game.get("cargo_stock")
+    if not _expect(int(sold_stock["wheat"]) == 0 and int(sold_stock["corn"]) == 0, "Successful sale should clear each typed crop slot"): return
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, order delivery and vehicle smoke tests passed.")
     quit(0)
 
 
