@@ -731,6 +731,7 @@ func _run_tests() -> void:
     game.set("seeds", 1)
     game.call("_apply_tool", 0)
     if not _expect(int((game.get("crop_stage") as Array)[0]) == 0 and int((game.get("seed_stock") as Dictionary)["wheat"]) == 1, "Failed farm save must roll back planting and seed consumption"): return
+    if not _expect(int(game.get("seeds")) == 1, "Failed planting must also restore the legacy wheat seed counter"): return
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(7, -3))
     game.set("cargo", 1)
@@ -742,6 +743,7 @@ func _run_tests() -> void:
     game.set("lifetime_sales", 0)
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 1 and int((game.get("cargo_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve all cargo"): return
+    if not _expect(int(game.get("daily_earned")) == 0 and int(game.get("lifetime_sales")) == 0, "Failed sale must restore both daily and lifetime sales counters"): return
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(7, -3))
     game.set("cargo", 12)
@@ -751,6 +753,7 @@ func _run_tests() -> void:
     game.set("money", 1000)
     game.call("_deliver_order")
     if not _expect(int(game.get("order_index")) == 0 and int(game.get("order_progress")) == 0 and int(game.get("cargo")) == 12 and int(game.get("money")) == 1000, "Failed order delivery save must restore the order ledger, payout and full cargo"): return
+    if not _expect(int(game.get("reputation")) == 0, "Failed order delivery must restore the reputation reward"): return
     game.set("in_vehicle", false)
     game.set("owned_vehicles", [0])
     game.set("vehicle_index", 0)
@@ -758,6 +761,20 @@ func _run_tests() -> void:
     game.call("_buy_next_vehicle")
     if not _expect((game.get("owned_vehicles") as Array) == [0] and int(game.get("vehicle_index")) == 0 and int(game.get("money")) == 20000, "Failed vehicle purchase save must roll back ownership, selection and payment"): return
     game.set("money", 1000)
+    # Failed cargo loading and animal collection must preserve both source and destination stock.
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(0, 1))
+    game.set("harvest", 6)
+    game.set("harvest_stock", {"wheat":6,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("cargo", 0)
+    game.set("cargo_stock", {"wheat":0,"corn":0,"pumpkin":0,"turnip":0})
+    game.call("_load_cargo")
+    if not _expect(int(game.get("harvest")) == 6 and int(game.get("cargo")) == 0 and int((game.get("harvest_stock") as Dictionary)["wheat"]) == 6, "Failed cargo-load save must restore warehouse and vehicle manifests"): return
+    game.set("truck_pos", Vector2(7, -3))
+    game.set("eggs", 3)
+    game.set("carried_eggs", 0)
+    game.call("_collect_animal_goods", "eggs")
+    if not _expect(int(game.get("eggs")) == 3 and int(game.get("carried_eggs")) == 0, "Failed animal collection save must restore coop stock and carried goods"): return
     game.set("fertilizer", 0)
     var blocked_fertilizer_item: Dictionary = (game.call("_shop_items") as Array)[4]
     game.call("_purchase_shop_item", blocked_fertilizer_item)
