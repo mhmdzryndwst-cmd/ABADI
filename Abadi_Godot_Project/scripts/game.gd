@@ -673,6 +673,20 @@ func _load_settings() -> void:
     settings_quality=clampi(int(d.get("quality",2)),0,2)
     settings_ui_scale=clampf(float(d.get("ui_scale",1.0)),0.9,1.2)
 
+func _safe_loaded_dictionary(value: Variant, fallback: Dictionary) -> Dictionary:
+    if typeof(value) != TYPE_DICTIONARY:
+        return fallback.duplicate(true)
+    return value.duplicate(true)
+
+func _safe_loaded_array(value: Variant) -> Array:
+    if typeof(value) != TYPE_ARRAY:
+        return []
+    return value.duplicate(true)
+
+func _safe_vehicle_index(value: int) -> int:
+    return clampi(value, 0, vehicles.size() - 1)
+
+
 func _upgrade_vehicle() -> void:
     var total_level := vehicle_engine_level + vehicle_capacity_level + vehicle_fuel_level
     if total_level >= 6: _say("ارتقای بیشتری برای این خودرو وجود ندارد."); return
@@ -2274,7 +2288,7 @@ func _load_game() -> void:
     eggs=maxi(0,int(parsed.get("eggs",0))); milk=maxi(0,int(parsed.get("milk",0)))
     cargo=maxi(0,int(parsed.get("cargo",0))); carried_eggs=maxi(0,int(parsed.get("carried_eggs",0)))
     carried_milk=maxi(0,int(parsed.get("carried_milk",0))); land_level=clampi(int(parsed.get("land_level",0)),0,2)
-    vehicle_index=int(parsed.get("vehicle_index",0)); vehicle_damage=clampf(float(parsed.get("vehicle_damage",0.0)),0.0,100.0)
+    vehicle_index=_safe_vehicle_index(int(parsed.get("vehicle_index",0))); vehicle_damage=clampf(float(parsed.get("vehicle_damage",0.0)),0.0,100.0)
     feed=maxi(0,int(parsed.get("feed",feed))); animal_happiness=clampi(int(parsed.get("animal_happiness",55)),0,100); animals_petted_today=bool(parsed.get("animals_petted_today",false)); daily_goal=int(parsed.get("daily_goal",daily_goal))
     if daily_goal < 500:
         daily_goal = 3000 + maxi(0, day - 1) * 500
@@ -2286,18 +2300,18 @@ func _load_game() -> void:
     mission_index=clampi(int(parsed.get("mission_index",mission_index)),0,mission_defs.size())
     mission_progress=maxi(0,int(parsed.get("mission_progress",mission_progress)))
     buildings_owned.clear()
-    for b in parsed.get("buildings_owned",[]): buildings_owned.append(str(b))
+    for b in _safe_loaded_array(parsed.get("buildings_owned", [])): buildings_owned.append(str(b))
     order_index=clampi(int(parsed.get("order_index",0)),0,order_defs.size())
     order_progress=maxi(0,int(parsed.get("order_progress",0)))
     vehicle_engine_level=clampi(int(parsed.get("vehicle_engine_level",0)),0,3)
     vehicle_capacity_level=clampi(int(parsed.get("vehicle_capacity_level",0)),0,3)
     vehicle_fuel_level=clampi(int(parsed.get("vehicle_fuel_level",0)),0,3)
-    seed_stock = parsed.get("seed_stock", {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0})
+    seed_stock = _safe_loaded_dictionary(parsed.get("seed_stock", {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0})
     for crop in crop_catalog:
         var crop_id := str(crop["id"])
         seed_stock[crop_id] = maxi(0, int(seed_stock.get(crop_id, 0)))
-    harvest_stock = parsed.get("harvest_stock", {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0})
-    cargo_stock = parsed.get("cargo_stock", {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0})
+    harvest_stock = _safe_loaded_dictionary(parsed.get("harvest_stock", {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0})
+    cargo_stock = _safe_loaded_dictionary(parsed.get("cargo_stock", {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0})
     harvest = 0
     cargo = 0
     for crop in crop_catalog:
@@ -2310,25 +2324,27 @@ func _load_game() -> void:
     fertilizer = maxi(0, int(parsed.get("fertilizer", 4)))
     pesticide = maxi(0, int(parsed.get("pesticide", 3)))
     compost = maxi(0, int(parsed.get("compost", 4)))
-    fuel=minf(fuel, _vehicle_fuel_capacity())
     tutorial_step=clampi(int(parsed.get("tutorial_step",0)),0,TUTORIAL_STEPS.size())
     tutorial_completed=bool(parsed.get("tutorial_completed", loaded_schema < 7 or tutorial_step >= TUTORIAL_STEPS.size()))
     weather_state=clampi(int(parsed.get("weather_state",0)),0,2)
     lifetime_harvested=maxi(0,int(parsed.get("lifetime_harvested",harvest)))
     lifetime_sales=maxi(0,int(parsed.get("lifetime_sales",daily_earned)))
-    var saved_achievements: Array = parsed.get("achievement_claimed", [])
+    var saved_achievements: Array = _safe_loaded_array(parsed.get("achievement_claimed", []))
     for i in range(mini(achievement_claimed.size(), saved_achievements.size())):
         achievement_claimed[i] = bool(saved_achievements[i])
     owned_vehicles.clear()
-    for v in parsed.get("owned_vehicles",[0]):
+    for v in _safe_loaded_array(parsed.get("owned_vehicles", [0])):
         var vehicle_id := clampi(int(v),0,vehicles.size()-1)
         if not owned_vehicles.has(vehicle_id): owned_vehicles.append(vehicle_id)
     if owned_vehicles.is_empty(): owned_vehicles=[0]
-    vehicle_index=clampi(vehicle_index,0,vehicles.size()-1)
+    vehicle_index = _safe_vehicle_index(vehicle_index)
+    if not owned_vehicles.has(vehicle_index):
+        vehicle_index = owned_vehicles[0]
+    fuel = minf(fuel, _vehicle_fuel_capacity())
     save_revision=int(parsed.get("save_revision",1))
     last_save_time=str(parsed.get("saved_at",""))
     _make_farm()
-    var records: Array = parsed.get("crop_records", [])
+    var records: Array = _safe_loaded_array(parsed.get("crop_records", []))
     if not records.is_empty():
         for record in records:
             if typeof(record) != TYPE_DICTIONARY:
@@ -2347,9 +2363,9 @@ func _load_game() -> void:
                 soil_quality[idx] = clampi(int(record.get("soil", 70)), 0, 100)
     else:
         # Backward compatibility with saves created before coordinate-based crop records.
-        var stages=parsed.get("crop_stage",[])
-        var timers=parsed.get("crop_timer",[])
-        var water_data=parsed.get("watered",[])
+        var stages: Array = _safe_loaded_array(parsed.get("crop_stage", []))
+        var timers: Array = _safe_loaded_array(parsed.get("crop_timer", []))
+        var water_data: Array = _safe_loaded_array(parsed.get("watered", []))
         for i in range(mini(crop_stage.size(),stages.size())): crop_stage[i]=int(stages[i])
         for i in range(mini(crop_timer.size(),timers.size())): crop_timer[i]=float(timers[i])
         for i in range(mini(watered.size(),water_data.size())): watered[i]=bool(water_data[i])

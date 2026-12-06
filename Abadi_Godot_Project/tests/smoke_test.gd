@@ -17,6 +17,9 @@ func _run_tests() -> void:
 
     game.set("intro_active", false)
     game.set("screen_state", 1)
+    if not _expect(int(game.call("_safe_vehicle_index", 999)) == 4, "Out-of-range saved vehicle index must be clamped before vehicle access"): return
+    if not _expect(game.call("_safe_loaded_dictionary", "broken", {"wheat":3}) == {"wheat":3}, "Malformed saved dictionaries should fall back safely"): return
+    if not _expect((game.call("_safe_loaded_array", "broken") as Array).is_empty(), "Malformed saved arrays should fall back to an empty array"): return
     game.call("_handle_game_pointer", Vector2(345, 663))
     if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
     game.set("selected_crop", 1)
