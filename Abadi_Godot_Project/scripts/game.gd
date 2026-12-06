@@ -370,8 +370,7 @@ func _process(delta: float) -> void:
             if buildings_owned.has("greenhouse"):
                 growth_bonus = maxf(growth_bonus, 1.25)
             var crop_data: Dictionary = _crop_data(crop_kind[i])
-            var suitable_seasons: Array = crop_data["seasons"]
-            var seasonal_factor := 1.0 if suitable_seasons.has(_season_index()) else 0.35
+            var seasonal_factor := _crop_season_factor(crop_kind[i])
             if buildings_owned.has("greenhouse"):
                 seasonal_factor = maxf(seasonal_factor, 1.0)
             growth_bonus *= float(crop_data["growth"]) * seasonal_factor
@@ -1038,6 +1037,11 @@ func _crop_data(crop_id: String) -> Dictionary:
         if str(crop["id"]) == crop_id:
             return crop
     return crop_catalog[0]
+
+func _crop_season_factor(crop_id: String) -> float:
+    var crop: Dictionary = _crop_data(crop_id)
+    var suitable_seasons: Array = crop["seasons"]
+    return 1.0 if suitable_seasons.has(_season_index()) else 0.35
 
 func _quality_name(quality: int) -> String:
     return ["معمولی", "خوب", "عالی"][clampi(quality - 1, 0, 2)]
