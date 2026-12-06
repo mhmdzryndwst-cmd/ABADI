@@ -891,7 +891,29 @@ func _draw_truck() -> void:
     draw_line(Vector2(0, front_y + 5), Vector2(0, front_y + cab_length * 0.42), Color("#5d7777"), 2)
     draw_rect(Rect2(Vector2(-width * 0.5 + 4, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
     draw_rect(Rect2(Vector2(width * 0.5 - 9, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
+    # Distinct front fascia, side glass and trim for each pickup family.
+    var grille_width := width * 0.34
+    if vehicle_index == 4:
+        grille_width = width * 0.52
+    draw_rect(Rect2(Vector2(-grille_width * 0.5, front_y - 3), Vector2(grille_width, 5)), Color("#303a38"))
+    for bar in range(3 if vehicle_index == 4 else 2):
+        var bar_y := front_y - 2.0 + float(bar) * 2.0
+        draw_line(Vector2(-grille_width * 0.42, bar_y), Vector2(grille_width * 0.42, bar_y), Color("#a8aaa0"), 1)
+    draw_rect(Rect2(Vector2(-width * 0.5 - 2, front_y + cab_length * 0.12), Vector2(4, cab_length * 0.20)), Color("#9fc5c8"))
+    draw_rect(Rect2(Vector2(width * 0.5 - 2, front_y + cab_length * 0.12), Vector2(4, cab_length * 0.20)), Color("#9fc5c8"))
+    if vehicle_index == 1 or vehicle_index == 3 or vehicle_index == 4:
+        draw_rect(Rect2(Vector2(-width * 0.5 - 2, front_y + cab_length * 0.58), Vector2(4, cab_length * 0.18)), Color("#9fc5c8"))
+        draw_rect(Rect2(Vector2(width * 0.5 - 2, front_y + cab_length * 0.58), Vector2(4, cab_length * 0.18)), Color("#9fc5c8"))
     draw_line(Vector2(-width * 0.5, cab_back_y), Vector2(width * 0.5, cab_back_y), light, 2)
+    if vehicle_index == 0:
+        draw_line(Vector2(-width * 0.5 + 3, front_y + cab_length * 0.52), Vector2(width * 0.5 - 3, front_y + cab_length * 0.52), dark, 2)
+    elif vehicle_index == 1:
+        draw_circle(Vector2(-width * 0.5 + 5, front_y - 1), 2.4, Color("#f7e6a8"))
+        draw_circle(Vector2(width * 0.5 - 5, front_y - 1), 2.4, Color("#f7e6a8"))
+    elif vehicle_index == 3:
+        draw_line(Vector2(-width * 0.5 + 2, cab_back_y - 3), Vector2(width * 0.5 - 2, cab_back_y - 3), Color("#d5d8ce"), 2)
+    elif vehicle_index == 4:
+        draw_rect(Rect2(Vector2(-width * 0.5 + 3, front_y - 5), Vector2(width - 6, 2)), Color("#c1c4bd"))
     if vehicle_index == 2:
         # Zamyad's tall cargo rails and unmistakable work-truck bed.
         for rail_x in [-width * 0.5 + 3, width * 0.5 - 3]:
