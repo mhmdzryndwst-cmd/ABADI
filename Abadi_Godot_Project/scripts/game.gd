@@ -543,12 +543,22 @@ func _draw_menu_screen() -> void:
     # Dimmed illustrated farm landscape behind the menu.
     draw_colored_polygon(PackedVector2Array([Vector2(0, 420), Vector2(250, 350), Vector2(520, 430), Vector2(820, 345), Vector2(1280, 420), Vector2(1280, 720), Vector2(0, 720)]), Color("#10251b"))
     draw_colored_polygon(PackedVector2Array([Vector2(0, 520), Vector2(260, 455), Vector2(520, 520), Vector2(840, 445), Vector2(1280, 530), Vector2(1280, 720), Vector2(0, 720)]), Color("#183323"))
-    _draw_atlas_sprite(Vector2i(0, 1), Vector2(145, 430), Vector2(205, 230), Color(0.72, 0.88, 0.72, 0.76))
+    # Illustrated starter crop rows replace the old tree-and-bush backdrop.
+    for row in range(3):
+        var field_y := 470.0 + float(row) * 55.0
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(55, field_y), Vector2(320, field_y - 42),
+            Vector2(470, field_y + 5), Vector2(205, field_y + 52)
+        ]), Color("#5a4930"))
+        for plant in range(6):
+            var plant_x := 92.0 + float(plant) * 42.0 + float(row) * 12.0
+            var plant_y := field_y + 4.0 - float(plant) * 6.0
+            draw_line(Vector2(plant_x, plant_y), Vector2(plant_x + 2, plant_y - 24), Color("#9cb96c"), 3)
+            draw_line(Vector2(plant_x + 2, plant_y - 18), Vector2(plant_x - 8, plant_y - 24), Color("#c2bd72"), 3)
+            draw_line(Vector2(plant_x + 2, plant_y - 18), Vector2(plant_x + 11, plant_y - 27), Color("#c2bd72"), 3)
     _draw_atlas_sprite(Vector2i(2, 1), Vector2(1125, 455), Vector2(205, 200), Color(0.78, 0.87, 0.77, 0.78))
     _draw_atlas_sprite(Vector2i(3, 1), Vector2(1045, 610), Vector2(150, 135), Color(0.72, 0.82, 0.72, 0.72))
     _draw_atlas_sprite(Vector2i(3, 2), Vector2(190, 620), Vector2(150, 105), Color(0.76, 0.86, 0.85, 0.82))
-    _draw_atlas_sprite(Vector2i(5, 2), Vector2(300, 635), Vector2(85, 72), Color(0.82, 0.90, 0.72, 0.75))
-    _draw_atlas_sprite(Vector2i(5, 2), Vector2(965, 640), Vector2(85, 72), Color(0.82, 0.90, 0.72, 0.75))
 
     var menu_particles := 7 if settings_quality == 0 else (12 if settings_quality == 1 else 18)
     for i in range(menu_particles):
