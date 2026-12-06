@@ -769,6 +769,18 @@ func _deliver_order() -> void:
     var needed := int(order["target"])-order_progress
     var amount := mini(available,needed)
     if amount <= 0: _say("بار مناسب سفارش را همراه وانت بیاور."); return
+
+    # Snapshot every affected value before consuming inventory. If persistence
+    # fails, rollback must restore the original cargo, not the already-consumed state.
+    var previous_cargo := cargo
+    var previous_cargo_stock := cargo_stock.duplicate(true)
+    var previous_carried_milk := carried_milk
+    var previous_carried_eggs := carried_eggs
+    var previous_order_index := order_index
+    var previous_order_progress := order_progress
+    var previous_money := money
+    var previous_reputation := reputation
+
     if kind == "crop":
         # Validate the full typed stock before mutating anything; never partially consume an invalid manifest.
         var typed_total := _typed_crop_stock_total(cargo_stock)
@@ -789,15 +801,6 @@ func _deliver_order() -> void:
         carried_milk -= amount
     else:
         carried_eggs -= amount
-    var previous_cargo := cargo
-    var previous_cargo_stock := cargo_stock.duplicate(true)
-    var previous_carried_milk := carried_milk
-    var previous_carried_eggs := carried_eggs
-    var previous_order_index := order_index
-    var previous_order_progress := order_progress
-    var previous_money := money
-    var previous_reputation := reputation
-
     order_progress += amount
     var completed_order := order_progress >= int(order["target"])
     if completed_order:
