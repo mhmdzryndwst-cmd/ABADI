@@ -391,6 +391,24 @@ func _draw() -> void:
     _draw_hud()
     _draw_touch_controls()
 
+func _draw_day_night_overlay() -> void:
+    var darkness := 0.0
+    if clock < 8.0:
+        darkness = clampf((8.0 - clock) / 2.0, 0.0, 1.0) * 0.28
+    elif clock > 17.0:
+        darkness = clampf((clock - 17.0) / 3.0, 0.0, 1.0) * 0.46
+    if darkness <= 0.01:
+        return
+    draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.025, 0.055, 0.13, darkness), true)
+    var house_point := _world_point(Vector2(-4, -2))
+    draw_circle(house_point + Vector2(0, -26), 28.0, Color(1.0, 0.72, 0.34, darkness * 0.16))
+    draw_circle(house_point + Vector2(0, -26), 11.0, Color(1.0, 0.78, 0.46, darkness * 0.28))
+    if darkness > 0.18:
+        for i in range(10):
+            var fx := fposmod(float(i) * 137.0 + anim_time * (9.0 + float(i % 3) * 2.0), get_viewport_rect().size.x)
+            var fy := fposmod(float(i) * 83.0 + sin(anim_time * 1.3 + float(i)) * 20.0, get_viewport_rect().size.y)
+            draw_circle(Vector2(fx, fy), 1.5, Color(0.95, 0.82, 0.48, darkness * 0.75))
+
 func _draw_cinematic_intro() -> void:
     var size := get_viewport_rect().size
     var center := size * 0.5
@@ -681,6 +699,7 @@ func _draw_world() -> void:
     _draw_truck()
     _draw_player()
     _draw_weather_effects()
+    _draw_day_night_overlay()
 
 func _draw_farm() -> void:
     for i in range(crop_cells.size()):
