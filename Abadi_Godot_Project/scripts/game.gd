@@ -1858,6 +1858,7 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     if str(m["kind"]) != kind:
         return
     var target := maxi(1, int(m["target"]))
+    var previous_progress := mission_progress
     mission_progress = mini(target, maxi(0, mission_progress) + amount)
     if mission_progress < target:
         return
@@ -1866,7 +1867,6 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     # pay the same completed objective a second time.
     var previous_money := money
     var previous_reputation := reputation
-    var previous_progress := mission_progress
     money += int(m["reward"])
     reputation += 5
     mission_index += 1
