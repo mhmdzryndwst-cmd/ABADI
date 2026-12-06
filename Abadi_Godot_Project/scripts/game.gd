@@ -2163,7 +2163,60 @@ func _use_tool() -> void:
     else:
         _say("به زمین، مرغداری یا گاوداری نزدیک شو.")
 
+func _farm_action_snapshot() -> Dictionary:
+    return {
+        "crop_stage": crop_stage.duplicate(true),
+        "crop_timer": crop_timer.duplicate(true),
+        "watered": watered.duplicate(true),
+        "crop_kind": crop_kind.duplicate(true),
+        "crop_fertilized": crop_fertilized.duplicate(true),
+        "crop_quality": crop_quality.duplicate(true),
+        "crop_pest": crop_pest.duplicate(true),
+        "crop_disease": crop_disease.duplicate(true),
+        "soil_quality": soil_quality.duplicate(true),
+        "seed_stock": seed_stock.duplicate(true),
+        "seeds": seeds,
+        "fertilizer": fertilizer,
+        "pesticide": pesticide,
+        "compost": compost,
+        "harvest": harvest,
+        "harvest_stock": harvest_stock.duplicate(true),
+        "lifetime_harvested": lifetime_harvested,
+        "money": money,
+        "reputation": reputation,
+        "mission_index": mission_index,
+        "mission_progress": mission_progress,
+        "tutorial_step": tutorial_step,
+        "tutorial_completed": tutorial_completed
+    }
+
+func _restore_farm_action_snapshot(snapshot: Dictionary) -> void:
+    crop_stage = snapshot["crop_stage"].duplicate(true)
+    crop_timer = snapshot["crop_timer"].duplicate(true)
+    watered = snapshot["watered"].duplicate(true)
+    crop_kind = snapshot["crop_kind"].duplicate(true)
+    crop_fertilized = snapshot["crop_fertilized"].duplicate(true)
+    crop_quality = snapshot["crop_quality"].duplicate(true)
+    crop_pest = snapshot["crop_pest"].duplicate(true)
+    crop_disease = snapshot["crop_disease"].duplicate(true)
+    soil_quality = snapshot["soil_quality"].duplicate(true)
+    seed_stock = snapshot["seed_stock"].duplicate(true)
+    seeds = int(snapshot["seeds"])
+    fertilizer = int(snapshot["fertilizer"])
+    pesticide = int(snapshot["pesticide"])
+    compost = int(snapshot["compost"])
+    harvest = int(snapshot["harvest"])
+    harvest_stock = snapshot["harvest_stock"].duplicate(true)
+    lifetime_harvested = int(snapshot["lifetime_harvested"])
+    money = int(snapshot["money"])
+    reputation = int(snapshot["reputation"])
+    mission_index = int(snapshot["mission_index"])
+    mission_progress = int(snapshot["mission_progress"])
+    tutorial_step = int(snapshot["tutorial_step"])
+    tutorial_completed = bool(snapshot["tutorial_completed"])
+
 func _apply_tool(i: int) -> void:
+    var previous_state := _farm_action_snapshot()
     match selected_tool:
         "plant":
             var crop: Dictionary = crop_catalog[selected_crop]
@@ -2200,7 +2253,7 @@ func _apply_tool(i: int) -> void:
                 harvest += quantity
                 harvest_stock[crop_kind[i]] = int(harvest_stock.get(crop_kind[i], 0)) + quantity
                 lifetime_harvested += quantity
-                _advance_mission("harvest", quantity)
+                _advance_mission("harvest", quantity, false)
                 _spawn_farm_effect("harvest", crop_cells[i])
                 _say("برداشت %s: %d محصول با کیفیت %s" % [crop["name"], quantity, _quality_name(quality)])
                 crop_stage[i] = 0; crop_timer[i] = 0.0; watered[i] = false; crop_kind[i] = ""; crop_fertilized[i] = false; crop_quality[i] = 1
@@ -2235,6 +2288,14 @@ func _apply_tool(i: int) -> void:
                 _say("کمپوست نداری؛ از فروشگاه تهیه کن.")
             else:
                 _say("برای تقویت خاک، ابتدا در این قطعه کشت کن.")
+
+    var current_state := _farm_action_snapshot()
+    if current_state != previous_state:
+        if _save_game_silent():
+            return
+        _restore_farm_action_snapshot(previous_state)
+        _say("ذخیره عملیات مزرعه ناموفق بود؛ تغییرات به حالت قبل برگشتند.")
+
 
 func _near(a: Vector2,b: Vector2,r: float) -> bool:
     return a.distance_to(b)<=r

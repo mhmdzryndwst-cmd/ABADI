@@ -129,6 +129,11 @@ func _run_tests() -> void:
     var fertilized: Array = game.get("crop_fertilized")
     if not _expect(bool(fertilized[0]), "Fertilizer should be applied to a growing crop"): return
     if not _expect(int(game.get("fertilizer")) == 0, "Applying fertilizer should consume one unit"): return
+    var fertilizer_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(fertilizer_save_file != null, "Fertilizer use should save immediately"): return
+    var fertilizer_save = JSON.parse_string(fertilizer_save_file.get_as_text())
+    fertilizer_save_file.close()
+    if not _expect(int(fertilizer_save.get("fertilizer", -1)) == 0 and bool(fertilizer_save["crop_records"][0]["fertilized"]), "Fertilizer use and plot state must persist together"): return
     var pests: Array = game.get("crop_pest")
     var diseases: Array = game.get("crop_disease")
     var soils: Array = game.get("soil_quality")
@@ -151,6 +156,11 @@ func _run_tests() -> void:
     game.set("selected_tool", "water")
     game.call("_apply_tool", 0)
     if not _expect(bool((game.get("watered") as Array)[0]), "Watering should mark the crop as watered"): return
+    var water_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(water_save_file != null, "Watering should save immediately"): return
+    var water_save = JSON.parse_string(water_save_file.get_as_text())
+    water_save_file.close()
+    if not _expect(bool(water_save["crop_records"][0]["watered"]), "Watering state must persist immediately"): return
     if not _expect((game.get("farm_effects") as Array).size() > 0, "Watering should spawn a visible farm effect"): return
     var stages: Array = game.get("crop_stage")
     stages[0] = 3
@@ -159,6 +169,11 @@ func _run_tests() -> void:
     game.call("_apply_tool", 0)
     if not _expect(int((game.get("crop_stage") as Array)[0]) == 0, "Harvesting should clear the mature plot"): return
     if not _expect(int((game.get("harvest_stock") as Dictionary)["wheat"]) == 5, "Fertilizer and compost quality improvements should increase the wheat harvest yield"): return
+    var harvest_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(harvest_save_file != null, "Harvest should save immediately"): return
+    var harvest_save = JSON.parse_string(harvest_save_file.get_as_text())
+    harvest_save_file.close()
+    if not _expect(int(harvest_save["harvest_stock"]["wheat"]) == 5 and int(harvest_save["crop_records"][0]["stage"]) == 0, "Harvested yield and cleared plot must persist in the same transaction"): return
     if not _expect((game.get("farm_effects") as Array).size() >= 2, "Harvesting should spawn a harvest burst"): return
     var farm_status: Dictionary = game.call("_farm_status")
     if not _expect(int(farm_status["ready"]) == 0, "Harvested plot should no longer count as ready"): return
