@@ -44,5 +44,5 @@ jobs:
           for p in sorted((root / "scripts").rglob("*.gd")):
               data = p.read_text(errors="replace")
               print(f"\n--- {p.relative_to(root)} ({len(data.splitlines())} lines) ---")
-              print(data[:26000])
+              print("\\n".join(f"{i+1}: {line}" for i, line in enumerate(data.splitlines()) if line.startswith("func ")))
           PY
