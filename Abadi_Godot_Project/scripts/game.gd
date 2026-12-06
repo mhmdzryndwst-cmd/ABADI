@@ -2852,7 +2852,13 @@ func _load_game() -> void:
                 crop_stage[idx] = clampi(int(record.get("stage", 0)), 0, 3)
                 crop_timer[idx] = maxf(0.0, float(record.get("timer", 0.0)))
                 watered[idx] = bool(record.get("watered", false))
-                crop_kind[idx] = str(record.get("kind", "wheat" if crop_stage[idx] > 0 else ""))
+                var loaded_crop_kind := str(record.get("kind", "wheat" if crop_stage[idx] > 0 else ""))
+                var crop_kind_is_valid := false
+                for crop_definition in crop_catalog:
+                    if str(crop_definition["id"]) == loaded_crop_kind:
+                        crop_kind_is_valid = true
+                        break
+                crop_kind[idx] = loaded_crop_kind if crop_kind_is_valid else ("wheat" if crop_stage[idx] > 0 else "")
                 crop_fertilized[idx] = bool(record.get("fertilized", false))
                 crop_quality[idx] = clampi(int(record.get("quality", 1)), 1, 3)
                 crop_pest[idx] = clampi(int(record.get("pest", 0)), 0, 3)
