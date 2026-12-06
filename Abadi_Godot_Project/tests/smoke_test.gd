@@ -153,6 +153,7 @@ func _run_tests() -> void:
     game.set("selected_tool", "harvest")
     game.call("_apply_tool", 0)
     if not _expect(int((game.get("crop_stage") as Array)[0]) == 0, "Harvesting should clear the mature plot"): return
+    if not _expect(int((game.get("harvest_stock") as Dictionary)["wheat"]) == 5, "Fertilizer and compost quality improvements should increase the wheat harvest yield"): return
     if not _expect((game.get("farm_effects") as Array).size() >= 2, "Harvesting should spawn a harvest burst"): return
     var farm_status: Dictionary = game.call("_farm_status")
     if not _expect(int(farm_status["ready"]) == 0, "Harvested plot should no longer count as ready"): return

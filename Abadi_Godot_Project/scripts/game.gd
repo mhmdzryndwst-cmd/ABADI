@@ -2027,8 +2027,7 @@ func _apply_tool(i: int) -> void:
             if crop_stage[i] == 3:
                 var crop: Dictionary = _crop_data(crop_kind[i])
                 var quantity := int(crop["yield"])
-                var quality := 1
-                if crop_fertilized[i]: quality += 1
+                var quality := crop_quality[i]
                 if soil_quality[i] >= 85: quality += 1
                 if crop_pest[i] >= 2 or crop_disease[i] >= 2: quality -= 1
                 if watered[i] or weather_state == 2: quality += 1
@@ -2047,7 +2046,7 @@ func _apply_tool(i: int) -> void:
             else: _say("محصول هنوز آماده برداشت نیست.")
         "fertilize":
             if crop_stage[i] > 0 and crop_stage[i] < 3 and not crop_fertilized[i] and fertilizer > 0:
-                fertilizer -= 1; crop_fertilized[i] = true; crop_timer[i] = maxf(0.0, crop_timer[i] - 5.0)
+                fertilizer -= 1; crop_fertilized[i] = true; crop_quality[i] = mini(3, crop_quality[i] + 1); crop_timer[i] = maxf(0.0, crop_timer[i] - 5.0)
                 _say("کوددهی انجام شد؛ رشد و کیفیت محصول بهتر می‌شود.")
             elif crop_fertilized[i]: _say("این قطعه قبلاً کوددهی شده است.")
             elif fertilizer <= 0: _say("کود نداری؛ از فروشگاه تهیه کن.")
@@ -2066,6 +2065,7 @@ func _apply_tool(i: int) -> void:
             if crop_stage[i] > 0 and compost > 0:
                 compost -= 1
                 soil_quality[i] = mini(100, soil_quality[i] + 22)
+                crop_quality[i] = mini(3, crop_quality[i] + 1)
                 crop_timer[i] = maxf(0.0, crop_timer[i] - 3.0)
                 _say("کمپوست اضافه شد؛ سلامت خاک به %d رسید." % soil_quality[i])
             elif compost <= 0:
