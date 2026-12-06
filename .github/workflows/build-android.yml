@@ -138,6 +138,23 @@ jobs:
           PY
           grep -n 'import_etc2_astc' Abadi_Godot_Project/project.godot
 
+      - name: Force landscape orientation for Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("Abadi_Godot_Project/project.godot")
+          source = path.read_text()
+          key = "display/window/handheld/orientation"
+          if re.search(r"(?m)^" + re.escape(key) + r"\\s*=", source):
+              source = re.sub(r"(?m)^" + re.escape(key) + r"\\s*=.*$", key + "=0", source)
+          else:
+              source = source.rstrip() + "\\n\\n" + key + "=0\\n"
+          path.write_text(source)
+          print("Android orientation forced to landscape (0).")
+          PY
+          grep -n 'display/window/handheld/orientation=0' Abadi_Godot_Project/project.godot
+
       - name: Import and validate project
         run: |
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
