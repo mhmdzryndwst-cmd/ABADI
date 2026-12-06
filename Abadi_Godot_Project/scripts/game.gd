@@ -2099,7 +2099,7 @@ func _try_sell() -> void:
         _say("بار وانت خالی است.")
         return
     money += earned
-daily_earned += earned
+    daily_earned += earned
     lifetime_sales += earned
     reputation += maxi(1, int(earned / 1500))
     _advance_mission("sales", earned)

@@ -232,6 +232,8 @@ func _run_tests() -> void:
     game.set("harvest_stock", {"wheat":0, "corn":0, "pumpkin":0, "turnip":0})
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1490, "Mixed crop, egg and milk sale should calculate the exact payout"): return
+    if not _expect(int(game.get("daily_earned")) == 490 and int(game.get("lifetime_sales")) == 490, "Successful sale must update daily and lifetime sales counters"): return
+    if not _expect(int(game.get("reputation")) > 0, "Successful sale should increase village reputation"): return
     if not _expect(int(game.get("cargo")) == 0 and int(game.get("carried_eggs")) == 0 and int(game.get("carried_milk")) == 0, "Successful sale should clear all sold cargo"): return
     var sold_stock: Dictionary = game.get("cargo_stock")
     if not _expect(int(sold_stock["wheat"]) == 0 and int(sold_stock["corn"]) == 0, "Successful sale should clear each typed crop slot"): return
