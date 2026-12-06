@@ -226,7 +226,41 @@ func _run_tests() -> void:
     var sold_stock: Dictionary = game.get("cargo_stock")
     if not _expect(int(sold_stock["wheat"]) == 0 and int(sold_stock["corn"]) == 0, "Successful sale should clear each typed crop slot"): return
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, order delivery and vehicle smoke tests passed.")
+    # A corrupt primary save must recover the last valid backup without resetting progress.
+    var primary_save := FileAccess.open("user://rural_life_save.json", FileAccess.WRITE)
+    if not _expect(primary_save != null, "Test should be able to create a temporary primary save"): return
+    primary_save.store_string("{ definitely broken")
+    primary_save.close()
+    var backup_save := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
+    if not _expect(backup_save != null, "Test should be able to create a temporary backup save"): return
+    backup_save.store_string(JSON.stringify({
+        "schema_version":11,
+        "save_revision":7,
+        "money":3210,
+        "day":4,
+        "owned_vehicles":[0],
+        "vehicle_index":0,
+        "seed_stock":{"wheat":12,"corn":0,"pumpkin":0,"turnip":0},
+        "harvest_stock":{"wheat":0,"corn":0,"pumpkin":0,"turnip":0},
+        "cargo_stock":{"wheat":0,"corn":0,"pumpkin":0,"turnip":0},
+        "crop_records":[]
+    }))
+    backup_save.close()
+    game.call("_load_game")
+    if not _expect(int(game.get("money")) == 3210 and int(game.get("day")) == 4, "Corrupt primary save should restore money and day from backup"): return
+    if not _expect(str(game.get("message")).contains("پشتیبان بازیابی شد"), "Backup recovery should be reported to the player"): return
+
+    # A save from a newer build must be refused without overwriting current progress.
+    var future_save := FileAccess.open("user://rural_life_save.json", FileAccess.WRITE)
+    future_save.store_string(JSON.stringify({"schema_version":999,"money":999999}))
+    future_save.close()
+    game.set("money", 4321)
+    game.call("_load_game")
+    if not _expect(int(game.get("money")) == 4321 and not bool(game.get("has_save")), "Future-schema save must be refused without changing current progress"): return
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection and vehicle smoke tests passed.")
     quit(0)
 
 

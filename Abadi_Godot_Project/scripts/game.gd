@@ -2174,30 +2174,58 @@ func _notification(what: int) -> void:
 
 func _write_save_atomically(data: Dictionary) -> bool:
     var temp_path := "user://rural_life_save.tmp"
-    var temp := FileAccess.open(temp_path,FileAccess.WRITE)
-    if temp == null: return false
+    var temp := FileAccess.open(temp_path, FileAccess.WRITE)
+    if temp == null:
+        return false
     temp.store_string(JSON.stringify(data))
     temp.flush()
     temp.close()
+
+    # Keep a complete previous copy before replacing the primary save.
     if FileAccess.file_exists(SAVE_PATH):
-        var current := FileAccess.open(SAVE_PATH,FileAccess.READ)
+        var current := FileAccess.open(SAVE_PATH, FileAccess.READ)
         if current:
-            var backup := FileAccess.open("user://rural_life_save_backup.json",FileAccess.WRITE)
+            var previous_text := current.get_as_text()
+            current.close()
+            var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
             if backup:
-                backup.store_string(current.get_as_text())
+                backup.store_string(previous_text)
                 backup.flush()
                 backup.close()
+
     var absolute_temp := ProjectSettings.globalize_path(temp_path)
     var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
-    var err := DirAccess.rename_absolute(absolute_temp,absolute_save)
-    if err != OK:
-        # Fallback for platforms that cannot replace an existing destination atomically.
-        var source := FileAccess.open(temp_path,FileAccess.READ)
-        if source == null: return false
-        var destination := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
-        if destination == null: return false
-        destination.store_string(source.get_as_text())
-        destination.flush()
+    var rename_error := DirAccess.rename_absolute(absolute_temp, absolute_save)
+    if rename_error == OK:
+        return true
+
+    # Some Android filesystems cannot replace an existing destination by rename.
+    # Preserve the backup, copy the complete temporary file, close both handles,
+    # and parse the written result before reporting success.
+    var source := FileAccess.open(temp_path, FileAccess.READ)
+    if source == null:
+        return false
+    var pending_text := source.get_as_text()
+    source.close()
+    if typeof(JSON.parse_string(pending_text)) != TYPE_DICTIONARY:
+        return false
+
+    var destination := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    if destination == null:
+        return false
+    destination.store_string(pending_text)
+    destination.flush()
+    destination.close()
+
+    var verification := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    if verification == null:
+        return false
+    var verified_data = JSON.parse_string(verification.get_as_text())
+    verification.close()
+    if typeof(verified_data) != TYPE_DICTIONARY:
+        return false
+
+    DirAccess.remove_absolute(absolute_temp)
     return true
 
 func _save_game_silent() -> void:
