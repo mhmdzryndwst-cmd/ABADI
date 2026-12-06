@@ -949,23 +949,47 @@ func _draw_game_panel() -> void:
     _hud_button(panel_close_rect, "×", Color("#68483a"))
     match active_panel:
         GamePanel.INVENTORY:
-            _text_left("وسایل و محصولات همراه تو", Vector2(365, 225), 18, Color("#e8d8b5"), 520)
-            var seed_summary := ""
+            _text_left("کوله‌پشتی", Vector2(365, 225), 19, Color("#f1dfb8"), 520)
+            _text_left("بذر موردنظرت را لمس کن تا برای کاشت انتخاب شود.", Vector2(365, 247), 13, Color("#b8c8b3"), 520)
+            var inventory_items: Array[Dictionary] = []
             for c in crop_catalog:
-                if not seed_summary.is_empty(): seed_summary += "  •  "
-                seed_summary += "%s: %d" % [str(c["name"]), int(seed_stock.get(str(c["id"]), 0))]
-            _text_left("بذرها: " + seed_summary, Vector2(365, 565), 14, Color("#c9d9b8"), 540)
-            _text_left("کود: %d   سم: %d   کمپوست: %d" % [fertilizer, pesticide, compost], Vector2(365, 585), 14, Color("#e5c98d"), 540)
-            var items := [["بذر", seeds], ["محصول برداشت‌شده", harvest], ["تخم‌مرغ", eggs], ["شیر", milk], ["خوراک دام", feed], ["بار وانت", cargo + carried_eggs + carried_milk], ["سوخت خودرو", "%d%%" % int(fuel / maxf(1.0, _vehicle_fuel_capacity()) * 100.0)], ["پول نقد", "%d تومان" % money]]
-            for i in range(items.size()):
-                var col := i % 2
-                var row := int(i / 2)
-                var r := Rect2(365 + col * 270, 245 + row * 72, 250, 58)
-                draw_rect(r, Color("#263d30"), true)
-                draw_rect(r, Color(0.78, 0.66, 0.42, 0.45), false, 1.0)
-                _text_left(str(items[i][0]), Vector2(r.position.x + 14, r.position.y + 23), 15, Color("#d9c9a7"), 220)
-                _text_left(str(items[i][1]), Vector2(r.position.x + 14, r.position.y + 47), 18, Color("#fff0c8"), 220)
-            _text_left("موجودی‌ها به‌صورت خودکار ذخیره می‌شوند.", Vector2(365, 565), 14, Color("#b7c5ad"), 520)
+                inventory_items.append({"name":"بذر " + str(c["name"]), "count":int(seed_stock.get(str(c["id"]), 0)), "kind":"seed", "id":str(c["id"])})
+            inventory_items.append_array([
+                {"name":"محصول برداشت‌شده", "count":harvest, "kind":"crop"},
+                {"name":"تخم‌مرغ", "count":eggs, "kind":"egg"},
+                {"name":"شیر", "count":milk, "kind":"milk"},
+                {"name":"خوراک دام", "count":feed, "kind":"feed"},
+                {"name":"کود", "count":fertilizer, "kind":"fertilizer"},
+                {"name":"سم دفع آفت", "count":pesticide, "kind":"pesticide"},
+                {"name":"کمپوست", "count":compost, "kind":"compost"},
+                {"name":"پول نقد", "count":money, "kind":"money"}
+            ])
+            for i in range(inventory_items.size()):
+                var col := i % 3
+                var row := int(i / 3)
+                var r := Rect2(350 + col * 198, 263 + row * 66, 186, 58)
+                var item: Dictionary = inventory_items[i]
+                var is_selected := str(item["kind"]) == "seed" and crop_catalog[selected_crop]["id"] == item["id"]
+                var slot_color := Color("#38553d") if is_selected else Color("#263b30")
+                draw_rect(r, Color("#18271f"), true)
+                draw_rect(r, slot_color, true)
+                draw_rect(r, Color("#e3c27b", 0.95) if is_selected else Color(0.78, 0.69, 0.49, 0.42), false, 1.5 if is_selected else 1.0)
+                draw_rect(Rect2(r.position + Vector2(7, 7), Vector2(42, 42)), Color("#d2b56e", 0.16), true)
+                var glyph := "🌾"
+                match str(item["kind"]):
+                    "seed": glyph = "✦"
+                    "crop": glyph = "▥"
+                    "egg": glyph = "●"
+                    "milk": glyph = "◒"
+                    "feed": glyph = "✿"
+                    "fertilizer": glyph = "＋"
+                    "pesticide": glyph = "◇"
+                    "compost": glyph = "❖"
+                    "money": glyph = "＄"
+                _text(glyph, Vector2(r.position.x + 28, r.position.y + 36), 22, Color("#f3d48b"))
+                _text_left(str(item["name"]), Vector2(r.position.x + 56, r.position.y + 23), 13, Color("#e5dcc4"), 124)
+                _text_left("× " + str(item["count"]), Vector2(r.position.x + 56, r.position.y + 46), 17, Color("#fff0c8"), 124)
+            _text_left("موجودی ابزار و بذرها در ذخیره بازی نگهداری می‌شود.", Vector2(365, 545), 13, Color("#b8c8b3"), 520)
         GamePanel.SHOP:
             _text_left("برای خرید، ارتقا و خدمات روستا یکی از گزینه‌ها را انتخاب کن.", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
             _hud_button(shop_supplies_rect, "خرید بذر و خوراک", Color("#526c43"))
@@ -1053,7 +1077,17 @@ func _handle_panel_input(pos: Vector2) -> void:
             elif journal_help_rect.has_point(pos):
                 show_help = not show_help
                 achievements_visible = false
-        GamePanel.MAP, GamePanel.INVENTORY:
+        GamePanel.INVENTORY:
+            for i in range(crop_catalog.size()):
+                var col := i % 3
+                var row := int(i / 3)
+                var slot := Rect2(350 + col * 198, 263 + row * 66, 186, 58)
+                if slot.has_point(pos):
+                    selected_crop = i
+                    var crop: Dictionary = crop_catalog[i]
+                    _say("بذر %s انتخاب شد؛ موجودی: %d" % [crop["name"], int(seed_stock.get(str(crop["id"]), 0))])
+                    return
+        GamePanel.MAP:
             pass
 
 func _advance_crop_health() -> void:
