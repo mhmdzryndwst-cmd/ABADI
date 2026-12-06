@@ -373,6 +373,68 @@ func _run_tests() -> void:
     if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1490 and int(sale_save_data.get("cargo", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
     if not _expect(int(sale_save_data.get("daily_earned", -1)) == 490 and int(sale_save_data.get("lifetime_sales", -1)) == 490, "Sale counters must be persisted with the payout"): return
 
+    # Weather must follow the deterministic daily cycle and rain must water active crops.
+    game.set("day", 5)
+    var weather_stages: Array = game.get("crop_stage")
+    weather_stages[0] = 1
+    game.set("crop_stage", weather_stages)
+    var weather_watered: Array = game.get("watered")
+    weather_watered[0] = false
+    game.set("watered", weather_watered)
+    game.call("_set_daily_weather")
+    if not _expect(int(game.get("weather_state")) == 2, "Every fifth day should be rainy"): return
+    if not _expect(bool((game.get("watered") as Array)[0]), "Rain should automatically water growing crops"): return
+    game.set("day", 2)
+    game.call("_set_daily_weather")
+    if not _expect(int(game.get("weather_state")) == 1, "Day two of the weather cycle should be cloudy"): return
+    game.set("day", 3)
+    game.call("_set_daily_weather")
+    if not _expect(int(game.get("weather_state")) == 0, "Other days in the weather cycle should be sunny"): return
+
+    # Tutorial steps must advance only for the expected event and finish exactly once.
+    game.set("tutorial_step", 0)
+    game.set("tutorial_completed", false)
+    game.call("_tutorial_event", "water")
+    if not _expect(int(game.get("tutorial_step")) == 0, "Out-of-order tutorial events must not skip steps"): return
+    game.call("_tutorial_event", "plant")
+    if not _expect(int(game.get("tutorial_step")) == 1, "Planting should advance the first tutorial step"): return
+    game.call("_tutorial_event", "water")
+    game.call("_tutorial_event", "harvest")
+    game.call("_tutorial_event", "load")
+    game.call("_tutorial_event", "sell")
+    if not _expect(bool(game.get("tutorial_completed")) and int(game.get("tutorial_step")) == 5, "Completing the final tutorial event should finish the tutorial"): return
+    game.call("_tutorial_event", "plant")
+    if not _expect(int(game.get("tutorial_step")) == 5, "Completed tutorial must not restart or advance again"): return
+
+    # Traffic density follows the selected graphics quality.
+    game.set("settings_quality", 0)
+    game.call("_make_traffic")
+    if not _expect((game.get("traffic") as Array).size() == 2, "Low graphics quality should create two traffic vehicles"): return
+    game.set("settings_quality", 1)
+    game.call("_make_traffic")
+    if not _expect((game.get("traffic") as Array).size() == 3, "Medium graphics quality should create three traffic vehicles"): return
+    game.set("settings_quality", 2)
+    game.call("_make_traffic")
+    if not _expect((game.get("traffic") as Array).size() == 4, "High graphics quality should create four traffic vehicles"): return
+
+    # Settings must survive a save/load round trip and clamp unsafe values.
+    game.set("settings_quality", 1)
+    game.set("settings_ui_scale", 1.2)
+    game.call("_save_settings")
+    game.set("settings_quality", 0)
+    game.set("settings_ui_scale", 0.9)
+    game.call("_load_settings")
+    if not _expect(int(game.get("settings_quality")) == 1, "Graphics quality should persist in the settings file"): return
+    if not _expect(is_equal_approx(float(game.get("settings_ui_scale")), 1.2), "UI scale should persist in the settings file"): return
+    var invalid_settings := FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
+    if not _expect(invalid_settings != null, "Test should be able to write malformed settings"): return
+    invalid_settings.store_string("{ broken")
+    invalid_settings.close()
+    game.set("settings_quality", 2)
+    game.call("_load_settings")
+    if not _expect(int(game.get("settings_quality")) == 2, "Malformed settings must leave current settings unchanged"): return
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://abadi_settings.json"))
+
     # A corrupt primary save must recover the last valid backup without resetting progress.
     var primary_save := FileAccess.open("user://rural_life_save.json", FileAccess.WRITE)
     if not _expect(primary_save != null, "Test should be able to create a temporary primary save"): return

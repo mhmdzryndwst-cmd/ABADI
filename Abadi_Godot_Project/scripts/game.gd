@@ -679,14 +679,22 @@ func _cycle_ui_scale() -> void:
 
 func _save_settings() -> void:
     var f := FileAccess.open("user://abadi_settings.json",FileAccess.WRITE)
-    if f: f.store_string(JSON.stringify({"quality":settings_quality,"ui_scale":settings_ui_scale}))
+    if f == null:
+        return
+    f.store_string(JSON.stringify({"quality":settings_quality,"ui_scale":settings_ui_scale}))
+    f.flush()
+    f.close()
 
 func _load_settings() -> void:
-    if not FileAccess.file_exists("user://abadi_settings.json"): return
+    if not FileAccess.file_exists("user://abadi_settings.json"):
+        return
     var f := FileAccess.open("user://abadi_settings.json",FileAccess.READ)
-    if not f: return
+    if f == null:
+        return
     var d = JSON.parse_string(f.get_as_text())
-    if typeof(d) != TYPE_DICTIONARY: return
+    f.close()
+    if typeof(d) != TYPE_DICTIONARY:
+        return
     settings_quality=clampi(int(d.get("quality",2)),0,2)
     settings_ui_scale=clampf(float(d.get("ui_scale",1.0)),0.9,1.2)
 
