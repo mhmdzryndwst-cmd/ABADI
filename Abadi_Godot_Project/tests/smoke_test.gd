@@ -682,6 +682,33 @@ func _run_tests() -> void:
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))
 
+    # Force persistence to fail by occupying the save-file path with a directory.
+    # Farm actions and sales must restore every mutated value instead of granting
+    # free seeds, harvesting items, money, or losing cargo.
+    var save_path := ProjectSettings.globalize_path("user://rural_life_save.json")
+    var save_block_result := DirAccess.make_dir_absolute(save_path)
+    if not _expect(save_block_result == OK, "Test must be able to block the save destination"): return
+    game.set("selected_tool", "plant")
+    game.set("selected_crop", 0)
+    game.set("crop_stage", [0] + (game.get("crop_stage") as Array).slice(1))
+    game.set("seed_stock", {"wheat":1,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("seeds", 1)
+    game.call("_apply_tool", 0)
+    if not _expect(int((game.get("crop_stage") as Array)[0]) == 0 and int((game.get("seed_stock") as Dictionary)["wheat"]) == 1, "Failed farm save must roll back planting and seed consumption"): return
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(7, -3))
+    game.set("cargo", 1)
+    game.set("cargo_stock", {"wheat":1,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("carried_eggs", 0)
+    game.set("carried_milk", 0)
+    game.set("money", 1000)
+    game.set("daily_earned", 0)
+    game.set("lifetime_sales", 0)
+    game.call("_try_sell")
+    if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 1 and int((game.get("cargo_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve all cargo"): return
+    DirAccess.remove_absolute(save_path)
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.tmp"))
+
     # Starting a fresh farm must reset animal condition, production timers,
     # weather, vehicle motion and open panels instead of leaking old-save state.
     game.set("animal_happiness", 12)
