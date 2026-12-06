@@ -1,4 +1,5 @@
 name: Audit ABADI source (no APK)
+# Revalidate the complete source after the 0.15.0 inventory and visual refresh.
 
 on:
   workflow_dispatch:
