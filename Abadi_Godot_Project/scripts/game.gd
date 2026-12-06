@@ -768,6 +768,7 @@ func _draw_world() -> void:
     _draw_farm()
     _draw_farm_effects()
     _draw_buildings()
+    _draw_farm_facilities()
     _draw_decor()
     _draw_traffic()
     _draw_animals()
@@ -804,7 +805,14 @@ func _draw_farm() -> void:
             draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36, 4)), Color("#30271f", 0.82), true)
             draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36.0 * growth_ratio, 4)), Color("#d8c477"), true)
             if watered[i]:
-                draw_circle(p + Vector2(30, 8), 3.0, Color("#77b9d1"))
+                # Three tiny droplets make the temporary moisture state legible on a phone.
+                draw_circle(p + Vector2(29, 8), 2.8, Color("#77c8e3"))
+                draw_circle(p + Vector2(34, 11), 1.8, Color("#a5e3ef"))
+                draw_line(p + Vector2(25, 12), p + Vector2(28, 9), Color("#77c8e3"), 1.3, true)
+            if crop_stage[i] == 3:
+                var ready_glow := 0.62 + 0.18 * sin(anim_time * 2.4 + float(i))
+                draw_rect(Rect2(p + Vector2(-16, 31), Vector2(32, 3)), Color(0.20, 0.16, 0.10, 0.55), true)
+                draw_rect(Rect2(p + Vector2(-16, 31), Vector2(32, 3)), Color(0.96, 0.79, 0.36, ready_glow), true)
             if crop_pest[i] > 0 or crop_disease[i] > 0:
                 var health_color := Color("#e7bd54") if crop_pest[i] > 0 else Color("#b58ad4")
                 draw_circle(p + Vector2(0, -48), 5.0 + float(maxi(crop_pest[i], crop_disease[i])), health_color)
@@ -886,10 +894,12 @@ func _draw_farm_effects() -> void:
             var radius := 5.0 + progress * (18.0 if is_water else 25.0)
             var point := center + Vector2(cos(angle) * radius, sin(angle) * radius * 0.55 - progress * 7.0)
             var alpha := 1.0 - progress
+            var faded_color := particle_color
+            faded_color.a = alpha
             if is_water:
-                draw_line(point, point + Vector2(-1.0, 4.0), Color(particle_color, alpha), 2.0, true)
+                draw_line(point, point + Vector2(-1.0, 4.0), faded_color, 2.0, true)
             else:
-                draw_circle(point, 2.2 * (1.0 - progress * 0.45), Color(particle_color, alpha))
+                draw_circle(point, 2.2 * (1.0 - progress * 0.45), faded_color)
         if is_water:
             draw_arc(center + Vector2(0, 7), 8.0 + progress * 15.0, 0.0, TAU, 20, Color(0.48, 0.78, 0.9, 0.55 * (1.0 - progress)), 1.5, true)
 
@@ -1071,7 +1081,67 @@ func _draw_truck() -> void:
     draw_rect(Rect2(Vector2(width * 0.5 - 7, cab_back_y - 3), Vector2(4, 3)), Color("#e6c46b"))
     if cargo > 0 or carried_eggs > 0 or carried_milk > 0:
         draw_rect(Rect2(Vector2(-width * 0.5 + 6, cab_back_y + 10), Vector2(width - 12, 12)), Color("#d0a65e"))
+        draw_line(Vector2(-width * 0.5 + 8, cab_back_y + 10), Vector2(width * 0.5 - 8, cab_back_y + 10), Color("#f1d59a"), 1.2)
+    # Model-specific utility details: flat classic bed, Mazda bed ribs, Zamyad rails,
+    # Hilux roll bar and GMC heavy-duty rear protection.
+    match vehicle_index:
+        0:
+            for rib in range(3):
+                var rib_y := cab_back_y + 10.0 + float(rib) * 7.0
+                draw_line(Vector2(-width * 0.5 + 6, rib_y), Vector2(width * 0.5 - 6, rib_y), Color("#c1c6c1", 0.65), 1.0)
+        1:
+            for rib in range(4):
+                var rib_y := cab_back_y + 7.0 + float(rib) * 6.0
+                draw_line(Vector2(-width * 0.5 + 5, rib_y), Vector2(width * 0.5 - 5, rib_y), Color("#a9c1c8", 0.72), 1.0)
+        2:
+            draw_line(Vector2(-width * 0.5 + 4, cab_back_y + 8), Vector2(width * 0.5 - 4, cab_back_y + 8), Color("#e5c27b"), 2.0)
+            draw_line(Vector2(-width * 0.5 + 4, bed_end_y - 8), Vector2(width * 0.5 - 4, bed_end_y - 8), Color("#e5c27b"), 2.0)
+        3:
+            for side in [-1.0, 1.0]:
+                draw_line(Vector2(side * (width * 0.5 - 4), cab_back_y + 5), Vector2(side * (width * 0.5 - 4), bed_end_y - 5), Color("#303b32"), 3.0)
+            draw_line(Vector2(-width * 0.5 + 4, cab_back_y + 5), Vector2(width * 0.5 - 4, cab_back_y + 5), Color("#303b32"), 3.0)
+        4:
+            draw_rect(Rect2(Vector2(-width * 0.5 + 2, bed_end_y - 7), Vector2(width - 4, 4)), Color("#c3c4bd"))
+            draw_line(Vector2(-width * 0.5 + 5, cab_back_y + 6), Vector2(width * 0.5 - 5, cab_back_y + 6), Color("#d0cfc5"), 1.5)
+    if vehicle_damage > 35.0:
+        var damage_alpha := clampf(vehicle_damage / 100.0, 0.25, 0.8)
+        draw_line(Vector2(-width * 0.5 + 5, front_y + cab_length * 0.7), Vector2(-width * 0.5 + 11, front_y + cab_length * 0.78), Color(0.28, 0.20, 0.16, damage_alpha), 1.5)
+        draw_line(Vector2(width * 0.5 - 8, bed_end_y - 13), Vector2(width * 0.5 - 3, bed_end_y - 8), Color(0.28, 0.20, 0.16, damage_alpha), 1.5)
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_farm_facilities() -> void:
+    # Small practical details make the farm feel worked-in without cluttering the starter fields.
+    var tank := _world_point(Vector2(4.0, -0.8)) + Vector2(0, -4)
+    draw_ellipse_safe(tank + Vector2(0, 19), Vector2(19, 7), Color(0, 0, 0, 0.20))
+    draw_rect(Rect2(tank + Vector2(-14, -20), Vector2(28, 38)), Color("#806247"), true)
+    draw_rect(Rect2(tank + Vector2(-11, -17), Vector2(22, 32)), Color("#9b7954"), true)
+    draw_rect(Rect2(tank + Vector2(-12, -9), Vector2(24, 9)), Color("#4c91a0"), true)
+    draw_line(tank + Vector2(-11, -8), tank + Vector2(10, -8), Color("#a8d7d7"), 1.2, true)
+    draw_ellipse_safe(tank + Vector2(0, -20), Vector2(14, 4), Color("#5d4632"))
+    draw_ellipse_safe(tank + Vector2(0, -21), Vector2(10, 2.5), Color("#b18a5e"))
+    draw_line(tank + Vector2(14, 1), tank + Vector2(23, 1), Color("#657b79"), 3.0, true)
+    draw_line(tank + Vector2(23, 1), tank + Vector2(23, 13), Color("#657b79"), 3.0, true)
+    var compost_point := _world_point(Vector2(4.0, 1.0))
+    draw_ellipse_safe(compost_point + Vector2(0, 7), Vector2(19, 8), Color("#59452e"))
+    draw_ellipse_safe(compost_point + Vector2(0, 2), Vector2(15, 7), Color("#765333"))
+    draw_line(compost_point + Vector2(-8, 0), compost_point + Vector2(7, -5), Color("#a78a57"), 2.0, true)
+    _text("آب", tank + Vector2(-6, -29), 10, Color("#d6e8df"))
+
+func _farm_status() -> Dictionary:
+    var ready := 0
+    var growing := 0
+    var moist := 0
+    var poor_soil := 0
+    for i in range(crop_stage.size()):
+        if crop_stage[i] == 3:
+            ready += 1
+        elif crop_stage[i] > 0:
+            growing += 1
+        if watered[i]:
+            moist += 1
+        if soil_quality[i] < 45:
+            poor_soil += 1
+    return {"ready":ready, "growing":growing, "moist":moist, "poor_soil":poor_soil}
 
 func _draw_decor() -> void:
     # Keep the first farm deliberately open: no trees, bushes or orchard props.
@@ -1156,6 +1226,13 @@ func _draw_hud() -> void:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
     if chickens + cows > 0:
         _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(470, 135), 15, Color("#c4e7a4"), 250)
+    var farm_info := _farm_status()
+    draw_rect(Rect2(470, 174, 340, 66), Color(0.035, 0.075, 0.06, 0.78), true)
+    draw_rect(Rect2(470, 174, 340, 66), Color(0.78, 0.65, 0.39, 0.42), false, 1.0)
+    _text_left("وضعیت مزرعه", Vector2(484, 197), 14, Color("#f0d99f"), 300)
+    _text_left("رسیده: %d   درحال‌رشد: %d   مرطوب: %d" % [farm_info["ready"], farm_info["growing"], farm_info["moist"]], Vector2(484, 220), 14, Color("#e5ead7"), 310)
+    if int(farm_info["poor_soil"]) > 0:
+        _text_left("خاک ضعیف: %d قطعه؛ کمپوست فراموش نشود" % int(farm_info["poor_soil"]), Vector2(470, 260), 13, Color("#e8bf83"), 330)
     if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
         _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(470, 160), 15, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
@@ -1519,7 +1596,8 @@ func _draw_season_effects() -> void:
                 draw_line(leaf, leaf + Vector2(5, 3), Color(0.88, 0.48, 0.18, 0.58), 2.2)
         3:
             draw_rect(Rect2(Vector2.ZERO, view), Color(0.62, 0.77, 0.91, 0.09), true)
-            for i in range(24):
+            var snow_count := 10 if settings_quality == 0 else (16 if settings_quality == 1 else 24)
+            for i in range(snow_count):
                 var x := fposmod(float(i) * 89.0 + anim_time * (7.0 + float(i % 3) * 2.0), view.x)
                 var y := fposmod(float(i) * 53.0 + anim_time * (18.0 + float(i % 5) * 2.0), view.y)
                 draw_circle(Vector2(x, y), 1.4 + float(i % 2), Color(0.91, 0.96, 1.0, 0.70))

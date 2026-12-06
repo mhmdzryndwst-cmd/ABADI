@@ -130,8 +130,17 @@ func _run_tests() -> void:
     game.call("_apply_tool", 0)
     if not _expect(int((game.get("crop_stage") as Array)[0]) == 0, "Harvesting should clear the mature plot"): return
     if not _expect((game.get("farm_effects") as Array).size() >= 2, "Harvesting should spawn a harvest burst"): return
+    var farm_status: Dictionary = game.call("_farm_status")
+    if not _expect(int(farm_status["ready"]) == 0, "Harvested plot should no longer count as ready"): return
+    if not _expect(int(farm_status["growing"]) == 0, "Harvested plot should no longer count as growing"): return
+    if not _expect(int(farm_status["poor_soil"]) == 0, "Healthy soil should not be flagged as poor"): return
+    var vehicle_names: Array = []
+    for vehicle in game.get("vehicles"):
+        vehicle_names.append(str(vehicle["name"]))
+    if not _expect(vehicle_names.size() == 5, "All five pickup families should remain available"): return
+    if not _expect(vehicle_names.has("نیسان زامیاد") and vehicle_names.has("تویوتا هایلوکس"), "Named utility vehicles should remain distinct"): return
 
-    print("ABADI interaction, animal-care, seasons and crop-system smoke tests passed.")
+    print("ABADI interaction, animal-care, seasons, crop, farm-status and vehicle smoke tests passed.")
     quit(0)
 
 
