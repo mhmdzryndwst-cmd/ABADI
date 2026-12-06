@@ -716,7 +716,9 @@ func _run_tests() -> void:
     game.set("lifetime_sales", 0)
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 1 and int((game.get("cargo_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve all cargo"): return
-    game.call("_purchase_shop_item", fertilizer_item)
+    game.set("fertilizer", 0)
+    var blocked_fertilizer_item: Dictionary = (game.call("_shop_items") as Array)[4]
+    game.call("_purchase_shop_item", blocked_fertilizer_item)
     if not _expect(int(game.get("money")) == 1000 and int(game.get("fertilizer")) == 0, "Failed shop save must roll back payment and supply stock"): return
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(5, -5))
