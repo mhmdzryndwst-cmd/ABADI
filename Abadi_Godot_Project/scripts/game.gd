@@ -759,25 +759,28 @@ func _draw_player() -> void:
 func _draw_hud() -> void:
     draw_rect(Rect2(18, 18, 430, 104), Color(0.035, 0.075, 0.06, 0.88), true)
     draw_rect(Rect2(18, 18, 430, 104), Color("#c7a45e"), false, 1.4)
-    _text("آبادی  •  روز %d  •  ساعت %02d:00" % [day, int(clock)], Vector2(36, 49), 21, Color("#f5dfaa"))
-    _text("دارایی: %d   بذر: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE)
-    _text("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"))
+    _text_left("آبادی  •  روز %d  •  ساعت %02d:00" % [day, int(clock)], Vector2(36, 49), 21, Color("#f5dfaa"), 390)
+    _text_left("دارایی: %d   بذر: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE, 390)
+    _text_left("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
     _hud_button(pause_button_rect, "توقف", Color("#594532"))
     if message_time > 0.0:
         var message_rect := Rect2(470, 20, 650, 54)
         draw_rect(message_rect, Color(0.035, 0.075, 0.06, 0.90), true)
         draw_rect(message_rect, Color(0.78, 0.65, 0.39, 0.55), false, 1.0)
-        _text(message, Vector2(488, 53), 16, Color("#fff3d4"))
+        _text_left(message, Vector2(488, 53), 16, Color("#fff3d4"), 610)
     if daily_earned >= daily_goal and not daily_reward_claimed:
-        _text("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"))
+        _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
+
+func _text_left(s: String, p: Vector2, size: int, color: Color, width: float = -1.0) -> void:
+    draw_string(ui_font, p, s, HORIZONTAL_ALIGNMENT_LEFT, width, size, color)
 
 func _hud_button(rect: Rect2, label: String, color: Color, selected: bool = false) -> void:
     draw_rect(rect, color.lightened(0.12) if selected else color, true)
     draw_rect(rect, Color("#d5b875") if selected else Color(0.75, 0.67, 0.48, 0.72), false, 1.3)
     draw_line(rect.position + Vector2(8, 5), rect.position + Vector2(rect.size.x - 8, 5), Color(1, 1, 1, 0.12), 1.0)
-    _text(label, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.64), 17, Color("#fff8e6"))
+    draw_string(ui_font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.64), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 17, Color("#fff8e6"))
 
 func _draw_game_panel() -> void:
     draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.015, 0.03, 0.025, 0.45), true)
@@ -785,11 +788,11 @@ func _draw_game_panel() -> void:
     draw_rect(panel_rect, Color("#c7a45e"), false, 2.0)
     draw_rect(Rect2(332, 142, 616, 58), Color("#243d30"), true)
     var heading := "کوله‌پشتی" if active_panel == GamePanel.INVENTORY else ("فروشگاه آبادی" if active_panel == GamePanel.SHOP else ("دفتر روستا" if active_panel == GamePanel.JOURNAL else "نقشه آبادی"))
-    _text(heading, Vector2(355, 180), 27, Color("#f5dfaa"))
+    _text(heading, Vector2(0, 180), 27, Color("#f5dfaa"))
     _hud_button(panel_close_rect, "×", Color("#68483a"))
     match active_panel:
         GamePanel.INVENTORY:
-            _text("وسایل و محصولات همراه تو", Vector2(365, 225), 18, Color("#e8d8b5"))
+            _text_left("وسایل و محصولات همراه تو", Vector2(365, 225), 18, Color("#e8d8b5"), 520)
             var items := [["بذر", seeds], ["محصول برداشت‌شده", harvest], ["تخم‌مرغ", eggs], ["شیر", milk], ["خوراک دام", feed], ["بار وانت", cargo + carried_eggs + carried_milk], ["سوخت خودرو", "%d%%" % int(fuel / maxf(1.0, _vehicle_fuel_capacity()) * 100.0)], ["پول نقد", "%d تومان" % money]]
             for i in range(items.size()):
                 var col := i % 2
@@ -797,11 +800,11 @@ func _draw_game_panel() -> void:
                 var r := Rect2(365 + col * 270, 245 + row * 72, 250, 58)
                 draw_rect(r, Color("#263d30"), true)
                 draw_rect(r, Color(0.78, 0.66, 0.42, 0.45), false, 1.0)
-                _text(str(items[i][0]), Vector2(r.position.x + 14, r.position.y + 23), 15, Color("#d9c9a7"))
-                _text(str(items[i][1]), Vector2(r.position.x + 14, r.position.y + 47), 18, Color("#fff0c8"))
-            _text("موجودی‌ها به‌صورت خودکار ذخیره می‌شوند.", Vector2(365, 565), 14, Color("#b7c5ad"))
+                _text_left(str(items[i][0]), Vector2(r.position.x + 14, r.position.y + 23), 15, Color("#d9c9a7"), 220)
+                _text_left(str(items[i][1]), Vector2(r.position.x + 14, r.position.y + 47), 18, Color("#fff0c8"), 220)
+            _text_left("موجودی‌ها به‌صورت خودکار ذخیره می‌شوند.", Vector2(365, 565), 14, Color("#b7c5ad"), 520)
         GamePanel.SHOP:
-            _text("برای خرید، ارتقا و خدمات روستا یکی از گزینه‌ها را انتخاب کن.", Vector2(365, 218), 15, Color("#d8d0bc"))
+            _text_left("برای خرید، ارتقا و خدمات روستا یکی از گزینه‌ها را انتخاب کن.", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
             _hud_button(shop_supplies_rect, "خرید بذر و خوراک", Color("#526c43"))
             _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
             _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
@@ -812,20 +815,30 @@ func _draw_game_panel() -> void:
             _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
             _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
         GamePanel.JOURNAL:
-            _text("ماموریت‌ها، هدف روزانه و پیشرفت تو", Vector2(365, 220), 16, Color("#d8d0bc"))
-            for i in range(mission_defs.size()):
-                var m: Dictionary = mission_defs[i]
-                var y := 260.0 + float(i) * 42.0
-                var done := i < mission_index
-                draw_rect(Rect2(365, y - 25, 520, 34), Color("#294333" if done else "#202f28"), true)
-                _text(("✓ " if done else "○ ") + str(m["title"]), Vector2(380, y), 15, Color("#d7e8c8") if done else Color("#fff0c8"))
-                if i == mission_index:
-                    _text("%d/%d" % [mission_progress, int(m["target"])], Vector2(790, y), 14, Color("#e9c879"))
+            if achievements_visible:
+                _text_left("دستاوردها و جایزه‌های یک‌باره", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
+                for i in range(achievement_defs.size()):
+                    var item: Dictionary = achievement_defs[i]
+                    var y := 260.0 + float(i) * 42.0
+                    var done := achievement_claimed[i]
+                    draw_rect(Rect2(365, y - 25, 520, 34), Color("#294333" if done else "#202f28"), true)
+                    _text_left(("✓ " if done else "○ ") + str(item["title"]), Vector2(380, y), 15, Color("#d7e8c8") if done else Color("#fff0c8"), 330)
+                    _text_left("جایزه: %d" % int(item["reward"]), Vector2(720, y), 14, Color("#e9c879"), 150)
+            else:
+                _text_left("ماموریت‌ها، هدف روزانه و پیشرفت تو", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
+                for i in range(mission_defs.size()):
+                    var m: Dictionary = mission_defs[i]
+                    var y := 260.0 + float(i) * 42.0
+                    var done := i < mission_index
+                    draw_rect(Rect2(365, y - 25, 520, 34), Color("#294333" if done else "#202f28"), true)
+                    _text_left(("✓ " if done else "○ ") + str(m["title"]), Vector2(380, y), 15, Color("#d7e8c8") if done else Color("#fff0c8"), 330)
+                    if i == mission_index:
+                        _text_left("%d/%d" % [mission_progress, int(m["target"])], Vector2(790, y), 14, Color("#e9c879"), 80)
             _hud_button(journal_reward_rect, "دریافت پاداش روزانه", Color("#526c43"), daily_earned >= daily_goal and not daily_reward_claimed)
             _hud_button(journal_order_rect, "تحویل سفارش تجاری", Color("#66513a"))
-            _hud_button(journal_achievement_rect, "نمایش دستاوردها: %d از %d" % [achievement_claimed.count(true), achievement_defs.size()], Color("#405b70"))
+            _hud_button(journal_achievement_rect, "ماموریت‌ها / دستاوردها", Color("#405b70"))
         GamePanel.MAP:
-            _text("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"))
+            _text_left("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
             _draw_minimap()
 
 func _handle_panel_input(pos: Vector2) -> void:
@@ -918,9 +931,9 @@ func _draw_minimap() -> void:
     var truck := rect.position + Vector2(250, 150) + Vector2(truck_pos.x * 7.0, truck_pos.y * 4.0)
     draw_circle(player, 8, Color("#55b9e8"))
     draw_circle(truck, 9, Color("#e5a84c"))
-    _text("مزرعه", rect.position + Vector2(78, 45), 14, Color.WHITE)
-    _text("بازار", rect.position + Vector2(337, 45), 14, Color.WHITE)
-    _text("آبی: تو     طلایی: وانت", rect.position + Vector2(15, 285), 14, Color("#fff0c8"))
+    _text_left("مزرعه", rect.position + Vector2(78, 45), 14, Color.WHITE, 90)
+    _text_left("بازار", rect.position + Vector2(337, 45), 14, Color.WHITE, 90)
+    _text_left("آبی: تو     طلایی: وانت", rect.position + Vector2(15, 285), 14, Color("#fff0c8"), 300)
 
 func _advance_mission(kind: String, amount: int) -> void:
     if mission_index >= mission_defs.size():
