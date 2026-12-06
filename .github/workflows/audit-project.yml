@@ -7,6 +7,7 @@ on:
     paths:
       - 'Abadi-source.zip'
       - '.github/workflows/audit-project.yml'
+      - 'Abadi_Godot_Project/**'
 
 permissions:
   contents: read
@@ -54,3 +55,13 @@ jobs:
                       finish = starts[n+1] if n+1 < len(starts) else len(rows)
                       print("\\n" + "\\n".join(f"{i+1}: {rows[i]}" for i in range(begin, finish)))
           PY
+
+      - name: Validate Godot project without exporting APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/godot"
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o "$HOME/godot/godot.zip"
+          unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
