@@ -1866,6 +1866,7 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     # pay the same completed objective a second time.
     var previous_money := money
     var previous_reputation := reputation
+    var previous_progress := mission_progress
     money += int(m["reward"])
     reputation += 5
     mission_index += 1
@@ -1879,8 +1880,8 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
         money = previous_money
         reputation = previous_reputation
         mission_index -= 1
-        mission_progress = target - 1
-        _say("ذخیره پاداش ماموریت ناموفق بود؛ یک مرحله تا تکمیل باقی ماند.")
+        mission_progress = previous_progress
+        _say("ذخیره پاداش ماموریت ناموفق بود؛ پیشرفت قبلی حفظ شد.")
 
 func _draw_touch_controls() -> void:
     if active_panel != GamePanel.NONE:
@@ -2409,12 +2410,12 @@ func _write_save_atomically(data: Dictionary) -> bool:
     return true
 
 func _save_game_silent() -> bool:
-    save_revision += 1
+    var next_revision := save_revision + 1
     var crop_records: Array[Dictionary] = []
     for i in range(crop_cells.size()):
         crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i],"kind":crop_kind[i],"fertilized":crop_fertilized[i],"quality":crop_quality[i],"pest":crop_pest[i],"disease":crop_disease[i],"soil":soil_quality[i]})
     var data := {
-        "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
+        "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
         "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
@@ -2434,16 +2435,17 @@ func _save_game_silent() -> bool:
     }
     var saved := _write_save_atomically(data)
     if saved:
+        save_revision = next_revision
         has_save = true
     return saved
 
 func _save_game() -> void:
-    save_revision += 1
+    var next_revision := save_revision + 1
     var crop_records: Array[Dictionary] = []
     for i in range(crop_cells.size()):
         crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i],"kind":crop_kind[i],"fertilized":crop_fertilized[i],"quality":crop_quality[i],"pest":crop_pest[i],"disease":crop_disease[i],"soil":soil_quality[i]})
     var data := {
-        "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
+        "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
         "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
@@ -2463,6 +2465,7 @@ func _save_game() -> void:
         "weather_state":weather_state,"lifetime_harvested":lifetime_harvested,"lifetime_sales":lifetime_sales,"achievement_claimed":achievement_claimed
     }
     if _write_save_atomically(data):
+        save_revision = next_revision
         has_save = true
         _say("بازی با موفقیت ذخیره شد.")
     else:
@@ -2473,10 +2476,13 @@ func _load_game() -> void:
     var f := FileAccess.open(SAVE_PATH,FileAccess.READ)
     if not f: return
     var parsed = JSON.parse_string(f.get_as_text())
+    f.close()
     if typeof(parsed)!=TYPE_DICTIONARY:
         if FileAccess.file_exists("user://rural_life_save_backup.json"):
             var backup_file := FileAccess.open("user://rural_life_save_backup.json",FileAccess.READ)
-            if backup_file: parsed = JSON.parse_string(backup_file.get_as_text())
+            if backup_file:
+                parsed = JSON.parse_string(backup_file.get_as_text())
+                backup_file.close()
         if typeof(parsed)!=TYPE_DICTIONARY:
             has_save = false
             _say("فایل ذخیره قابل خواندن نیست و نسخه پشتیبان هم پیدا نشد.")

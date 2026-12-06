@@ -349,6 +349,8 @@ func _run_tests() -> void:
     if not _expect(int(game.get("cargo")) == 0 and int(game.get("carried_eggs")) == 0 and int(game.get("carried_milk")) == 0, "Successful sale should clear all sold cargo"): return
     var sold_stock: Dictionary = game.get("cargo_stock")
     if not _expect(int(sold_stock["wheat"]) == 0 and int(sold_stock["corn"]) == 0, "Successful sale should clear each typed crop slot"): return
+    var before_save_revision := int(game.get("save_revision"))
+    if not _expect(bool(game.call("_save_game_silent")) and int(game.get("save_revision")) == before_save_revision + 1, "Successful silent save should advance the save revision exactly once"): return
     var sale_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
     if not _expect(sale_save_file != null, "Successful sale should persist immediately"): return
     var sale_save_data = JSON.parse_string(sale_save_file.get_as_text())
