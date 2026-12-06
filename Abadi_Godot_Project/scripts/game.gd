@@ -1427,7 +1427,6 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_5: selected_tool = "compost"; _say("ابزار کمپوست انتخاب شد.")
             KEY_P: selected_tool = "spray"; _say("سم‌پاش انتخاب شد.")
             KEY_C: _cycle_crop_selection()
-            KEY_4: _try_sell()
             KEY_E: _toggle_vehicle()
             KEY_SPACE: _use_tool()
             KEY_L: _load_cargo()
