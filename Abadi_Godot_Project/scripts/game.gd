@@ -2720,17 +2720,23 @@ func _write_save_atomically(data: Dictionary) -> bool:
     temp.flush()
     temp.close()
 
-    # Keep a complete previous copy before replacing the primary save.
+    # Rotate only a valid, supported primary save into the backup. If the
+    # primary is corrupt, preserve the last known-good backup during recovery.
     if FileAccess.file_exists(SAVE_PATH):
         var current := FileAccess.open(SAVE_PATH, FileAccess.READ)
         if current:
             var previous_text := current.get_as_text()
             current.close()
-            var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
-            if backup:
-                backup.store_string(previous_text)
-                backup.flush()
-                backup.close()
+            var previous_data = JSON.parse_string(previous_text)
+            if typeof(previous_data) == TYPE_DICTIONARY:
+                var previous_schema: Variant = previous_data.get("schema_version", 1)
+                var supported_schema := typeof(previous_schema) == TYPE_INT and int(previous_schema) <= save_schema_version
+                if supported_schema:
+                    var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
+                    if backup:
+                        backup.store_string(previous_text)
+                        backup.flush()
+                        backup.close()
 
     var absolute_temp := ProjectSettings.globalize_path(temp_path)
     var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)

@@ -622,6 +622,12 @@ func _run_tests() -> void:
     game.call("_load_game")
     if not _expect(int(game.get("money")) == 3210 and int(game.get("day")) == 4, "Corrupt primary save should restore money and day from backup"): return
     if not _expect(str(game.get("message")).contains("پشتیبان بازیابی شد"), "Backup recovery should be reported to the player"): return
+    if not _expect(bool(game.call("_save_game_silent")), "Recovered progress should be saveable after backup recovery"): return
+    var preserved_backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.READ)
+    if not _expect(preserved_backup != null, "A valid recovery backup must remain available after the first post-recovery save"): return
+    var preserved_backup_data = JSON.parse_string(preserved_backup.get_as_text())
+    preserved_backup.close()
+    if not _expect(typeof(preserved_backup_data) == TYPE_DICTIONARY and int(preserved_backup_data.get("money", -1)) == 3210, "A corrupt primary must never overwrite the last known-good backup"): return
 
     # A save from a newer build must be refused without overwriting current progress.
     var future_save := FileAccess.open("user://rural_life_save.json", FileAccess.WRITE)
