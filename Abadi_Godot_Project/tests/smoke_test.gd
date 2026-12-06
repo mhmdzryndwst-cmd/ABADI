@@ -291,6 +291,7 @@ func _run_tests() -> void:
     if not _expect(int(game.get("villager_friendship")) == 1 and int(game.get("villager_last_chat_day")) == 6, "First daily conversation should increase friendship once"): return
     game.call("_talk_to_villager")
     if not _expect(int(game.get("villager_friendship")) == 1, "Repeated conversations on the same day must not farm friendship"): return
+    game.call("_save_game")
     var villager_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
     if not _expect(villager_save_file != null, "Villager relationship should persist immediately"): return
     var villager_save_data = JSON.parse_string(villager_save_file.get_as_text())

@@ -2481,6 +2481,7 @@ func _save_game() -> void:
         "buildings_owned":buildings_owned,"order_index":order_index,"order_progress":order_progress,
         "vehicle_engine_level":vehicle_engine_level,"vehicle_capacity_level":vehicle_capacity_level,"vehicle_fuel_level":vehicle_fuel_level,
         "tutorial_step":tutorial_step,"tutorial_completed":tutorial_completed,
+        "villager_friendship":villager_friendship,"villager_last_chat_day":villager_last_chat_day,
         "weather_state":weather_state,"lifetime_harvested":lifetime_harvested,"lifetime_sales":lifetime_sales,"achievement_claimed":achievement_claimed
     }
     if _write_save_atomically(data):
