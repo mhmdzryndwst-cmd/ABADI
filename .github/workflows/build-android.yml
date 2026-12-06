@@ -1,0 +1,78 @@
+name: Build ABADI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify source project
+        run: |
+          test -f Abadi_Godot_Project/project.godot
+          test -f Abadi_Godot_Project/export_presets.cfg
+          test -f Abadi_Godot_Project/scenes/main.tscn
+          test -f Abadi_Godot_Project/scripts/game.gd
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Godot 4.3 and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/godot"
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o "$HOME/godot/godot.zip"
+          unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o "$HOME/godot/templates.tpz"
+          mkdir -p "$HOME/godot/templates"
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Configure Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF2
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          EOF2
+
+      - name: Import and validate project
+        run: |
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
+
+      - name: Export ARM64 debug APK
+        run: |
+          mkdir -p Abadi_Godot_Project/build
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ABADI-Android-debug-APK
+          path: Abadi_Godot_Project/build/Abadi-debug.apk
+          if-no-files-found: error
+          retention-days: 14
