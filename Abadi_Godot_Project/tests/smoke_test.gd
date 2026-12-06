@@ -252,6 +252,32 @@ func _run_tests() -> void:
     game.call("_deliver_order")
     if not _expect(int(game.get("order_index")) == 3 and int(game.get("order_progress")) == 0 and int(game.get("carried_eggs")) == 0, "Completing the egg order should advance to the next crop order"): return
 
+    # Mission progress ignores unrelated and non-positive events, and pays only
+    # after the target is reached. The completed state is persisted immediately.
+    game.set("mission_index", 0)
+    game.set("mission_progress", 0)
+    game.set("money", 200)
+    game.set("reputation", 10)
+    game.call("_advance_mission", "sales", 50)
+    if not _expect(int(game.get("mission_progress")) == 0 and int(game.get("money")) == 200, "Unrelated events must not advance or reward the active mission"): return
+    game.call("_advance_mission", "harvest", -4)
+    if not _expect(int(game.get("mission_progress")) == 0, "Negative mission progress must be ignored"): return
+    game.call("_advance_mission", "harvest", 0)
+    if not _expect(int(game.get("mission_progress")) == 0, "Zero mission progress must be ignored"): return
+    game.call("_advance_mission", "harvest", 11)
+    if not _expect(int(game.get("mission_progress")) == 11 and int(game.get("mission_index")) == 0, "Mission should retain partial progress until its target is met"): return
+    if not _expect(int(game.get("money")) == 200, "Mission reward must not be paid before completion"): return
+    game.call("_advance_mission", "harvest", 1)
+    if not _expect(int(game.get("mission_index")) == 1 and int(game.get("mission_progress")) == 0, "Completing a mission should advance exactly one mission"): return
+    if not _expect(int(game.get("money")) == 1100 and int(game.get("reputation")) == 15, "Mission completion should grant its reward and reputation exactly once"): return
+    var mission_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(mission_save_file != null, "Mission completion should save progress immediately"): return
+    var mission_save_data = JSON.parse_string(mission_save_file.get_as_text())
+    mission_save_file.close()
+    if not _expect(typeof(mission_save_data) == TYPE_DICTIONARY and int(mission_save_data.get("mission_index", -1)) == 1 and int(mission_save_data.get("money", -1)) == 1100, "Saved mission index and reward must be committed together"): return
+    game.call("_advance_mission", "harvest", 12)
+    if not _expect(int(game.get("mission_index")) == 1 and int(game.get("money")) == 1100, "A repeated event must not pay the previous mission again"): return
+
     # Daily rewards are claimable once and cannot be farmed by repeated taps.
     game.set("daily_goal", 3000)
     game.set("daily_earned", 3000)

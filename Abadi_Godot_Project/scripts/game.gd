@@ -1818,19 +1818,32 @@ func _draw_minimap() -> void:
     _text_left("آبی: تو     طلایی: وانت", rect.position + Vector2(15, 285), 14, Color("#fff0c8"), 300)
 
 func _advance_mission(kind: String, amount: int) -> void:
-    if mission_index >= mission_defs.size():
+    if amount <= 0 or mission_index < 0 or mission_index >= mission_defs.size():
         return
     var m: Dictionary = mission_defs[mission_index]
     if str(m["kind"]) != kind:
         return
-    mission_progress += amount
-    if mission_progress >= int(m["target"]):
-        mission_progress = int(m["target"])
-        money += int(m["reward"])
-        reputation += 5
+    var target := maxi(1, int(m["target"]))
+    mission_progress = mini(target, maxi(0, mission_progress) + amount)
+    if mission_progress < target:
+        return
+
+    # Commit the reward and next mission together so a normal restart cannot
+    # pay the same completed objective a second time.
+    var previous_money := money
+    var previous_reputation := reputation
+    money += int(m["reward"])
+    reputation += 5
+    mission_index += 1
+    mission_progress = 0
+    if _save_game_silent():
         _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
-        mission_index += 1
-        mission_progress = 0
+    else:
+        money = previous_money
+        reputation = previous_reputation
+        mission_index -= 1
+        mission_progress = target - 1
+        _say("ذخیره پاداش ماموریت ناموفق بود؛ یک مرحله تا تکمیل باقی ماند.")
 
 func _draw_touch_controls() -> void:
     if active_panel != GamePanel.NONE:
@@ -2322,7 +2335,7 @@ func _write_save_atomically(data: Dictionary) -> bool:
     DirAccess.remove_absolute(absolute_temp)
     return true
 
-func _save_game_silent() -> void:
+func _save_game_silent() -> bool:
     save_revision += 1
     var crop_records: Array[Dictionary] = []
     for i in range(crop_cells.size()):
@@ -2346,7 +2359,10 @@ func _save_game_silent() -> void:
         "tutorial_step":tutorial_step,"tutorial_completed":tutorial_completed,
         "weather_state":weather_state,"lifetime_harvested":lifetime_harvested,"lifetime_sales":lifetime_sales,"achievement_claimed":achievement_claimed
     }
-    if _write_save_atomically(data): has_save = true
+    var saved := _write_save_atomically(data)
+    if saved:
+        has_save = true
+    return saved
 
 func _save_game() -> void:
     save_revision += 1
