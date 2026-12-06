@@ -120,6 +120,12 @@ jobs:
         run: |
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
 
+      - name: Diagnose Android export preset
+        run: |
+          echo "---- Android preset ----"
+          cat Abadi_Godot_Project/export_presets.cfg
+          echo "---- Android export verbose diagnostics ----"
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --verbose --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk || true
       - name: Export ARM64 debug APK
         run: |
           mkdir -p Abadi_Godot_Project/build
