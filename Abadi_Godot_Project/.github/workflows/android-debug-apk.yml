@@ -1,9 +1,8 @@
 name: Build Abadi Android APK
 
 on:
+  # Manual only. Source pushes must never create an APK.
   workflow_dispatch:
-  push:
-    branches: [ main, master ]
 
 permissions:
   contents: read
