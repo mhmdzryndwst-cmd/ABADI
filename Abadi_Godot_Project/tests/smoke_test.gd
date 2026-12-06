@@ -240,6 +240,11 @@ func _run_tests() -> void:
     game.set("carried_eggs", 0)
     game.call("_deliver_order")
     if not _expect(int(game.get("order_index")) == 1 and int(game.get("order_progress")) == 3 and int(game.get("carried_milk")) == 0, "Partial milk delivery should advance progress and consume only delivered milk"): return
+    var partial_order_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(partial_order_file != null, "Partial order delivery should persist immediately"): return
+    var partial_order_save = JSON.parse_string(partial_order_file.get_as_text())
+    partial_order_file.close()
+    if not _expect(typeof(partial_order_save) == TYPE_DICTIONARY and int(partial_order_save.get("order_progress", -1)) == 3 and int(partial_order_save.get("carried_milk", -1)) == 0, "Order progress and consumed milk must be saved together"): return
     game.set("carried_milk", 5)
     game.call("_deliver_order")
     if not _expect(int(game.get("order_index")) == 2 and int(game.get("order_progress")) == 0 and int(game.get("carried_milk")) == 0, "Completing the milk order should advance to the egg order"): return
@@ -286,6 +291,11 @@ func _run_tests() -> void:
     game.set("reputation", 0)
     game.call("_claim_daily_reward")
     if not _expect(int(game.get("money")) == 800 and int(game.get("reputation")) == 3 and bool(game.get("daily_reward_claimed")), "Daily reward should grant its exact money and reputation once"): return
+    var daily_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(daily_save_file != null, "Daily reward should persist immediately"): return
+    var daily_save_data = JSON.parse_string(daily_save_file.get_as_text())
+    daily_save_file.close()
+    if not _expect(typeof(daily_save_data) == TYPE_DICTIONARY and bool(daily_save_data.get("daily_reward_claimed", false)) and int(daily_save_data.get("money", -1)) == 800, "Daily reward flag and payout must be saved together"): return
     game.call("_claim_daily_reward")
     if not _expect(int(game.get("money")) == 800 and int(game.get("reputation")) == 3, "Repeated daily reward claim must not duplicate payment"): return
 
@@ -298,6 +308,11 @@ func _run_tests() -> void:
     game.set("reputation", 0)
     game.call("_check_achievements")
     if not _expect(int(game.get("money")) == 600 and bool((game.get("achievement_claimed") as Array)[0]), "First harvest achievement should grant its reward and claimed state"): return
+    var achievement_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(achievement_save_file != null, "Achievement reward should persist immediately"): return
+    var achievement_save_data = JSON.parse_string(achievement_save_file.get_as_text())
+    achievement_save_file.close()
+    if not _expect(typeof(achievement_save_data) == TYPE_DICTIONARY and int(achievement_save_data.get("money", -1)) == 600 and bool((achievement_save_data.get("achievement_claimed", []) as Array)[0]), "Achievement reward and claimed flag must be saved together"): return
     game.call("_check_achievements")
     if not _expect(int(game.get("money")) == 600, "Claimed achievement must never pay twice"): return
     # Reset daily counters after isolated reward tests so the later sale test starts clean.

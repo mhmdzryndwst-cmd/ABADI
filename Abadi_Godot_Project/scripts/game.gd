@@ -778,13 +778,40 @@ func _deliver_order() -> void:
         carried_milk -= amount
     else:
         carried_eggs -= amount
+    var previous_cargo := cargo
+    var previous_cargo_stock := cargo_stock.duplicate(true)
+    var previous_carried_milk := carried_milk
+    var previous_carried_eggs := carried_eggs
+    var previous_order_index := order_index
+    var previous_order_progress := order_progress
+    var previous_money := money
+    var previous_reputation := reputation
+
     order_progress += amount
-    if order_progress >= int(order["target"]):
-        money += int(order["reward"]); reputation += 8
+    var completed_order := order_progress >= int(order["target"])
+    if completed_order:
+        money += int(order["reward"])
+        reputation += 8
+        order_index += 1
+        order_progress = 0
+
+    # Delivery consumes inventory, so persist the cargo and order ledger together.
+    if not _save_game_silent():
+        cargo = previous_cargo
+        cargo_stock = previous_cargo_stock
+        carried_milk = previous_carried_milk
+        carried_eggs = previous_carried_eggs
+        order_index = previous_order_index
+        order_progress = previous_order_progress
+        money = previous_money
+        reputation = previous_reputation
+        _say("ذخیره تحویل سفارش ناموفق بود؛ بار و سفارش بدون تغییر باقی ماند.")
+        return
+
+    if completed_order:
         _say("سفارش %s تحویل شد؛ %d تومان پاداش گرفتی." % [order["name"],order["reward"]])
-        order_index += 1; order_progress=0
     else:
-        _say("%d واحد از سفارش تحویل شد." % amount)
+        _say("%d واحد از سفارش تحویل شد و ذخیره شد." % amount)
 
 func _buy_building() -> void:
     var choices := [{"id":"greenhouse","name":"گلخانه","price":12000},{"id":"inn","name":"مسافرخانه","price":24000}]
@@ -1791,11 +1818,18 @@ func _check_achievements() -> void:
             continue
         var item: Dictionary = achievement_defs[i]
         if _achievement_progress(i) >= int(item["target"]):
+            var previous_money := money
+            var previous_reputation := reputation
             achievement_claimed[i] = true
             money += int(item["reward"])
             reputation += 1
-            _say("دستاورد «%s» باز شد؛ %d تومان جایزه گرفتی!" % [item["title"], item["reward"]])
-            _save_game_silent()
+            if _save_game_silent():
+                _say("دستاورد «%s» باز شد؛ %d تومان جایزه گرفتی!" % [item["title"], item["reward"]])
+            else:
+                achievement_claimed[i] = false
+                money = previous_money
+                reputation = previous_reputation
+                _say("ذخیره جایزه دستاورد ناموفق بود؛ جایزه ثبت نشد.")
             break
 
 
@@ -2170,10 +2204,18 @@ func _claim_daily_reward() -> void:
     elif daily_earned < daily_goal:
         _say("برای پاداش باید %d تومان دیگر فروش داشته باشی." % (daily_goal-daily_earned))
     else:
+        var previous_money := money
+        var previous_reputation := reputation
         daily_reward_claimed = true
         money += 700
         reputation += 3
-        _say("پاداش روزانه ۷۰۰ تومان و ۳ اعتبار دریافت شد!")
+        if _save_game_silent():
+            _say("پاداش روزانه ۷۰۰ تومان و ۳ اعتبار دریافت شد!")
+        else:
+            daily_reward_claimed = false
+            money = previous_money
+            reputation = previous_reputation
+            _say("ذخیره پاداش روزانه ناموفق بود؛ مبلغی دریافت نشد.")
 
 func _collect_eggs() -> void:
     if eggs<=0: _say("فعلاً تخم‌مرغی برای جمع‌آوری نیست."); return
