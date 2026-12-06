@@ -124,15 +124,15 @@ jobs:
           path = Path("Abadi_Godot_Project/project.godot")
           source = path.read_text()
           key = "textures/vram_compression/import_etc2_astc"
-          if re.search(r"(?m)^" + re.escape(key) + r"\\s*=", source):
-              source = re.sub(r"(?m)^" + re.escape(key) + r"\\s*=.*$", key + "=true", source)
-          elif re.search(r"(?m)^\\[rendering\\]\\s*$", source):
-              match = re.search(r"(?m)^\\[rendering\\]\\s*$", source)
-              end = re.search(r"(?m)^\\[", source[match.end():])
+          if re.search(r"(?m)^" + re.escape(key) + r"\s*=", source):
+              source = re.sub(r"(?m)^" + re.escape(key) + r"\s*=.*$", key + "=true", source)
+          elif re.search(r"(?m)^\[rendering\]\s*$", source):
+              match = re.search(r"(?m)^\[rendering\]\s*$", source)
+              end = re.search(r"(?m)^\[", source[match.end():])
               insert_at = match.end() + (end.start() if end else len(source[match.end():]))
-              source = source[:insert_at].rstrip() + "\\n" + key + "=true\\n" + source[insert_at:]
+              source = source[:insert_at].rstrip() + "\n" + key + "=true\n" + source[insert_at:]
           else:
-              source = source.rstrip() + "\\n\\n[rendering]\\n" + key + "=true\\n"
+              source = source.rstrip() + "\n\n[rendering]\n" + key + "=true\n"
           path.write_text(source)
           print("Android ETC2/ASTC texture import enabled.")
           PY
