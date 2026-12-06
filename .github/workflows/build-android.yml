@@ -143,11 +143,23 @@ jobs:
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
 
       - name: Diagnose Android export preset
+        shell: bash
         run: |
-          echo "---- Android preset ----"
-          cat Abadi_Godot_Project/export_presets.cfg
-          echo "---- Android export verbose diagnostics ----"
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --verbose --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk || true
+          set +e
+          echo "---- Export template files ----"
+          find "$HOME/.local/share/godot/export_templates/4.3.stable" -maxdepth 1 -type f -printf '%f\\n' | sort
+          echo "---- Android SDK required paths ----"
+          for p in "$ANDROID_SDK_ROOT/platform-tools/adb" "$ANDROID_SDK_ROOT/platforms/android-34/android.jar" "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" "$ANDROID_SDK_ROOT/build-tools/34.0.0/zipalign"; do
+            if [ -e "$p" ]; then echo "FOUND $p"; else echo "MISSING $p"; fi
+          done
+          echo "---- Godot editor diagnostics ----"
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --verbose --path Abadi_Godot_Project --quit > /tmp/godot-editor.log 2>&1
+          grep -i -E 'android|export|error|warning|template|sdk|java' /tmp/godot-editor.log | tail -n 160 || true
+          echo "---- Android export diagnostics ----"
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --verbose --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk > /tmp/godot-export.log 2>&1
+          grep -i -E 'android|export|error|warning|template|sdk|java|failed|missing' /tmp/godot-export.log | tail -n 200 || true
+          exit 0
+
       - name: Export ARM64 debug APK
         run: |
           mkdir -p Abadi_Godot_Project/build
