@@ -62,6 +62,21 @@ jobs:
                       print("\\n" + "\\n".join(f"{i+1}: {rows[i]}" for i in range(begin, finish)))
           PY
 
+      - name: Check release metadata consistency
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          project = Path("Abadi_Godot_Project/project.godot").read_text()
+          export = Path("Abadi_Godot_Project/export_presets.cfg").read_text()
+          project_version = re.search(r'^config/version="([^"]+)"', project, re.M).group(1)
+          export_name = re.search(r'^version/name="([^"]+)"', export, re.M).group(1)
+          version_code = int(re.search(r'^version/code=(\d+)', export, re.M).group(1))
+          assert project_version == export_name, f"Project version {project_version} != Android export name {export_name}"
+          assert version_code > 0, "Android version code must be positive"
+          print(f"Release metadata consistent: {project_version} (code {version_code})")
+          PY
       - name: Validate Godot project without exporting APK
         shell: bash
         run: |
