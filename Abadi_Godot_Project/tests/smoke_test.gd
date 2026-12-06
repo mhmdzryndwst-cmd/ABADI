@@ -172,6 +172,20 @@ func _run_tests() -> void:
     if not _expect(int(game.get("cargo")) == 0 and remaining_typed_cargo == 0, "Crop order delivery must consume typed cargo stock as well as aggregate cargo"): return
     if not _expect(int(game.get("order_progress")) == 7, "Partial crop order delivery should preserve order progress"): return
 
+    # Deliver only the remaining six units of an order while retaining surplus cargo.
+    game.set("order_index", 0)
+    game.set("order_progress", 6)
+    game.set("cargo", 18)
+    game.set("cargo_stock", {"wheat":8, "corn":10, "pumpkin":0, "turnip":0})
+    game.call("_deliver_order")
+    var surplus_stock: Dictionary = game.get("cargo_stock")
+    var surplus_total := 0
+    for crop_id in surplus_stock:
+        surplus_total += int(surplus_stock[crop_id])
+    if not _expect(int(game.get("order_index")) == 1, "Completing an order should advance to the next order"): return
+    if not _expect(int(game.get("cargo")) == 12 and surplus_total == 12, "Order delivery must preserve cargo beyond the order requirement"): return
+    if not _expect(int(surplus_stock["wheat"]) == 2 and int(surplus_stock["corn"]) == 10, "Order delivery should deduct crops in a deterministic catalog order"): return
+
     print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed order delivery and vehicle smoke tests passed.")
     quit(0)
 
