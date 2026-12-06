@@ -304,8 +304,7 @@ func _process(delta: float) -> void:
         var previous_season := _season_index()
         day += 1
         completed_days += 1
-        if _season_index() != previous_season:
-            _on_season_changed()
+        var season_changed := _season_index() != previous_season
         if not animals_petted_today:
             animal_happiness = maxi(20, animal_happiness - 8)
         animals_petted_today = false
@@ -317,6 +316,8 @@ func _process(delta: float) -> void:
         market_price = clampi(CROP_SELL_PRICE + int(sin(float(day) * 1.7) * 35.0) + (day % 4) * 8, 75, 190)
         _set_daily_weather()
         _say("روز تازه شروع شد؛ هوا %s، قیمت بازار %d و هدف فروش %d تومان است." % [_weather_name(), market_price, daily_goal])
+        if season_changed:
+            _on_season_changed()
 
     var move := Vector2(
         Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
