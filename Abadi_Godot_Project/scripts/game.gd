@@ -1502,7 +1502,7 @@ func _save_game() -> void:
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
         "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,
         "land_level":land_level,"vehicle_index":vehicle_index,"owned_vehicles":owned_vehicles,
-        "vehicle_damage":vehicle_damage,"feed":feed,"daily_goal":daily_goal,
+        "vehicle_damage":vehicle_damage,"feed":feed,"animal_happiness":animal_happiness,"animals_petted_today":animals_petted_today,"daily_goal":daily_goal,
         "daily_earned":daily_earned,"daily_reward_claimed":daily_reward_claimed,
         "market_price":market_price,"completed_days":completed_days,
         "reputation":reputation,"mission_index":mission_index,
