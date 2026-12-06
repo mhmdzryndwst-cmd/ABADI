@@ -738,7 +738,119 @@ func _run_tests() -> void:
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle smoke tests passed.")
+    # Additional regression coverage: crop catalog, crop health, shop transactions,
+    # vehicle controls/capacity/fuel, and animal cargo limits.
+    if not _expect(str(game.call("_crop_data", "not_a_crop")["id"]) == "wheat", "Unknown crop lookups must fall back to the safe catalog entry"): return
+    if not _expect(int(game.call("_crop_data", "corn")["yield"]) == 4, "Corn must retain its crop-specific harvest yield"): return
+    if not _expect(str(game.call("_quality_name", 1)) == "معمولی" and str(game.call("_quality_name", 3)) == "عالی", "Product quality labels should map the supported quality range"): return
+    if not _expect(str(game.call("_quality_name", 99)) == "عالی" and str(game.call("_quality_name", -5)) == "معمولی", "Out-of-range quality labels should clamp safely"): return
+
+    game.set("day", 12)
+    game.set("weather_state", 2)
+    var health_stages: Array = game.get("crop_stage")
+    var health_pests: Array = game.get("crop_pest")
+    var health_diseases: Array = game.get("crop_disease")
+    health_stages[0] = 1
+    health_stages[1] = 3
+    health_pests[0] = 2
+    health_diseases[0] = 2
+    health_pests[1] = 1
+    health_diseases[1] = 1
+    game.set("crop_stage", health_stages)
+    game.set("crop_pest", health_pests)
+    game.set("crop_disease", health_diseases)
+    game.call("_advance_crop_health")
+    if not _expect(int((game.get("crop_pest") as Array)[0]) == 3 and int((game.get("crop_disease") as Array)[0]) == 3, "Rain-cycle crop health pressure should increase and cap pest and disease levels"): return
+    if not _expect(int((game.get("crop_pest") as Array)[1]) == 1 and int((game.get("crop_disease") as Array)[1]) == 1, "Mature crops must be excluded from growing-crop health progression"): return
+    game.set("weather_state", 0)
+
+    game.set("money", 100)
+    game.set("fertilizer", 2)
+    var fertilizer_item: Dictionary = (game.call("_shop_items") as Array)[4]
+    game.call("_purchase_shop_item", fertilizer_item)
+    if not _expect(int(game.get("money")) == 100 and int(game.get("fertilizer")) == 2, "Shop must reject unaffordable purchases without changing money or stock"): return
+    game.set("money", 1000)
+    game.set("fertilizer", 0)
+    game.call("_purchase_shop_item", fertilizer_item)
+    if not _expect(int(game.get("money")) == 840 and int(game.get("fertilizer")) == 2, "Buying fertilizer should apply the exact price and item quantity"): return
+    var extra_shop_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(extra_shop_file != null, "Successful supply purchase should create a save file"): return
+    var extra_shop_save = JSON.parse_string(extra_shop_file.get_as_text())
+    extra_shop_file.close()
+    if not _expect(int(extra_shop_save.get("money", -1)) == 840 and int(extra_shop_save.get("fertilizer", -1)) == 2, "Supply stock and payment must persist in the same shop transaction"): return
+
+    game.set("vehicle_index", 0)
+    game.set("vehicle_capacity_level", 0)
+    if not _expect(int(game.call("_vehicle_capacity")) == 18, "Base pickup capacity should match its profile"): return
+    game.set("vehicle_capacity_level", 2)
+    if not _expect(int(game.call("_vehicle_capacity")) == 34, "Each capacity upgrade should add eight cargo units"): return
+    game.set("vehicle_capacity_level", 0)
+    if not _expect(is_equal_approx(float(game.call("_vehicle_fuel_capacity")), 78.0), "Base pickup fuel capacity should match its profile"): return
+    game.set("vehicle_fuel_level", 2)
+    if not _expect(is_equal_approx(float(game.call("_vehicle_fuel_capacity")), 94.0), "Fuel upgrades should add eight tank units per level"): return
+    game.set("vehicle_fuel_level", 0)
+
+    game.set("owned_vehicles", [0, 1])
+    game.set("vehicle_index", 0)
+    game.set("in_vehicle", false)
+    game.call("_cycle_vehicle", -1)
+    if not _expect(int(game.get("vehicle_index")) == 1, "Cycling backward should wrap to the last owned pickup"): return
+    game.call("_cycle_vehicle", 1)
+    if not _expect(int(game.get("vehicle_index")) == 0, "Cycling forward should wrap to the first owned pickup"): return
+    game.set("player_pos", Vector2(50, 50))
+    game.set("truck_pos", Vector2(0, 0))
+    game.call("_toggle_vehicle")
+    if not _expect(not bool(game.get("in_vehicle")), "Player must not enter a pickup from outside the boarding radius"): return
+    game.set("player_pos", Vector2(0.5, 0.5))
+    game.call("_toggle_vehicle")
+    if not _expect(bool(game.get("in_vehicle")), "Player should board a pickup when standing nearby"): return
+    game.call("_toggle_vehicle")
+    if not _expect(not bool(game.get("in_vehicle")) and game.get("player_pos") == Vector2(1.0, 0.8), "Exiting a pickup should place the player beside the vehicle"): return
+
+    game.set("vehicle_index", 0)
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(5, -5))
+    game.set("fuel", 20.0)
+    game.set("money", 10000)
+    game.call("_refuel")
+    if not _expect(is_equal_approx(float(game.get("fuel")), 78.0), "Refueling at the pump should fill the tank to its capacity"): return
+    if not _expect(int(game.get("money")) == 7970, "Refueling should charge exactly 35 toman per missing fuel unit"): return
+    game.set("fuel", 30.0)
+    game.set("money", 10)
+    game.call("_refuel")
+    if not _expect(is_equal_approx(float(game.get("fuel")), 30.0) and int(game.get("money")) == 10, "Refueling must not change fuel or money when funds are insufficient"): return
+    game.set("in_vehicle", false)
+
+    game.set("vehicle_index", 0)
+    game.set("owned_vehicles", [0])
+    game.set("cargo", 17)
+    game.set("carried_eggs", 0)
+    game.set("carried_milk", 0)
+    game.set("eggs", 2)
+    game.set("in_vehicle", true)
+    game.call("_collect_eggs")
+    if not _expect(int(game.get("carried_eggs")) == 1 and int(game.get("eggs")) == 1, "Animal collection must respect the remaining vehicle cargo capacity"): return
+    game.call("_collect_eggs")
+    if not _expect(int(game.get("carried_eggs")) == 1 and int(game.get("eggs")) == 1, "A full vehicle must reject additional animal products without consuming them"): return
+    game.set("in_vehicle", false)
+    game.set("cargo", 0)
+    game.set("carried_eggs", 0)
+    game.set("eggs", 0)
+    game.set("money", 1200)
+    game.set("day", 1)
+    game.set("crop_stage", [])
+    game.call("_make_farm")
+    game.set("crop_pest", [])
+    game.set("crop_disease", [])
+    game.set("soil_quality", [])
+    game.set("crop_quality", [])
+    game.set("crop_fertilized", [])
+    game.set("crop_kind", [])
+    game.set("crop_timer", [])
+    game.set("watered", [])
+    if not _expect((game.get("crop_cells") as Array).size() == 12, "Fresh unexpanded land should contain twelve crop plots"): return
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests passed.")
     quit(0)
 
 
