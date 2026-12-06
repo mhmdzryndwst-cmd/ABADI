@@ -697,6 +697,20 @@ func _safe_loaded_array(value: Variant) -> Array:
         return []
     return value.duplicate(true)
 
+func _safe_crop_stock(value: Variant, fallback: Dictionary) -> Dictionary:
+    var safe_stock: Dictionary = fallback.duplicate(true)
+    if typeof(value) != TYPE_DICTIONARY:
+        return safe_stock
+    var source: Dictionary = value
+    for crop in crop_catalog:
+        var crop_id := str(crop["id"])
+        if not source.has(crop_id):
+            continue
+        var raw_count: Variant = source[crop_id]
+        if typeof(raw_count) == TYPE_INT or typeof(raw_count) == TYPE_FLOAT:
+            safe_stock[crop_id] = maxi(0, int(raw_count))
+    return safe_stock
+
 func _safe_vehicle_index(value: int) -> int:
     return clampi(value, 0, vehicles.size() - 1)
 
@@ -2414,12 +2428,12 @@ func _load_game() -> void:
     vehicle_engine_level=clampi(int(parsed.get("vehicle_engine_level",0)),0,3)
     vehicle_capacity_level=clampi(int(parsed.get("vehicle_capacity_level",0)),0,3)
     vehicle_fuel_level=clampi(int(parsed.get("vehicle_fuel_level",0)),0,3)
-    seed_stock = _safe_loaded_dictionary(parsed.get("seed_stock", {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0})
+    seed_stock = _safe_crop_stock(parsed.get("seed_stock", {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0})
     for crop in crop_catalog:
         var crop_id := str(crop["id"])
         seed_stock[crop_id] = maxi(0, int(seed_stock.get(crop_id, 0)))
-    harvest_stock = _safe_loaded_dictionary(parsed.get("harvest_stock", {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0})
-    cargo_stock = _safe_loaded_dictionary(parsed.get("cargo_stock", {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0})
+    harvest_stock = _safe_crop_stock(parsed.get("harvest_stock", {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0})
+    cargo_stock = _safe_crop_stock(parsed.get("cargo_stock", {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0}), {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0})
     harvest = 0
     cargo = 0
     for crop in crop_catalog:

@@ -20,6 +20,8 @@ func _run_tests() -> void:
     if not _expect(int(game.call("_safe_vehicle_index", 999)) == 4, "Out-of-range saved vehicle index must be clamped before vehicle access"): return
     if not _expect(game.call("_safe_loaded_dictionary", "broken", {"wheat":3}) == {"wheat":3}, "Malformed saved dictionaries should fall back safely"): return
     if not _expect((game.call("_safe_loaded_array", "broken") as Array).is_empty(), "Malformed saved arrays should fall back to an empty array"): return
+    var sanitized_stock: Dictionary = game.call("_safe_crop_stock", {"wheat":"broken","corn":4,"unknown_crop":99}, {"wheat":2,"corn":0,"pumpkin":0,"turnip":0})
+    if not _expect(int(sanitized_stock["wheat"]) == 2 and int(sanitized_stock["corn"]) == 4 and not sanitized_stock.has("unknown_crop"), "Malformed saved crop counts should use safe defaults and ignore unknown identifiers"): return
     if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":2,"corn":3,"pumpkin":0,"turnip":1})) == 6, "Typed crop inventory total should include all known crops"): return
     if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":-1,"corn":9})) == -1, "Negative typed crop inventory must be rejected"): return
     if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":8,"unknown_crop":1})) == -1, "Unknown crop identifiers must be rejected"): return
