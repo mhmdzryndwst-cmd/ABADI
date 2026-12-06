@@ -195,9 +195,9 @@ var shop_building_rect := Rect2(635, 300, 250, 62)
 var shop_vehicle_rect := Rect2(365, 375, 250, 62)
 var shop_order_rect := Rect2(635, 375, 250, 62)
 var shop_refuel_rect := Rect2(365, 450, 250, 62)
-var shop_repair_rect := Rect2(635, 450, 250, 62)
-var shop_upgrade_rect := Rect2(365, 525, 520, 48)
-var shop_back_to_items_rect := Rect2(365, 545, 520, 40)
+var shop_repair_rect := Rect2(635, 450, 250, 55)
+var shop_upgrade_rect := Rect2(365, 510, 520, 36)
+var shop_back_to_items_rect := Rect2(365, 550, 520, 36)
 var shop_item_rects: Array[Rect2] = []
 var journal_reward_rect := Rect2(365, 465, 250, 55)
 var journal_order_rect := Rect2(635, 465, 250, 55)
@@ -1783,17 +1783,7 @@ func _collect_milk() -> void:
 func _buy_supplies() -> void:
     if _near(player_pos, Vector2(-4,-2), 3.0) or _near(player_pos, Vector2(3,-2), 3.0):
         if money < 500:
-            _say("برای خرید بذر و خوراک حداقل ۵۰۰ تومان لازم داری.")
-            return
-        var crop: Dictionary = crop_catalog[selected_crop]
-        var crop_id := str(crop["id"])
-        money -= 500
-        seed_stock[crop_id] = int(seed_stock.get(crop_id, 0)) + 10
-        seeds = int(seed_stock.get("wheat", 0))
-        feed += 10; fertilizer += 2; pesticide += 2; compost += 2
-        _say("۱۰ بذر %s، ۱۰ خوراک دام، ۲ کود، ۲ سم و ۲ کمپوست خریدی." % crop["name"])
-    else:
-        _say("برای خرید بذر و خوراک کنار خانه یا انبار برو.")
+            _say("خرید تکی بذر و لوازم از بخش کالاهای فروشگاه انجام می‌شود.")
 
 func _buy_animal() -> void:
     if _near(player_pos,Vector2(-5,-4),3.0) and money>=250:
