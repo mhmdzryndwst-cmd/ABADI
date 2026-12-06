@@ -638,6 +638,14 @@ func _draw_world() -> void:
             var p := _world_point(Vector2(x, y))
             var variant := Vector2i(0, 0) if (x * 7 + y * 3) % 5 != 0 else Vector2i(1, 0)
             _draw_ground_tile(variant, p)
+    # A small pond and wooden crossing give the farm a recognizable landmark.
+    for pond_y in range(4, 7):
+        for pond_x in range(-10, -7):
+            _draw_ground_tile(Vector2i(3, 0), _world_point(Vector2(pond_x, pond_y)))
+    for ripple in range(3):
+        var water_point := _world_point(Vector2(-9.0 + float(ripple) * 0.55, 5.0))
+        draw_line(water_point + Vector2(-7, 0), water_point + Vector2(7, 0), Color(0.72, 0.88, 0.88, 0.42), 1.5)
+    _draw_atlas_sprite(Vector2i(4, 3), _world_point(Vector2(-9, 5)) + Vector2(0, -4), Vector2(120, 74))
     _draw_road()
     _draw_farm()
     _draw_buildings()
