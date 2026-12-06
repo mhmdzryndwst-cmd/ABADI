@@ -231,6 +231,27 @@ func _run_tests() -> void:
     var negative_manifest: Dictionary = game.get("cargo_stock")
     if not _expect(int(game.get("cargo")) == 8 and int(negative_manifest["wheat"]) == -1 and int(negative_manifest["corn"]) == 9 and int(game.get("order_progress")) == 0, "Negative crop manifest must be rejected without losing or delivering stock"): return
 
+    # Dairy orders support partial and final deliveries without touching crop cargo.
+    game.set("order_index", 1)
+    game.set("order_progress", 0)
+    game.set("cargo", 0)
+    game.set("cargo_stock", {"wheat":0, "corn":0, "pumpkin":0, "turnip":0})
+    game.set("carried_milk", 3)
+    game.set("carried_eggs", 0)
+    game.call("_deliver_order")
+    if not _expect(int(game.get("order_index")) == 1 and int(game.get("order_progress")) == 3 and int(game.get("carried_milk")) == 0, "Partial milk delivery should advance progress and consume only delivered milk"): return
+    game.set("carried_milk", 5)
+    game.call("_deliver_order")
+    if not _expect(int(game.get("order_index")) == 2 and int(game.get("order_progress")) == 0 and int(game.get("carried_milk")) == 0, "Completing the milk order should advance to the egg order"): return
+
+    # Egg orders use their own carried stock and retain partial progress.
+    game.set("carried_eggs", 4)
+    game.call("_deliver_order")
+    if not _expect(int(game.get("order_index")) == 2 and int(game.get("order_progress")) == 4 and int(game.get("carried_eggs")) == 0, "Partial egg delivery should update only egg order progress"): return
+    game.set("carried_eggs", 6)
+    game.call("_deliver_order")
+    if not _expect(int(game.get("order_index")) == 3 and int(game.get("order_progress")) == 0 and int(game.get("carried_eggs")) == 0, "Completing the egg order should advance to the next crop order"): return
+
     # Loading must reject a mismatched farm inventory without moving any product.
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(0, 1))
