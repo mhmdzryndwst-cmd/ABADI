@@ -277,6 +277,9 @@ func _run_tests() -> void:
     if not _expect(int(game.get("money")) == 600 and bool((game.get("achievement_claimed") as Array)[0]), "First harvest achievement should grant its reward and claimed state"): return
     game.call("_check_achievements")
     if not _expect(int(game.get("money")) == 600, "Claimed achievement must never pay twice"): return
+    # Reset daily counters after isolated reward tests so the later sale test starts clean.
+    game.set("daily_earned", 0)
+    game.set("daily_reward_claimed", false)
 
     # Loading must reject a mismatched farm inventory without moving any product.
     game.set("in_vehicle", true)
