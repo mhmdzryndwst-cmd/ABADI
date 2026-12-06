@@ -922,6 +922,18 @@ func _handle_panel_input(pos: Vector2) -> void:
     if panel_close_rect.has_point(pos):
         active_panel = GamePanel.NONE
         return
+    if bag_button_rect.has_point(pos):
+        active_panel = GamePanel.INVENTORY
+        return
+    if village_button_rect.has_point(pos):
+        active_panel = GamePanel.SHOP
+        return
+    if journal_button_rect.has_point(pos):
+        active_panel = GamePanel.JOURNAL
+        return
+    if world_map_button_rect.has_point(pos):
+        active_panel = GamePanel.MAP
+        return
     match active_panel:
         GamePanel.SHOP:
             if shop_supplies_rect.has_point(pos): _buy_supplies()
@@ -1028,6 +1040,12 @@ func _advance_mission(kind: String, amount: int) -> void:
         mission_progress = 0
 
 func _draw_touch_controls() -> void:
+    if active_panel != GamePanel.NONE:
+        _hud_button(bag_button_rect, "کوله", Color("#465b48"), active_panel == GamePanel.INVENTORY)
+        _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"), active_panel == GamePanel.SHOP)
+        _hud_button(journal_button_rect, "دفتر", Color("#465b70"), active_panel == GamePanel.JOURNAL)
+        _hud_button(world_map_button_rect, "نقشه", Color("#405b70"), active_panel == GamePanel.MAP)
+        return
     draw_circle(joystick_center, 59, Color(0.035, 0.07, 0.06, 0.42))
     draw_circle(joystick_center, 48, Color(0.74, 0.82, 0.68, 0.12))
     draw_circle(joystick_center + touch_move * 30.0, 23, Color(0.92, 0.93, 0.82, 0.78))
