@@ -53,6 +53,10 @@ func _run_tests() -> void:
     game.set("day", 29)
     assert(int(game.call("_season_year")) == 2, "Day 29 should start year two")
     assert(int(game.call("_season_index")) == 0, "Day 29 should return to spring")
+    game.set("day", 1)
+    game.set("market_price", 100)
+    game.call("_on_season_changed")
+    assert(int(game.get("market_price")) == 112, "Spring transition should apply its market adjustment")
 
     print("ABADI interaction, animal-care and four-season smoke tests passed.")
     quit(0)
