@@ -24,6 +24,7 @@ var soil_quality: Array[int] = []
 var crop_kind: Array[String] = []
 var crop_fertilized: Array[bool] = []
 var crop_quality: Array[int] = []
+var farm_effects: Array[Dictionary] = []
 var crop_catalog: Array[Dictionary] = [
     {"id":"wheat", "name":"گندم", "seasons":[0,2], "price":125, "yield":3, "growth":1.0},
     {"id":"corn", "name":"ذرت", "seasons":[1], "price":165, "yield":4, "growth":1.08},
@@ -309,6 +310,10 @@ func _process(delta: float) -> void:
     anim_time += delta
     animal_bob = sin(anim_time * 3.2) * 2.0
     villager_anim += delta
+    for effect_index in range(farm_effects.size() - 1, -1, -1):
+        farm_effects[effect_index]["age"] = float(farm_effects[effect_index]["age"]) + delta
+        if float(farm_effects[effect_index]["age"]) >= float(farm_effects[effect_index]["duration"]):
+            farm_effects.remove_at(effect_index)
     if intro_active:
         intro_time += delta
         if intro_phase == 0 and intro_time >= 3.7:
@@ -761,6 +766,7 @@ func _draw_world() -> void:
     _draw_atlas_sprite(Vector2i(4, 3), _world_point(Vector2(-9, 5)) + Vector2(0, -4), Vector2(120, 74))
     _draw_road()
     _draw_farm()
+    _draw_farm_effects()
     _draw_buildings()
     _draw_decor()
     _draw_traffic()
@@ -807,7 +813,8 @@ func _draw_farm() -> void:
 
 func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: float) -> void:
     var height := 13.0 + float(stage) * 9.0 + growth_ratio * 5.0
-    var top := base + Vector2(0, -height)
+    var sway := sin(anim_time * 1.65 + base.x * 0.035 + base.y * 0.025) * (1.0 + float(stage) * 0.38)
+    var top := base + Vector2(sway, -height)
     draw_ellipse_safe(base + Vector2(0, 5), Vector2(19, 5), Color(0.10, 0.12, 0.07, 0.24))
     var stem := Color("#547c3c")
     var leaf := Color("#78a94e")
@@ -818,17 +825,17 @@ func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: 
                 var offset := float(stalk - 1) * 7.0
                 var lean := float(stalk - 1) * 3.0
                 draw_line(base + Vector2(offset, 2), top + Vector2(lean, 0), stem, 2.2, true)
-                _draw_crop_leaf(base + Vector2(offset * 0.7, -height * 0.38), -2.55 + float(stalk) * 0.18, 12.0, leaf)
-                _draw_crop_leaf(base + Vector2(offset * 0.7, -height * 0.62), -0.55 + float(stalk) * 0.12, 11.0, leaf_light)
+                _draw_crop_leaf(base + Vector2(offset * 0.7 + sway * 0.35, -height * 0.38), -2.55 + float(stalk) * 0.18 + sway * 0.012, 12.0, leaf)
+                _draw_crop_leaf(base + Vector2(offset * 0.7 + sway * 0.65, -height * 0.62), -0.55 + float(stalk) * 0.12 + sway * 0.014, 11.0, leaf_light)
                 if stage >= 2:
                     for grain in range(4):
                         var grain_pos := top + Vector2(lean + float(grain % 2) * 3.0 - 1.5, 5.0 + float(grain) * 3.0)
                         draw_circle(grain_pos, 2.1, Color("#d8b45a"))
         "corn":
             draw_line(base + Vector2(0, 2), top, stem, 4.0, true)
-            _draw_crop_leaf(base + Vector2(-1, -height * 0.35), -2.75, 23.0, leaf)
-            _draw_crop_leaf(base + Vector2(1, -height * 0.55), -0.35, 25.0, leaf_light)
-            _draw_crop_leaf(base + Vector2(0, -height * 0.72), -2.25, 17.0, leaf)
+            _draw_crop_leaf(base + Vector2(-1 + sway * 0.35, -height * 0.35), -2.75 + sway * 0.012, 23.0, leaf)
+            _draw_crop_leaf(base + Vector2(1 + sway * 0.65, -height * 0.55), -0.35 + sway * 0.014, 25.0, leaf_light)
+            _draw_crop_leaf(base + Vector2(sway * 0.5, -height * 0.72), -2.25 + sway * 0.01, 17.0, leaf)
             if stage >= 2:
                 var cob := Rect2(base + Vector2(4, -height * 0.62), Vector2(8, 19))
                 draw_rect(cob, Color("#e8c34f"), true)
@@ -836,8 +843,8 @@ func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: 
                 draw_line(cob.position + Vector2(6, 3), cob.position + Vector2(6, 16), Color("#bd8e35"), 1.0)
         "pumpkin":
             draw_line(base + Vector2(-13, 1), base + Vector2(13, -3), stem, 2.8, true)
-            _draw_crop_leaf(base + Vector2(-8, -height * 0.42), -2.8, 19.0, leaf)
-            _draw_crop_leaf(base + Vector2(8, -height * 0.52), -0.25, 21.0, leaf_light)
+            _draw_crop_leaf(base + Vector2(-8 + sway * 0.4, -height * 0.42), -2.8 + sway * 0.012, 19.0, leaf)
+            _draw_crop_leaf(base + Vector2(8 + sway * 0.65, -height * 0.52), -0.25 + sway * 0.014, 21.0, leaf_light)
             if stage >= 3:
                 var fruit := base + Vector2(0, -12)
                 draw_circle(fruit, 11.0, Color("#e78b35"))
@@ -846,16 +853,45 @@ func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: 
                 draw_line(fruit + Vector2(0, -10), fruit + Vector2(1, -15), stem, 3.0, true)
         "turnip":
             draw_line(base + Vector2(0, 1), top, stem, 2.8, true)
-            _draw_crop_leaf(base + Vector2(-1, -height * 0.35), -2.7, 18.0, leaf)
-            _draw_crop_leaf(base + Vector2(1, -height * 0.48), -0.4, 20.0, leaf_light)
-            _draw_crop_leaf(base + Vector2(0, -height * 0.65), -1.7, 17.0, leaf)
+            _draw_crop_leaf(base + Vector2(-1 + sway * 0.35, -height * 0.35), -2.7 + sway * 0.012, 18.0, leaf)
+            _draw_crop_leaf(base + Vector2(1 + sway * 0.65, -height * 0.48), -0.4 + sway * 0.014, 20.0, leaf_light)
+            _draw_crop_leaf(base + Vector2(sway * 0.5, -height * 0.65), -1.7 + sway * 0.01, 17.0, leaf)
             if stage >= 3:
                 draw_circle(base + Vector2(0, -4), 9.0, Color("#e6d9e8"))
                 draw_circle(base + Vector2(-2, -7), 5.0, Color("#f4eaf0"))
                 draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 3), base + Vector2(3, 3), base + Vector2(0, 12)]), Color("#d8c6dc"))
     if stage >= 3:
-        draw_circle(base + Vector2(-13, -2), 2.0, Color("#f3d982", 0.85))
-        draw_circle(base + Vector2(14, -8), 1.7, Color("#f3d982", 0.75))
+        var ready_pulse := 0.55 + (sin(anim_time * 3.0 + base.x * 0.02) + 1.0) * 0.20
+        draw_circle(base + Vector2(-13 + sway * 0.5, -2), 2.0, Color(0.95, 0.82, 0.42, ready_pulse))
+        draw_circle(base + Vector2(14 + sway * 0.5, -8), 1.7, Color(0.95, 0.82, 0.42, ready_pulse * 0.88))
+        draw_arc(base + Vector2(0, -4), 22.0 + sin(anim_time * 2.2) * 1.5, 0.15, 2.85, 18, Color(0.96, 0.82, 0.46, 0.28), 1.2, true)
+
+
+func _spawn_farm_effect(kind: String, cell: Vector2i) -> void:
+    farm_effects.append({"kind":kind, "cell":cell, "age":0.0, "duration":0.72 if kind == "water" else 0.95})
+    if farm_effects.size() > 18:
+        farm_effects.pop_front()
+
+
+func _draw_farm_effects() -> void:
+    for effect in farm_effects:
+        var age := float(effect["age"])
+        var duration := float(effect["duration"])
+        var progress := clampf(age / duration, 0.0, 1.0)
+        var center := _world_point(Vector2(effect["cell"])) + Vector2(0, -13 - progress * 5.0)
+        var is_water := str(effect["kind"]) == "water"
+        var particle_color := Color("#83d5e8") if is_water else Color("#f4cf70")
+        for particle in range(7):
+            var angle := TAU * float(particle) / 7.0 + (0.25 if is_water else -0.18)
+            var radius := 5.0 + progress * (18.0 if is_water else 25.0)
+            var point := center + Vector2(cos(angle) * radius, sin(angle) * radius * 0.55 - progress * 7.0)
+            var alpha := 1.0 - progress
+            if is_water:
+                draw_line(point, point + Vector2(-1.0, 4.0), Color(particle_color, alpha), 2.0, true)
+            else:
+                draw_circle(point, 2.2 * (1.0 - progress * 0.45), Color(particle_color, alpha))
+        if is_water:
+            draw_arc(center + Vector2(0, 7), 8.0 + progress * 15.0, 0.0, TAU, 20, Color(0.48, 0.78, 0.9, 0.55 * (1.0 - progress)), 1.5, true)
 
 
 func _draw_crop_leaf(origin: Vector2, angle: float, length: float, color: Color) -> void:
@@ -949,9 +985,17 @@ func _draw_truck() -> void:
     var front_y := -total * 0.5
     var cab_back_y := front_y + cab_length
     var bed_end_y := cab_back_y + bed_length
+    # Reinforced ladder chassis and four layered off-road tyres.
+    draw_rect(Rect2(Vector2(-width * 0.5 + 2.0, front_y + 8.0), Vector2(width - 4.0, total - 16.0)), Color("#343a35"))
     for side in [-1.0, 1.0]:
-        draw_rect(Rect2(Vector2(side * (width * 0.5 - 2.0) - 4.0, cab_back_y + bed_length * 0.68), Vector2(8, 17)), Color("#252923"))
-        draw_rect(Rect2(Vector2(side * (width * 0.5 - 2.0) - 4.0, front_y + cab_length * 0.48), Vector2(8, 17)), Color("#252923"))
+        for axle_y in [front_y + cab_length * 0.48, cab_back_y + bed_length * 0.68]:
+            var wheel_pos := Vector2(side * (width * 0.5 - 1.0), axle_y)
+            draw_rect(Rect2(wheel_pos + Vector2(-5.0, -9.0), Vector2(10.0, 20.0)), Color("#171d1b"))
+            draw_rect(Rect2(wheel_pos + Vector2(-3.7, -7.0), Vector2(7.4, 16.0)), Color("#39413e"))
+            draw_rect(Rect2(wheel_pos + Vector2(-2.0, -5.0), Vector2(4.0, 12.0)), Color("#89918a"))
+            draw_rect(Rect2(wheel_pos + Vector2(-1.0, -3.0), Vector2(2.0, 8.0)), Color("#c1c5b9"))
+            for tread in range(3):
+                draw_line(wheel_pos + Vector2(-4.0, -5.0 + float(tread) * 6.0), wheel_pos + Vector2(4.0, -3.0 + float(tread) * 6.0), Color("#69716b"), 1.0)
     var bed := PackedVector2Array([
         Vector2(-width * 0.5, cab_back_y), Vector2(width * 0.5, cab_back_y),
         Vector2(width * 0.5, bed_end_y - 4), Vector2(width * 0.5 - 3, bed_end_y),
@@ -970,6 +1014,10 @@ func _draw_truck() -> void:
     ])
     draw_colored_polygon(cab, body)
     draw_line(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.30), Vector2(width * 0.5 - 4, front_y + cab_length * 0.30), dark, 2)
+    # Windshield reflections, dashboard and clearly separated A-pillars.
+    draw_line(Vector2(-width * 0.5 + 7, front_y + 7), Vector2(-width * 0.5 + 9, front_y + cab_length * 0.38), Color("#e0f0e9", 0.72), 1.2)
+    draw_line(Vector2(width * 0.5 - 7, front_y + 7), Vector2(width * 0.5 - 9, front_y + cab_length * 0.38), Color("#e0f0e9", 0.72), 1.2)
+    draw_line(Vector2(-width * 0.5 + 8, front_y + cab_length * 0.39), Vector2(width * 0.5 - 8, front_y + cab_length * 0.39), Color("#33464a"), 1.5)
     var glass := Color("#9fc5c8")
     draw_colored_polygon(PackedVector2Array([
         Vector2(-width * 0.5 + 5, front_y + 5), Vector2(width * 0.5 - 5, front_y + 5),
@@ -978,6 +1026,14 @@ func _draw_truck() -> void:
     draw_line(Vector2(0, front_y + 5), Vector2(0, front_y + cab_length * 0.42), Color("#5d7777"), 2)
     draw_rect(Rect2(Vector2(-width * 0.5 + 4, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
     draw_rect(Rect2(Vector2(width * 0.5 - 9, front_y - 2), Vector2(5, 4)), Color("#f4e3a1"))
+    draw_rect(Rect2(Vector2(-width * 0.5 + 2, front_y - 5), Vector2(width - 4, 3)), dark)
+    draw_line(Vector2(-width * 0.5 + 3, front_y - 5), Vector2(width * 0.5 - 3, front_y - 5), light, 1.2)
+    # Mirrors, door handles and lower side protection.
+    for side in [-1.0, 1.0]:
+        draw_rect(Rect2(Vector2(side * (width * 0.5 + 1.5) - 2.0, front_y + cab_length * 0.28), Vector2(4, 6)), Color("#303a38"))
+        draw_rect(Rect2(Vector2(side * (width * 0.5 + 2.0) - 2.5, front_y + cab_length * 0.25), Vector2(5, 4)), glass.darkened(0.15))
+        draw_line(Vector2(side * (width * 0.5 - 4), front_y + cab_length * 0.52), Vector2(side * (width * 0.5 - 1), front_y + cab_length * 0.52), Color("#d7d2bd"), 1.3)
+        draw_line(Vector2(side * (width * 0.5 - 3), front_y + cab_length * 0.84), Vector2(side * (width * 0.5 - 3), bed_end_y - 5), Color("#222b29"), 2.0)
     # Distinct front fascia, side glass and trim for each pickup family.
     var grille_width := width * 0.34
     if vehicle_index == 4:
@@ -1008,6 +1064,11 @@ func _draw_truck() -> void:
     elif vehicle_index == 3 or vehicle_index == 4:
         # Double-cab side window and wider front grille on modern pickups.
         draw_rect(Rect2(Vector2(-width * 0.5 + 4, front_y + cab_length * 0.34), Vector2(width - 8, 5)), Color("#25363a"))
+    # Rear lamps and reflective side markers make the vehicle readable at a glance.
+    draw_rect(Rect2(Vector2(-width * 0.5 + 3, bed_end_y - 4), Vector2(5, 4)), Color("#c84c3f"))
+    draw_rect(Rect2(Vector2(width * 0.5 - 8, bed_end_y - 4), Vector2(5, 4)), Color("#c84c3f"))
+    draw_rect(Rect2(Vector2(-width * 0.5 + 3, cab_back_y - 3), Vector2(4, 3)), Color("#e6c46b"))
+    draw_rect(Rect2(Vector2(width * 0.5 - 7, cab_back_y - 3), Vector2(4, 3)), Color("#e6c46b"))
     if cargo > 0 or carried_eggs > 0 or carried_milk > 0:
         draw_rect(Rect2(Vector2(-width * 0.5 + 6, cab_back_y + 10), Vector2(width - 12, 12)), Color("#d0a65e"))
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1737,6 +1798,7 @@ func _apply_tool(i: int) -> void:
         "water":
             if crop_stage[i]>0 and crop_stage[i]<3:
                 watered[i]=true; crop_timer[i]=maxf(0.0,crop_timer[i]-7.0)
+                _spawn_farm_effect("water", crop_cells[i])
                 _say("آبیاری انجام شد؛ رشد سریع‌تر می‌شود.")
                 _tutorial_event("water")
             else: _say("محصول در حال رشد برای آبیاری وجود ندارد.")
@@ -1754,6 +1816,7 @@ func _apply_tool(i: int) -> void:
                 elif quality == 3: quantity += 2
                 harvest += quantity; lifetime_harvested += quantity
                 _advance_mission("harvest", quantity)
+                _spawn_farm_effect("harvest", crop_cells[i])
                 _say("برداشت %s: %d محصول با کیفیت %s" % [crop["name"], quantity, _quality_name(quality)])
                 crop_stage[i] = 0; crop_timer[i] = 0.0; watered[i] = false; crop_kind[i] = ""; crop_fertilized[i] = false; crop_quality[i] = 1
                 crop_pest[i] = 0; crop_disease[i] = 0; soil_quality[i] = maxi(35, soil_quality[i] - 8)
