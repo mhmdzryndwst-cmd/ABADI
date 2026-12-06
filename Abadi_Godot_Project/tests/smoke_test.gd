@@ -21,11 +21,20 @@ func _run_tests() -> void:
     if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
     game.set("selected_crop", 1)
     game.call("_handle_panel_input", Vector2(400, 292))
-    if not _expect(int(game.get("selected_crop")) == 0, "Tapping a seed slot should select that crop"): return
+    if not _expect(int(game.get("selected_crop")) == 0, "Tapping a seed slot should select wheat"): return
+    if not _expect(int(game.get("active_panel")) == 0, "Selecting a seed should close the backpack"): return
+    if not _expect(str(game.get("selected_tool")) == "plant", "Selecting a seed should ready direct planting"): return
 
-    game.call("_handle_panel_input", Vector2(895, 659))
+    game.call("_handle_game_pointer", Vector2(895, 659))
     if not _expect(int(game.get("active_panel")) == 2, "Village tab should switch to shop"): return
+    if not _expect(game.get("item_icons") != null, "Illustrated item icon atlas should load"): return
+    var initial_wheat := int((game.get("seed_stock") as Dictionary).get("wheat", 0))
+    game.call("_handle_panel_input", Vector2(400, 270))
+    if not _expect(int((game.get("seed_stock") as Dictionary).get("wheat", 0)) == initial_wheat + 10, "Tapping the wheat card should buy ten wheat seeds"): return
+    if not _expect(int(game.get("money")) == 1080, "Wheat seed purchase should charge the displayed price"): return
 
+    game.call("_handle_panel_input", Vector2(625, 568))
+    if not _expect(bool(game.get("shop_services_view")), "Shop services tab should open"): return
     game.call("_handle_panel_input", Vector2(921, 164))
     if not _expect(int(game.get("active_panel")) == 0, "Close button should dismiss the panel"): return
 
