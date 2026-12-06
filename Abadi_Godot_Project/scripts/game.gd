@@ -301,8 +301,11 @@ func _process(delta: float) -> void:
     villager_pos = villager_pos.move_toward(villager_target, delta * 0.72)
     if clock >= 20.0:
         clock = 6.0
+        var previous_season := _season_index()
         day += 1
         completed_days += 1
+        if _season_index() != previous_season:
+            _on_season_changed()
         if not animals_petted_today:
             animal_happiness = maxi(20, animal_happiness - 8)
         animals_petted_today = false
@@ -343,7 +346,9 @@ func _process(delta: float) -> void:
 
     for i in range(crop_stage.size()):
         if crop_stage[i] > 0 and crop_stage[i] < 3:
-            var growth_bonus := 1.25 if buildings_owned.has("greenhouse") else 1.0
+            var growth_bonus := _season_growth_multiplier()
+            if buildings_owned.has("greenhouse"):
+                growth_bonus = maxf(growth_bonus, 1.25)
             if weather_state == 1:
                 growth_bonus *= 0.9
             elif weather_state == 2:
@@ -706,6 +711,7 @@ func _draw_world() -> void:
     _draw_truck()
     _draw_player()
     _draw_weather_effects()
+    _draw_season_effects()
     _draw_day_night_overlay()
 
 func _draw_farm() -> void:
@@ -852,7 +858,8 @@ func _draw_player() -> void:
 func _draw_hud() -> void:
     draw_rect(Rect2(18, 18, 430, 104), Color(0.035, 0.075, 0.06, 0.88), true)
     draw_rect(Rect2(18, 18, 430, 104), Color("#c7a45e"), false, 1.4)
-    _text_left("آبادی  •  روز %d  •  ساعت %02d:00" % [day, int(clock)], Vector2(36, 49), 21, Color("#f5dfaa"), 390)
+    _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 49), 19, Color("#f5dfaa"), 390)
+    _text_left("ساعت %02d:00" % int(clock), Vector2(36, 70), 15, Color("#d9c9a7"), 390)
     _text_left("دارایی: %d   بذر: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE, 390)
     _text_left("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
     _hud_button(pause_button_rect, "توقف", Color("#594532"))
@@ -991,6 +998,61 @@ func _handle_panel_input(pos: Vector2) -> void:
                 achievements_visible = false
         GamePanel.MAP, GamePanel.INVENTORY:
             pass
+
+func _season_index() -> int:
+    return int(floor(float(day - 1) / 7.0)) % 4
+
+func _season_year() -> int:
+    return int(floor(float(day - 1) / 28.0)) + 1
+
+func _season_name() -> String:
+    return ["بهار", "تابستان", "پاییز", "زمستان"][_season_index()]
+
+func _season_growth_multiplier() -> float:
+    match _season_index():
+        0: return 1.20 # spring
+        1: return 1.05 # summer
+        2: return 0.85 # autumn
+        _: return 0.55 # winter
+
+func _on_season_changed() -> void:
+    var season := _season_name()
+    market_price = clampi(market_price + [12, 4, 18, 28][_season_index()], 75, 220)
+    if _season_index() == 3:
+        _say("زمستان از راه رسید؛ رشد محصولات کندتر می‌شود. گلخانه از کشت محافظت می‌کند.")
+    elif _season_index() == 2:
+        _say("پاییز رسید؛ بازار محصولات پاییزی پررونق‌تر شده است.")
+    elif _season_index() == 1:
+        _say("تابستان آغاز شد؛ مراقب آبیاری زمین‌ها باش.")
+    else:
+        _say("بهار از راه رسید؛ فصل طلایی کاشت و رشد محصولات است.")
+
+func _draw_season_effects() -> void:
+    var view := get_viewport_rect().size
+    match _season_index():
+        0:
+            draw_rect(Rect2(Vector2.ZERO, view), Color(0.36, 0.72, 0.40, 0.035), true)
+            for i in range(12):
+                var p := Vector2(fposmod(float(i) * 131.0 + anim_time * 8.0, view.x), fposmod(float(i) * 79.0 + sin(anim_time + float(i)) * 18.0, view.y))
+                draw_circle(p, 2.0, Color(1.0, 0.76, 0.83, 0.48))
+        1:
+            draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 0.72, 0.25, 0.045), true)
+            var sun := Vector2(view.x - 100.0, 110.0)
+            draw_circle(sun, 34.0, Color(1.0, 0.83, 0.38, 0.08))
+            draw_circle(sun, 17.0, Color(1.0, 0.88, 0.52, 0.20))
+        2:
+            draw_rect(Rect2(Vector2.ZERO, view), Color(0.82, 0.43, 0.18, 0.055), true)
+            for i in range(14):
+                var x := fposmod(float(i) * 103.0 + anim_time * (18.0 + float(i % 4) * 3.0), view.x)
+                var y := fposmod(float(i) * 67.0 + anim_time * 28.0, view.y)
+                var leaf := Vector2(x, y)
+                draw_line(leaf, leaf + Vector2(5, 3), Color(0.88, 0.48, 0.18, 0.58), 2.2)
+        3:
+            draw_rect(Rect2(Vector2.ZERO, view), Color(0.62, 0.77, 0.91, 0.09), true)
+            for i in range(24):
+                var x := fposmod(float(i) * 89.0 + anim_time * (7.0 + float(i % 3) * 2.0), view.x)
+                var y := fposmod(float(i) * 53.0 + anim_time * (18.0 + float(i % 5) * 2.0), view.y)
+                draw_circle(Vector2(x, y), 1.4 + float(i % 2), Color(0.91, 0.96, 1.0, 0.70))
 
 func _weather_name() -> String:
     match weather_state:
