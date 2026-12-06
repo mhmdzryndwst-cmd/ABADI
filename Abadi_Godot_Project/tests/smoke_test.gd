@@ -186,6 +186,15 @@ func _run_tests() -> void:
     if not _expect(int(game.get("cargo")) == 12 and surplus_total == 12, "Order delivery must preserve cargo beyond the order requirement"): return
     if not _expect(int(surplus_stock["wheat"]) == 2 and int(surplus_stock["corn"]) == 10, "Order delivery should deduct crops in a deterministic catalog order"): return
 
+    # An inconsistent cargo manifest must be rejected without mutating any stock.
+    game.set("order_index", 0)
+    game.set("order_progress", 0)
+    game.set("cargo", 12)
+    game.set("cargo_stock", {"wheat":5, "corn":0, "pumpkin":0, "turnip":0})
+    game.call("_deliver_order")
+    var invalid_stock: Dictionary = game.get("cargo_stock")
+    if not _expect(int(game.get("cargo")) == 12 and int(invalid_stock["wheat"]) == 5, "Invalid cargo manifests must be rejected atomically without losing stock"): return
+
     print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed order delivery and vehicle smoke tests passed.")
     quit(0)
 
