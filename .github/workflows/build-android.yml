@@ -83,79 +83,35 @@ jobs:
           from pathlib import Path
           game = Path("Abadi_Godot_Project/scripts/game.gd")
           src = game.read_text()
-          old = 'var h := [10.0,23.0,39.0][crop_stage[i]-1]'
-          new = 'var h: float = [10.0,23.0,39.0][crop_stage[i]-1]'
+          old = "var h := [10.0,23.0,39.0][crop_stage[i]-1]"
+          new = "var h: float = [10.0,23.0,39.0][crop_stage[i]-1]"
           if old not in src:
-              raise SystemExit("Expected crop height declaration was not found; refusing an unsafe patch")
+              raise SystemExit("Expected crop height declaration was not found")
           game.write_text(src.replace(old, new, 1))
           preset = Path("Abadi_Godot_Project/export_presets.cfg")
-          cfg = preset.read_text()
-          import re
-          cfg = re.sub(r'^keystore/debug=.*          PY
-          grep -n 'var h: float' Abadi_Godot_Project/scripts/game.gd
-          grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
-
-      - name: Import and validate project
-        run: |
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
-
-      - name: Export ARM64 debug APK
-        run: |
-          mkdir -p Abadi_Godot_Project/build
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ABADI-Android-debug-APK
-          path: Abadi_Godot_Project/build/Abadi-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-, 'keystore/debug="' + str(Path.home() / ".android/debug.keystore") + '"', cfg, flags=re.M)
-          cfg = re.sub(r'^keystore/debug_user=.*          PY
-          grep -n 'var h: float' Abadi_Godot_Project/scripts/game.gd
-          grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
-
-      - name: Import and validate project
-        run: |
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
-
-      - name: Export ARM64 debug APK
-        run: |
-          mkdir -p Abadi_Godot_Project/build
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ABADI-Android-debug-APK
-          path: Abadi_Godot_Project/build/Abadi-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-, 'keystore/debug_user="androiddebugkey"', cfg, flags=re.M)
-          cfg = re.sub(r'^keystore/debug_password=.*          PY
-          grep -n 'var h: float' Abadi_Godot_Project/scripts/game.gd
-          grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
-
-      - name: Import and validate project
-        run: |
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
-
-      - name: Export ARM64 debug APK
-        run: |
-          mkdir -p Abadi_Godot_Project/build
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ABADI-Android-debug-APK
-          path: Abadi_Godot_Project/build/Abadi-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-, 'keystore/debug_password="android"', cfg, flags=re.M)
-          preset.write_text(cfg)
-          print("Applied typed crop height and configured a real debug keystore.")
+          lines = preset.read_text().splitlines()
+          replacements = {
+              "keystore/debug=": 'keystore/debug="' + str(Path.home() / ".android/debug.keystore") + '"',
+              "keystore/debug_user=": 'keystore/debug_user="androiddebugkey"',
+              "keystore/debug_password=": 'keystore/debug_password="android"',
+          }
+          output = []
+          seen = set()
+          for line in lines:
+              matched = False
+              for key, value in replacements.items():
+                  if line.startswith(key):
+                      output.append(value)
+                      seen.add(key)
+                      matched = True
+                      break
+              if not matched:
+                  output.append(line)
+          missing = set(replacements) - seen
+          if missing:
+              raise SystemExit("Missing expected preset keys: " + repr(sorted(missing)))
+          preset.write_text("\n".join(output) + "\n")
+          print("Applied typed crop height and configured debug signing.")
           PY
           grep -n 'var h: float' Abadi_Godot_Project/scripts/game.gd
           grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
