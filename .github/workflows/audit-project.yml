@@ -2,6 +2,11 @@ name: Audit ABADI source (no APK)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'Abadi-source.zip'
+      - '.github/workflows/audit-project.yml'
 
 permissions:
   contents: read
