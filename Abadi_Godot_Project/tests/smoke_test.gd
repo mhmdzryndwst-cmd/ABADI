@@ -327,6 +327,11 @@ func _run_tests() -> void:
     game.call("_load_cargo")
     if not _expect(int((game.get("cargo_stock") as Dictionary)["pumpkin"]) == 5, "Loading should preserve the crop type in vehicle cargo"): return
     if not _expect(int(game.get("harvest")) == 0 and int(game.get("cargo")) == 5, "Loading should move stock from farm inventory into vehicle capacity"): return
+    var load_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(load_save_file != null, "Cargo loading should save immediately"): return
+    var load_save_data = JSON.parse_string(load_save_file.get_as_text())
+    load_save_file.close()
+    if not _expect(typeof(load_save_data) == TYPE_DICTIONARY and int(load_save_data.get("harvest", -1)) == 0 and int(load_save_data.get("cargo", -1)) == 5 and int(load_save_data["cargo_stock"].get("pumpkin", -1)) == 5 and int(load_save_data["harvest_stock"].get("pumpkin", -1)) == 0, "Farm stock deduction and typed vehicle cargo must persist in one transaction"): return
     var inventory: Array = game.call("_inventory_items")
     var pumpkin_slot := false
     for item in inventory:
@@ -530,6 +535,7 @@ func _run_tests() -> void:
     sale_save_file.close()
     if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1490 and int(sale_save_data.get("cargo", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
     if not _expect(int(sale_save_data.get("daily_earned", -1)) == 490 and int(sale_save_data.get("lifetime_sales", -1)) == 490, "Sale counters must be persisted with the payout"): return
+    if not _expect(int(sale_save_data.get("tutorial_step", -1)) == 5 and bool(sale_save_data.get("tutorial_completed", false)), "Final sale tutorial progress must persist in the same sale transaction"): return
 
     # Weather must follow the deterministic daily cycle and rain must water active crops.
     game.set("day", 5)

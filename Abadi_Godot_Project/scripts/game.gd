@@ -2308,13 +2308,20 @@ func _load_cargo() -> void:
         _say("برای بارگیری کنار مزرعه و انبار بیا.")
         return
     var typed_harvest := _typed_crop_stock_total(harvest_stock)
-    if typed_harvest < 0 or typed_harvest != harvest:
-        _say("موجودی انبار با اطلاعات محصولات هم‌خوانی ندارد؛ بارگیری لغو شد.")
+    var typed_cargo := _typed_crop_stock_total(cargo_stock)
+    if typed_harvest < 0 or typed_harvest != harvest or typed_cargo < 0 or typed_cargo != cargo:
+        _say("موجودی انبار یا بار وانت با اطلاعات محصولات هم‌خوانی ندارد؛ بارگیری لغو شد.")
         return
     var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
     if room<=0:
         _say("ظرفیت وانت پر است.")
         return
+    var previous_harvest := harvest
+    var previous_harvest_stock := harvest_stock.duplicate(true)
+    var previous_cargo := cargo
+    var previous_cargo_stock := cargo_stock.duplicate(true)
+    var previous_tutorial_step := tutorial_step
+    var previous_tutorial_completed := tutorial_completed
     var loaded := 0
     for crop in crop_catalog:
         if room <= 0:
@@ -2329,8 +2336,17 @@ func _load_cargo() -> void:
     cargo += loaded
     harvest = maxi(0, harvest - loaded)
     if loaded > 0:
-        _say("%d واحد محصول با نوع و قیمت جداگانه بارگیری شد." % loaded)
         _tutorial_event("load")
+        if _save_game_silent():
+            _say("%d واحد محصول با نوع و قیمت جداگانه بارگیری و ذخیره شد." % loaded)
+        else:
+            harvest = previous_harvest
+            harvest_stock = previous_harvest_stock
+            cargo = previous_cargo
+            cargo_stock = previous_cargo_stock
+            tutorial_step = previous_tutorial_step
+            tutorial_completed = previous_tutorial_completed
+            _say("ذخیره بارگیری ناموفق بود؛ موجودی انبار و وانت به حالت قبل برگشت.")
     else:
         _say("محصولی برای بارگیری در انبار نداری.")
 
@@ -2368,6 +2384,8 @@ func _try_sell() -> void:
     var previous_carried_milk := carried_milk
     var previous_mission_index := mission_index
     var previous_mission_progress := mission_progress
+    var previous_tutorial_step := tutorial_step
+    var previous_tutorial_completed := tutorial_completed
 
     money += earned
     daily_earned += earned
@@ -2381,9 +2399,10 @@ func _try_sell() -> void:
         cargo_stock[str(crop["id"])] = 0
     carried_eggs = 0
     carried_milk = 0
+    _tutorial_event("sell")
 
-    # A sale is one transaction: money, counters, mission progress and cleared cargo
-    # must reach disk together or all of them are restored.
+    # A sale is one transaction: money, counters, mission/tutorial progress and
+    # cleared cargo must reach disk together or all of them are restored.
     if not _save_game_silent():
         money = previous_money
         daily_earned = previous_daily_earned
@@ -2395,11 +2414,12 @@ func _try_sell() -> void:
         carried_milk = previous_carried_milk
         mission_index = previous_mission_index
         mission_progress = previous_mission_progress
+        tutorial_step = previous_tutorial_step
+        tutorial_completed = previous_tutorial_completed
         _say("ذخیره فروش ناموفق بود؛ پول و بار بدون تغییر باقی ماند.")
         return
 
     _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
-    _tutorial_event("sell")
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _say("هدف فروش روزانه تکمیل شد؛ با J پاداش را دریافت کن.")
 
