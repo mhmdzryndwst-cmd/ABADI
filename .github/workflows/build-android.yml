@@ -72,22 +72,12 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           EOF2
 
-      - name: Apply source fixes
-        shell: bash
+      - name: Inspect source and export preset
         run: |
-          python3 -c 'from pathlib import Path; p=Path("Abadi_Godot_Project/scripts/game.gd"); a=p.read_text(encoding="utf-8").splitlines(); assert len(a)>=614 and "var h" in a[613], "Unexpected source at game.gd:614"; a[613]=a[613].replace("var h", "var h: float", 1); p.write_text("\n".join(a)+"\n", encoding="utf-8")'
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("Abadi_Godot_Project/export_presets.cfg")
-          lines = p.read_text(encoding="utf-8").splitlines()
-          keys = ("keystore/debug", "keystore/debug_user", "keystore/debug_password")
-          for i, line in enumerate(lines):
-              for key in keys:
-                  if line.startswith(key + "="):
-                      lines[i] = key + '=""'
-          p.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-          PY
+          echo "---- game.gd lines 608-620 ----"
+          nl -ba Abadi_Godot_Project/scripts/game.gd | sed -n '608,620p'
+          echo "---- export_presets.cfg ----"
+          cat Abadi_Godot_Project/export_presets.cfg
 
       - name: Import and validate project
         run: |
