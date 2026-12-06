@@ -11,6 +11,7 @@ permissions:
   contents: write
 
 jobs:
+  # This workflow materializes the existing project source into tracked files.
   import:
     runs-on: ubuntu-22.04
     steps:
