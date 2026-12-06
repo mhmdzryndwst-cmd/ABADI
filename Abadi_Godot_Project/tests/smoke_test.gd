@@ -29,5 +29,15 @@ func _run_tests() -> void:
     game.call("_handle_panel_input", Vector2(760, 557))
     assert(bool(game.get("show_help")), "Journal help tab should open help content")
 
-    print("ABADI interaction smoke tests passed.")
+    game.set("chickens", 1)
+    game.set("cows", 1)
+    game.set("animal_happiness", 40)
+    game.set("animals_petted_today", false)
+    game.call("_care_for_animals")
+    assert(int(game.get("animal_happiness")) == 55, "Daily animal care should raise happiness by 15")
+    assert(bool(game.get("animals_petted_today")), "Animal care should be limited to once per day")
+    game.call("_care_for_animals")
+    assert(int(game.get("animal_happiness")) == 55, "Repeated care on the same day must not stack")
+
+    print("ABADI interaction and animal-care smoke tests passed.")
     quit(0)
