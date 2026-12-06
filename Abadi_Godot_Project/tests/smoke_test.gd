@@ -68,6 +68,15 @@ func _run_tests() -> void:
     if not _expect(bool(game.get("animals_petted_today")), "Animal care should be limited to once per day"): return
     game.call("_care_for_animals")
     if not _expect(int(game.get("animal_happiness")) == 55, "Repeated care on the same day must not stack"): return
+    game.set("chickens", 1)
+    game.set("cows", 1)
+    var one_ration: Dictionary = game.call("_allocate_animal_feed", 1)
+    if not _expect(int(one_ration["chickens"]) + int(one_ration["cows"]) == 1, "One ration should feed exactly one animal rather than being wasted by rounding"): return
+    game.set("chickens", 1)
+    game.set("cows", 2)
+    var two_rations: Dictionary = game.call("_allocate_animal_feed", 2)
+    if not _expect(int(two_rations["chickens"]) + int(two_rations["cows"]) == 2, "Partial feed allocation should preserve every available ration"): return
+    if not _expect(int(two_rations["chickens"]) == 1 and int(two_rations["cows"]) == 1, "Partial rations should be distributed proportionally across animal types"): return
 
     game.set("day", 1)
     if not _expect(int(game.call("_season_index")) == 0, "Day 1 should be spring"): return

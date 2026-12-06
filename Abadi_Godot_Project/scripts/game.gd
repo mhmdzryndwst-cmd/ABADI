@@ -419,20 +419,21 @@ func _process(delta: float) -> void:
     if animal_timer >= 35.0:
         animal_timer = 0.0
         var animals := chickens + cows
-        var fed_animals := mini(feed, animals)
-        feed -= fed_animals
-        if animals == 0:
-            pass
-        elif fed_animals == animals:
+        if animals > 0:
+            var ration: Dictionary = _allocate_animal_feed(feed)
+            var fed_chickens := int(ration["chickens"])
+            var fed_cows := int(ration["cows"])
+            var fed_animals := fed_chickens + fed_cows
+            feed -= fed_animals
             var care_bonus := 1.0 + float(animal_happiness) / 100.0 * 0.25
-            eggs += int(round(float(chickens) * care_bonus))
-            milk += int(round(float(cows) * care_bonus))
-            _say("دام‌ها تغذیه شدند؛ شادی %d%% باعث افزایش تولید شد." % animal_happiness)
-        else:
-            var ratio := float(fed_animals) / float(animals)
-            eggs += int(floor(chickens * ratio))
-            milk += int(floor(cows * ratio))
-            _say("خوراک دام کم بود؛ تولید کاهش پیدا کرد.")
+            eggs += int(round(float(fed_chickens) * care_bonus))
+            milk += int(round(float(fed_cows) * care_bonus))
+            if fed_animals == animals:
+                _say("همه دام‌ها تغذیه شدند؛ شادی %d%% تولید را افزایش داد." % animal_happiness)
+            elif fed_animals > 0:
+                _say("خوراک فقط به بخشی از دام‌ها رسید؛ تولید متناسب با دام‌های تغذیه‌شده ثبت شد.")
+            else:
+                _say("خوراک دام تمام شده است؛ برای تولید دوباره خوراک تهیه کن.")
 
     for car in traffic:
         car["x"] = float(car["x"]) + float(car["dir"]) * float(car["speed"]) * delta
@@ -1277,6 +1278,25 @@ func _draw_villager() -> void:
     var bob := sin(villager_anim * 2.4) * 1.5
     _draw_atlas_sprite(Vector2i(6, 3), p + Vector2(0, -2 + bob), Vector2(58, 70))
     _draw_atlas_sprite(Vector2i(7, 3), _world_point(villager_pos + Vector2(0.65, 0.38)) + Vector2(0, bob), Vector2(42, 40))
+
+func _allocate_animal_feed(available_feed: int) -> Dictionary:
+    var animal_total := chickens + cows
+    if animal_total <= 0 or available_feed <= 0:
+        return {"chickens":0, "cows":0}
+    var ration_total := mini(available_feed, animal_total)
+    var chicken_exact := float(ration_total * chickens) / float(animal_total)
+    var cow_exact := float(ration_total * cows) / float(animal_total)
+    var chicken_fed := mini(chickens, int(floor(chicken_exact)))
+    var cow_fed := mini(cows, int(floor(cow_exact)))
+    var remaining := ration_total - chicken_fed - cow_fed
+    if remaining > 0:
+        var chicken_remainder := chicken_exact - float(chicken_fed)
+        var cow_remainder := cow_exact - float(cow_fed)
+        if chicken_fed < chickens and (cow_fed >= cows or chicken_remainder >= cow_remainder):
+            chicken_fed += 1
+        elif cow_fed < cows:
+            cow_fed += 1
+    return {"chickens":chicken_fed, "cows":cow_fed}
 
 func _care_for_animals() -> void:
     if chickens + cows <= 0:
