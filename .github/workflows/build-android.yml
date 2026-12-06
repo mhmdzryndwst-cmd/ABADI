@@ -156,19 +156,19 @@ jobs:
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --verbose --path Abadi_Godot_Project --quit > /tmp/godot-editor.log 2>&1
           grep -i -E 'android|export|error|warning|template|sdk|java' /tmp/godot-editor.log | tail -n 160 || true
           echo "---- Android export diagnostics ----"
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --verbose --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk > /tmp/godot-export.log 2>&1
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --verbose --path Abadi_Godot_Project --export-debug "Android" build/Abadi-debug.apk > /tmp/godot-export.log 2>&1
           grep -i -E 'android|export|error|warning|template|sdk|java|failed|missing' /tmp/godot-export.log | tail -n 200 || true
           exit 0
 
       - name: Export ARM64 debug APK
         run: |
           mkdir -p Abadi_Godot_Project/build
-          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --export-debug "Android" Abadi_Godot_Project/build/Abadi-debug.apk
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --export-debug "Android" build/Abadi-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ABADI-Android-debug-APK
-          path: Abadi_Godot_Project/build/Abadi-debug.apk
+          path: build/Abadi-debug.apk
           if-no-files-found: error
           retention-days: 14
