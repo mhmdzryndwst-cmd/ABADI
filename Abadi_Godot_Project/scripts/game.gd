@@ -997,7 +997,8 @@ func _draw_truck() -> void:
             cab_length = 29.0
             bed_length = 45.0
             width = 31.0
-        3: # Hilux: broad double cab and short utility bed            cab_length = 43.0
+        3: # Hilux: broad double cab and short utility bed
+            cab_length = 43.0
             bed_length = 28.0
             width = 32.0
         4: # GMC: large cab and wide heavy-duty bed
