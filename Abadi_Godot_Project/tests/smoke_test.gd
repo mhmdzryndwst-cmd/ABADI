@@ -252,6 +252,32 @@ func _run_tests() -> void:
     game.call("_deliver_order")
     if not _expect(int(game.get("order_index")) == 3 and int(game.get("order_progress")) == 0 and int(game.get("carried_eggs")) == 0, "Completing the egg order should advance to the next crop order"): return
 
+    # Daily rewards are claimable once and cannot be farmed by repeated taps.
+    game.set("daily_goal", 3000)
+    game.set("daily_earned", 3000)
+    game.set("daily_reward_claimed", false)
+    game.set("money", 100)
+    game.set("reputation", 0)
+    game.call("_claim_daily_reward")
+    if not _expect(int(game.get("money")) == 800 and int(game.get("reputation")) == 3 and bool(game.get("daily_reward_claimed")), "Daily reward should grant its exact money and reputation once"): return
+    game.call("_claim_daily_reward")
+    if not _expect(int(game.get("money")) == 800 and int(game.get("reputation")) == 3, "Repeated daily reward claim must not duplicate payment"): return
+
+    # A completed achievement pays once and persists its claimed flag.
+    game.set("achievement_claimed", [false, false, false, false, false, false])
+    game.set("lifetime_harvested", 30)
+    game.set("lifetime_sales", 0)
+    game.set("chickens", 1)
+    game.set("cows", 1)
+    game.set("owned_vehicles", [0])
+    game.set("buildings_owned", [])
+    game.set("money", 100)
+    game.set("reputation", 0)
+    game.call("_check_achievements")
+    if not _expect(int(game.get("money")) == 600 and bool((game.get("achievement_claimed") as Array)[0]), "First harvest achievement should grant its reward and claimed state"): return
+    game.call("_check_achievements")
+    if not _expect(int(game.get("money")) == 600, "Claimed achievement must never pay twice"): return
+
     # Loading must reject a mismatched farm inventory without moving any product.
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(0, 1))
