@@ -673,11 +673,15 @@ func _run_tests() -> void:
         "seed_stock":{"wheat":2,"corn":0,"pumpkin":0,"turnip":0},
         "harvest_stock":{"wheat":0,"corn":0,"pumpkin":0,"turnip":0},
         "cargo_stock":{"wheat":0,"corn":0,"pumpkin":0,"turnip":0},
-        "crop_records":[{"x":-2,"y":-1,"stage":2,"timer":3.0,"kind":"unknown_crop"}]
+        "crop_records":[
+            {"x":-2,"y":-1,"stage":2,"timer":3.0,"kind":"unknown_crop"},
+            {"x":"0","y":"0","stage":2,"timer":3.0,"kind":"wheat"}
+        ]
     }))
     invalid_crop_save.close()
     game.call("_load_game")
     if not _expect(str((game.get("crop_kind") as Array)[0]) == "wheat", "Unknown saved crop IDs should be normalized safely without poisoning typed inventory"): return
+    if not _expect(int((game.get("crop_stage") as Array)[6]) == 0, "Malformed string coordinates must not be coerced onto a valid farm plot"): return
     if not _expect(int(game.call("_typed_crop_stock_total", {"wheat":1,"corn":0,"pumpkin":0,"turnip":0})) == 1, "Inventory validation should remain healthy after loading malformed crop records"): return
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))

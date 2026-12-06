@@ -2928,11 +2928,23 @@ func _load_game() -> void:
         for record in records:
             if typeof(record) != TYPE_DICTIONARY:
                 continue
-            var cell := Vector2i(int(record.get("x", 999)), int(record.get("y", 999)))
+            var raw_x: Variant = record.get("x", null)
+            var raw_y: Variant = record.get("y", null)
+            # Coordinates are serialized as integers. Do not coerce malformed
+            # strings/floats to (0, 0), which could overwrite a real farm plot.
+            if typeof(raw_x) != TYPE_INT or typeof(raw_y) != TYPE_INT:
+                continue
+            var cell := Vector2i(int(raw_x), int(raw_y))
             var idx := crop_cells.find(cell)
             if idx >= 0:
-                crop_stage[idx] = clampi(int(record.get("stage", 0)), 0, 3)
-                crop_timer[idx] = maxf(0.0, float(record.get("timer", 0.0)))
+                var raw_stage: Variant = record.get("stage", 0)
+                var raw_timer: Variant = record.get("timer", 0.0)
+                if typeof(raw_stage) != TYPE_INT and typeof(raw_stage) != TYPE_FLOAT:
+                    raw_stage = 0
+                if typeof(raw_timer) != TYPE_INT and typeof(raw_timer) != TYPE_FLOAT:
+                    raw_timer = 0.0
+                crop_stage[idx] = clampi(int(raw_stage), 0, 3)
+                crop_timer[idx] = maxf(0.0, float(raw_timer))
                 watered[idx] = bool(record.get("watered", false))
                 var loaded_crop_kind := str(record.get("kind", "wheat" if crop_stage[idx] > 0 else ""))
                 var crop_kind_is_valid := false
@@ -2951,11 +2963,19 @@ func _load_game() -> void:
         var stages: Array = _safe_loaded_array(parsed.get("crop_stage", []))
         var timers: Array = _safe_loaded_array(parsed.get("crop_timer", []))
         var water_data: Array = _safe_loaded_array(parsed.get("watered", []))
-        for i in range(mini(crop_stage.size(),stages.size())): crop_stage[i]=int(stages[i])
+        for i in range(mini(crop_stage.size(), stages.size())):
+            var raw_legacy_stage: Variant = stages[i]
+            if typeof(raw_legacy_stage) != TYPE_INT and typeof(raw_legacy_stage) != TYPE_FLOAT:
+                raw_legacy_stage = 0
+            crop_stage[i] = clampi(int(raw_legacy_stage), 0, 3)
         # Saves created before typed crop inventories only contained wheat crops.
         # Restore that implicit type so legacy planted plots remain harvestable and sellable.
-        for i in range(mini(crop_kind.size(),stages.size())):
+        for i in range(mini(crop_kind.size(), stages.size())):
             if crop_stage[i] > 0:
                 crop_kind[i] = "wheat"
-        for i in range(mini(crop_timer.size(),timers.size())): crop_timer[i]=float(timers[i])
+        for i in range(mini(crop_timer.size(), timers.size())):
+            var raw_legacy_timer: Variant = timers[i]
+            if typeof(raw_legacy_timer) != TYPE_INT and typeof(raw_legacy_timer) != TYPE_FLOAT:
+                raw_legacy_timer = 0.0
+            crop_timer[i] = maxf(0.0, float(raw_legacy_timer))
         for i in range(mini(watered.size(),water_data.size())): watered[i]=bool(water_data[i])
