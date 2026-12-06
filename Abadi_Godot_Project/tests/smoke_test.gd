@@ -14,6 +14,9 @@ func _run_tests() -> void:
     game.set("screen_state", 1)
     game.call("_handle_game_pointer", Vector2(345, 663))
     if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
+    game.set("selected_crop", 1)
+    game.call("_handle_panel_input", Vector2(400, 292))
+    if not _expect(int(game.get("selected_crop")) == 0, "Tapping a seed slot should select that crop"): return
 
     game.call("_handle_panel_input", Vector2(895, 659))
     if not _expect(int(game.get("active_panel")) == 2, "Village tab should switch to shop"): return
