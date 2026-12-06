@@ -65,3 +65,8 @@ jobs:
           unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
           chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path Abadi_Godot_Project --quit
+      - name: Runtime smoke test without APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --quit-after 8
