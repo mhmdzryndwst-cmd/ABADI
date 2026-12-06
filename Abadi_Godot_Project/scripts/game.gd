@@ -32,6 +32,8 @@ var crop_catalog: Array[Dictionary] = [
     {"id":"turnip", "name":"شلغم", "seasons":[0,1,3], "price":105, "yield":3, "growth":1.18}
 ]
 var harvest := 0
+var harvest_stock: Dictionary = {"wheat":0, "corn":0, "pumpkin":0, "turnip":0}
+var cargo_stock: Dictionary = {"wheat":0, "corn":0, "pumpkin":0, "turnip":0}
 var fuel := 78.0
 var day := 1
 var clock := 8.0
@@ -117,7 +119,7 @@ var settings_quality := 2 # 0 low, 1 medium, 2 high
 var settings_ui_scale := 1.0
 var auto_save_timer := 0.0
 var save_revision := 1
-var save_schema_version := 10
+var save_schema_version := 11
 var last_save_time := ""
 var buildings_owned: Array[String] = []
 var order_index := 0
@@ -625,7 +627,7 @@ func _start_new_game() -> void:
             var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
             if backup:
                 backup.store_string(old.get_as_text())
-    player_pos=Vector2.ZERO; money=1200; seeds=12; seed_stock={"wheat":12,"corn":0,"pumpkin":0,"turnip":0}; selected_crop=0; fertilizer=4; pesticide=3; compost=4; harvest=0; fuel=78.0; day=1; clock=8.0
+    player_pos=Vector2.ZERO; money=1200; seeds=12; seed_stock={"wheat":12,"corn":0,"pumpkin":0,"turnip":0}; selected_crop=0; fertilizer=4; pesticide=3; compost=4; harvest=0; harvest_stock={"wheat":0,"corn":0,"pumpkin":0,"turnip":0}; cargo_stock={"wheat":0,"corn":0,"pumpkin":0,"turnip":0}; fuel=78.0; day=1; clock=8.0
     truck_pos=Vector2(3,2); truck_angle=0.0; in_vehicle=false; vehicle_index=0
     owned_vehicles=[0]; vehicle_damage=0.0; cargo=0; carried_eggs=0; carried_milk=0
     land_level=0; feed=8; daily_goal=3000; daily_earned=0; daily_reward_claimed=false
@@ -1350,8 +1352,10 @@ func _inventory_items() -> Array[Dictionary]:
     var items: Array[Dictionary] = []
     for c in crop_catalog:
         items.append({"name":"بذر " + str(c["name"]), "count":int(seed_stock.get(str(c["id"]), 0)), "kind":"seed", "id":str(c["id"])})
+    for c in crop_catalog:
+        var crop_id := str(c["id"])
+        items.append({"name":"محصول " + str(c["name"]), "count":int(harvest_stock.get(crop_id, 0)), "kind":"crop", "id":crop_id})
     items.append_array([
-        {"name":"محصول برداشت‌شده", "count":harvest, "kind":"crop", "id":"crop"},
         {"name":"تخم‌مرغ", "count":eggs, "kind":"egg", "id":"egg"},
         {"name":"شیر", "count":milk, "kind":"milk", "id":"milk"},
         {"name":"خوراک دام", "count":feed, "kind":"feed", "id":"feed"},
@@ -1892,7 +1896,9 @@ func _apply_tool(i: int) -> void:
                 quality = clampi(quality, 1, 3)
                 if quality == 2: quantity += 1
                 elif quality == 3: quantity += 2
-                harvest += quantity; lifetime_harvested += quantity
+                harvest += quantity
+                harvest_stock[crop_kind[i]] = int(harvest_stock.get(crop_kind[i], 0)) + quantity
+                lifetime_harvested += quantity
                 _advance_mission("harvest", quantity)
                 _spawn_farm_effect("harvest", crop_cells[i])
                 _say("برداشت %s: %d محصول با کیفیت %s" % [crop["name"], quantity, _quality_name(quality)])
@@ -1942,11 +1948,29 @@ func _load_cargo() -> void:
     if room<=0:
         _say("ظرفیت وانت پر است.")
         return
-    var amount := mini(room,harvest)
-    cargo+=amount
-    harvest-=amount
-    _say("%d واحد محصول بارگیری شد." % amount)
-    _tutorial_event("load")
+    var loaded := 0
+    for crop in crop_catalog:
+        if room <= 0:
+            break
+        var crop_id := str(crop["id"])
+        var amount := mini(room, int(harvest_stock.get(crop_id, 0)))
+        if amount > 0:
+            harvest_stock[crop_id] = int(harvest_stock[crop_id]) - amount
+            cargo_stock[crop_id] = int(cargo_stock.get(crop_id, 0)) + amount
+            loaded += amount
+            room -= amount
+    cargo += loaded
+    harvest = maxi(0, harvest - loaded)
+    if loaded > 0:
+        _say("%d واحد محصول با نوع و قیمت جداگانه بارگیری شد." % loaded)
+        _tutorial_event("load")
+    else:
+        _say("محصولی برای بارگیری در انبار نداری.")
+
+func _crop_market_value(crop_id: String, quantity: int) -> int:
+    var crop: Dictionary = _crop_data(crop_id)
+    var base_price := int(crop["price"])
+    return maxi(0, int(round(float(base_price * quantity * market_price) / float(CROP_SELL_PRICE))))
 
 func _try_sell() -> void:
     if not in_vehicle:
@@ -1955,7 +1979,11 @@ func _try_sell() -> void:
     if not _near(truck_pos,Vector2(7,-3),3.0):
         _say("برای فروش، وانت را تا بازار بران.")
         return
-    var earned := cargo*market_price+carried_eggs*EGG_PRICE+carried_milk*MILK_PRICE
+    var crop_earned := 0
+    for crop in crop_catalog:
+        var crop_id := str(crop["id"])
+        crop_earned += _crop_market_value(crop_id, int(cargo_stock.get(crop_id, 0)))
+    var earned := crop_earned + carried_eggs*EGG_PRICE + carried_milk*MILK_PRICE
     if earned<=0:
         _say("بار وانت خالی است.")
         return
@@ -1966,8 +1994,11 @@ func _try_sell() -> void:
     _advance_mission("sales", earned)
     if cargo > 0:
         _advance_mission("delivery", 1)
-    cargo=0; carried_eggs=0; carried_milk=0
-    _say("فروش انجام شد؛ %d تومان دریافت کردی. نرخ محصول: %d" % [earned, market_price])
+    cargo=0
+    for crop in crop_catalog:
+        cargo_stock[str(crop["id"])] = 0
+    carried_eggs=0; carried_milk=0
+    _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
     _tutorial_event("sell")
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _say("هدف فروش روزانه تکمیل شد؛ با J پاداش را دریافت کن.")
@@ -2124,7 +2155,7 @@ func _save_game_silent() -> void:
         "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"seeds":seeds,"harvest":harvest,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
@@ -2150,7 +2181,7 @@ func _save_game() -> void:
         "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"seeds":seeds,"harvest":harvest,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
@@ -2225,6 +2256,16 @@ func _load_game() -> void:
     for crop in crop_catalog:
         var crop_id := str(crop["id"])
         seed_stock[crop_id] = maxi(0, int(seed_stock.get(crop_id, 0)))
+    harvest_stock = parsed.get("harvest_stock", {"wheat":harvest, "corn":0, "pumpkin":0, "turnip":0})
+    cargo_stock = parsed.get("cargo_stock", {"wheat":cargo, "corn":0, "pumpkin":0, "turnip":0})
+    harvest = 0
+    cargo = 0
+    for crop in crop_catalog:
+        var crop_id := str(crop["id"])
+        harvest_stock[crop_id] = maxi(0, int(harvest_stock.get(crop_id, 0)))
+        cargo_stock[crop_id] = maxi(0, int(cargo_stock.get(crop_id, 0)))
+        harvest += int(harvest_stock[crop_id])
+        cargo += int(cargo_stock[crop_id])
     selected_crop = clampi(int(parsed.get("selected_crop", 0)), 0, crop_catalog.size()-1)
     fertilizer = maxi(0, int(parsed.get("fertilizer", 4)))
     pesticide = maxi(0, int(parsed.get("pesticide", 3)))

@@ -139,8 +139,26 @@ func _run_tests() -> void:
         vehicle_names.append(str(vehicle["name"]))
     if not _expect(vehicle_names.size() == 5, "All five pickup families should remain available"): return
     if not _expect(vehicle_names.has("نیسان زامیاد") and vehicle_names.has("تویوتا هایلوکس"), "Named utility vehicles should remain distinct"): return
+    var crop_value_wheat := int(game.call("_crop_market_value", "wheat", 2))
+    var crop_value_pumpkin := int(game.call("_crop_market_value", "pumpkin", 2))
+    if not _expect(crop_value_pumpkin > crop_value_wheat, "Pumpkin should retain a higher crop-specific market value than wheat"): return
+    var stock: Dictionary = game.get("harvest_stock")
+    stock["pumpkin"] = 5
+    game.set("harvest_stock", stock)
+    game.set("harvest", 5)
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(0, 1))
+    game.call("_load_cargo")
+    if not _expect(int((game.get("cargo_stock") as Dictionary)["pumpkin"]) == 5, "Loading should preserve the crop type in vehicle cargo"): return
+    if not _expect(int(game.get("harvest")) == 0 and int(game.get("cargo")) == 5, "Loading should move stock from farm inventory into vehicle capacity"): return
+    var inventory: Array = game.call("_inventory_items")
+    var pumpkin_slot := false
+    for item in inventory:
+        if str(item["id"]) == "pumpkin" and str(item["kind"]) == "crop" and int(item["count"]) == 0:
+            pumpkin_slot = true
+    if not _expect(pumpkin_slot, "Backpack should show a separate slot for each harvested crop"): return
 
-    print("ABADI interaction, animal-care, seasons, crop, farm-status and vehicle smoke tests passed.")
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status and vehicle smoke tests passed.")
     quit(0)
 
 
