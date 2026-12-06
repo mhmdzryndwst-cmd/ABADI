@@ -174,7 +174,8 @@ var shop_repair_rect := Rect2(635, 450, 250, 62)
 var shop_upgrade_rect := Rect2(365, 525, 520, 48)
 var journal_reward_rect := Rect2(365, 465, 250, 55)
 var journal_order_rect := Rect2(635, 465, 250, 55)
-var journal_achievement_rect := Rect2(365, 535, 520, 45)
+var journal_achievement_rect := Rect2(365, 535, 250, 45)
+var journal_help_rect := Rect2(635, 535, 250, 45)
 
 var vehicles: Array[Dictionary] = [
     {"name":"پیکان وانت", "price":0, "speed":3.0, "capacity":18, "fuel":78.0, "color":Color("#b8c2c5")},
@@ -892,7 +893,19 @@ func _draw_game_panel() -> void:
             _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
             _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
         GamePanel.JOURNAL:
-            if achievements_visible:
+            if show_help:
+                _text_left("راهنمای آبادی", Vector2(365, 220), 17, Color("#d8d0bc"), 520)
+                var help_lines := [
+                    "حرکت: جوی‌استیک سمت چپ یا کلیدهای WASD",
+                    "کاشت، آبیاری و برداشت: ابزار را انتخاب کن و زمین را لمس کن",
+                    "نزدیک حاج رضا برو و دکمه اقدام را برای گفتگو بزن",
+                    "محصول را با وانت بارگیری کن و در بازار بفروش",
+                    "فروشگاه: خرید بذر، خوراک دام، حیوان، زمین، ساختمان و خودرو",
+                    "دفتر روستا: مأموریت‌ها، دستاوردها و پاداش روزانه"
+                ]
+                for i in range(help_lines.size()):
+                    _text_left("• " + help_lines[i], Vector2(380, 265 + i * 42), 15, Color("#fff0c8"), 500)
+            elif achievements_visible:
                 _text_left("دستاوردها و جایزه‌های یک‌باره", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
                 for i in range(achievement_defs.size()):
                     var item: Dictionary = achievement_defs[i]
@@ -913,7 +926,8 @@ func _draw_game_panel() -> void:
                         _text_left("%d/%d" % [mission_progress, int(m["target"])], Vector2(790, y), 14, Color("#e9c879"), 80)
             _hud_button(journal_reward_rect, "دریافت پاداش روزانه", Color("#526c43"), daily_earned >= daily_goal and not daily_reward_claimed)
             _hud_button(journal_order_rect, "تحویل سفارش تجاری", Color("#66513a"))
-            _hud_button(journal_achievement_rect, "ماموریت‌ها / دستاوردها", Color("#405b70"))
+            _hud_button(journal_achievement_rect, "دستاوردها", Color("#405b70"), achievements_visible)
+            _hud_button(journal_help_rect, "راهنما", Color("#526c43"), show_help)
         GamePanel.MAP:
             _text_left("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
             _draw_minimap()
@@ -948,7 +962,12 @@ func _handle_panel_input(pos: Vector2) -> void:
         GamePanel.JOURNAL:
             if journal_reward_rect.has_point(pos): _claim_daily_reward()
             elif journal_order_rect.has_point(pos): _deliver_order()
-            elif journal_achievement_rect.has_point(pos): achievements_visible = not achievements_visible
+            elif journal_achievement_rect.has_point(pos):
+                achievements_visible = not achievements_visible
+                show_help = false
+            elif journal_help_rect.has_point(pos):
+                show_help = not show_help
+                achievements_visible = false
         GamePanel.MAP, GamePanel.INVENTORY:
             pass
 
@@ -1109,8 +1128,8 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_F: _refuel()
             KEY_R: _repair_vehicle()
             KEY_G: _buy_supplies()
-            KEY_H: show_help = not show_help
-            KEY_C: achievements_visible = not achievements_visible
+            KEY_H: show_help = not show_help; achievements_visible = false
+            KEY_C: achievements_visible = not achievements_visible; show_help = false
             KEY_M: active_panel = GamePanel.MAP if active_panel != GamePanel.MAP else GamePanel.NONE
             KEY_U: _upgrade_vehicle()
             KEY_K: _deliver_order()
