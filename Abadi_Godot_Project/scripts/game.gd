@@ -938,38 +938,18 @@ func _advance_mission(kind: String, amount: int) -> void:
         mission_progress = 0
 
 func _draw_touch_controls() -> void:
-    draw_circle(joystick_center,58,Color(0.05,0.08,0.08,0.24))
-    draw_circle(joystick_center+touch_move*30,25,Color(0.9,0.92,0.82,0.62))
-    draw_rect(action_button_rect,Color("#315d83"),true)
-    _text("اقدام",Vector2(1133,630),22,Color.WHITE)
-    draw_rect(quick_shop_rect,Color("#5a4932"),true)
-    draw_rect(quick_animal_rect,Color("#4d6041"),true)
-    draw_rect(quick_land_rect,Color("#405b70"),true)
-    draw_rect(quick_build_rect,Color("#66513a"),true)
-    draw_rect(quick_vehicle_rect,Color("#4b5360"),true)
-    _text("فروشگاه",Vector2(374,586),16,Color.WHITE)
-    _text("خرید دام",Vector2(502,586),16,Color.WHITE)
-    _text("زمین",Vector2(651,586),16,Color.WHITE)
-    _text("ساختمان",Vector2(765,586),16,Color.WHITE)
-    _text("خودرو",Vector2(899,586),16,Color.WHITE)
-    draw_rect(tool_plant_rect,Color("#536d3f" if selected_tool == "plant" else "#34483d"),true)
-    draw_rect(tool_water_rect,Color("#536d3f" if selected_tool == "water" else "#34483d"),true)
-    draw_rect(tool_harvest_rect,Color("#536d3f" if selected_tool == "harvest" else "#34483d"),true)
-    draw_rect(quick_order_rect,Color("#6b5635"),true)
-    draw_rect(quick_upgrade_rect,Color("#4a5360"),true)
-    _text("کاشت",Vector2(377,666),17,Color.WHITE)
-    _text("آبیاری",Vector2(486,666),17,Color.WHITE)
-    _text("برداشت",Vector2(599,666),17,Color.WHITE)
-    _text("سفارش",Vector2(718,666),17,Color.WHITE)
-    _text("ارتقا",Vector2(832,666),17,Color.WHITE)
-    draw_rect(Rect2(910,646,155,55),Color("#384b3a"),true)
-    _text("پیاده / وانت",Vector2(923,680),16,Color.WHITE)
-    draw_rect(Rect2(1080,470,165,65),Color("#8b633a"),true)
-    _text("بارگیری / بازار",Vector2(1090,509),15,Color.WHITE)
-    draw_rect(quick_refuel_rect, Color("#465d78"), true)
-    draw_rect(quick_repair_rect, Color("#66513a"), true)
-    _text("سوخت", Vector2(1095,573), 14, Color.WHITE)
-    _text("تعمیر", Vector2(1180,573), 14, Color.WHITE)
+    draw_circle(joystick_center, 59, Color(0.035, 0.07, 0.06, 0.42))
+    draw_circle(joystick_center, 48, Color(0.74, 0.82, 0.68, 0.12))
+    draw_circle(joystick_center + touch_move * 30.0, 23, Color(0.92, 0.93, 0.82, 0.78))
+    _hud_button(bag_button_rect, "کوله", Color("#465b48"), active_panel == GamePanel.INVENTORY)
+    _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"), active_panel == GamePanel.SHOP)
+    _hud_button(journal_button_rect, "دفتر", Color("#465b70"), active_panel == GamePanel.JOURNAL)
+    _hud_button(world_map_button_rect, "نقشه", Color("#405b70"), active_panel == GamePanel.MAP)
+    _hud_button(tool_plant_rect, "کاشت", Color("#526c43"), selected_tool == "plant")
+    _hud_button(tool_water_rect, "آب", Color("#405b70"), selected_tool == "water")
+    _hud_button(tool_harvest_rect, "برداشت", Color("#80633d"), selected_tool == "harvest")
+    _hud_button(vehicle_toggle_rect, "سوار / پیاده", Color("#4b5961"))
+    _hud_button(action_button_rect, "اقدام", Color("#315d83"))
 
 func _text(s: String, p: Vector2, size: int, color: Color) -> void:
     draw_string(ui_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(float(size)*settings_ui_scale),color)
@@ -977,31 +957,24 @@ func _text(s: String, p: Vector2, size: int, color: Color) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if intro_active:
         if intro_phase == 2 and intro_prompt_visible:
-            if event is InputEventScreenTouch and event.pressed:
-                intro_active = false
-                queue_redraw()
-                get_viewport().set_input_as_handled()
-                return
-            if event is InputEventMouseButton and event.pressed:
-                intro_active = false
-                queue_redraw()
-                get_viewport().set_input_as_handled()
-                return
-            if event is InputEventKey and event.pressed and not event.echo:
+            if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed and not event.echo):
                 intro_active = false
                 queue_redraw()
                 get_viewport().set_input_as_handled()
                 return
         return
+
     if screen_state != ScreenState.PLAYING:
-        if event is InputEventScreenTouch and event.pressed: _handle_menu_input(event.position)
-        elif event is InputEventMouseButton and event.pressed: _handle_menu_input(event.position)
+        if event is InputEventScreenTouch and event.pressed:
+            _handle_menu_input(event.position)
+        elif event is InputEventMouseButton and event.pressed:
+            _handle_menu_input(event.position)
         elif event is InputEventKey and event.pressed and not event.echo:
             if screen_state == ScreenState.SETTINGS:
                 match event.keycode:
-                    KEY_Q: settings_quality=(settings_quality+1)%3; _make_traffic(); _save_settings()
-                    KEY_U: settings_ui_scale=1.0 if settings_ui_scale>=1.2 else settings_ui_scale+0.1; _save_settings()
-                    KEY_ESCAPE: screen_state=ScreenState.MAIN_MENU
+                    KEY_Q: settings_quality = (settings_quality + 1) % 3; _make_traffic(); _save_settings()
+                    KEY_U: settings_ui_scale = 1.0 if settings_ui_scale >= 1.2 else settings_ui_scale + 0.1; _save_settings()
+                    KEY_ESCAPE: screen_state = ScreenState.MAIN_MENU
             elif event.keycode == KEY_ESCAPE:
                 if screen_state == ScreenState.PAUSED:
                     screen_state = ScreenState.PLAYING
@@ -1011,12 +984,13 @@ func _unhandled_input(event: InputEvent) -> void:
                     screen_state = ScreenState.PAUSED
         queue_redraw()
         return
+
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
-            KEY_ESCAPE: screen_state=ScreenState.PAUSED; _save_game_silent()
-            KEY_1: selected_tool="plant"; _say("ابزار کاشت انتخاب شد.")
-            KEY_2: selected_tool="water"; _say("ابزار آبیاری انتخاب شد.")
-            KEY_3: selected_tool="harvest"; _say("ابزار برداشت انتخاب شد.")
+            KEY_ESCAPE: screen_state = ScreenState.PAUSED; active_panel = GamePanel.NONE; _save_game_silent()
+            KEY_1: selected_tool = "plant"; _say("ابزار کاشت انتخاب شد.")
+            KEY_2: selected_tool = "water"; _say("ابزار آبیاری انتخاب شد.")
+            KEY_3: selected_tool = "harvest"; _say("ابزار برداشت انتخاب شد.")
             KEY_4: _try_sell()
             KEY_E: _toggle_vehicle()
             KEY_SPACE: _use_tool()
@@ -1029,96 +1003,62 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_G: _buy_supplies()
             KEY_H: show_help = not show_help
             KEY_C: achievements_visible = not achievements_visible
-            KEY_M: map_visible = not map_visible
+            KEY_M: active_panel = GamePanel.MAP if active_panel != GamePanel.MAP else GamePanel.NONE
             KEY_U: _upgrade_vehicle()
             KEY_K: _deliver_order()
             KEY_O: _buy_building()
             KEY_J: _claim_daily_reward()
             KEY_BRACKETRIGHT: _cycle_vehicle(1)
             KEY_BRACKETLEFT: _cycle_vehicle(-1)
+
     if event is InputEventScreenTouch:
         if event.pressed:
-            if pause_button_rect.has_point(event.position):
-                screen_state = ScreenState.PAUSED
-                _save_game_silent()
-            elif save_button_rect.has_point(event.position):
-                _save_game()
-            elif daily_reward_rect.has_point(event.position):
-                _claim_daily_reward()
-            elif map_button_rect.has_point(event.position):
-                map_visible = not map_visible
-            elif help_button_rect.has_point(event.position):
-                show_help = not show_help
-            elif achievement_button_rect.has_point(event.position):
-                achievements_visible = not achievements_visible
-            elif quick_refuel_rect.has_point(event.position):
-                _refuel()
-            elif quick_repair_rect.has_point(event.position):
-                _repair_vehicle()
-            elif quick_shop_rect.has_point(event.position):
-                _buy_supplies()
-            elif quick_animal_rect.has_point(event.position):
-                _buy_animal()
-            elif quick_land_rect.has_point(event.position):
-                _buy_land()
-            elif quick_build_rect.has_point(event.position):
-                _buy_building()
-            elif quick_vehicle_rect.has_point(event.position):
-                _buy_next_vehicle()
-            elif tool_plant_rect.has_point(event.position):
-                selected_tool = "plant"
-            elif tool_water_rect.has_point(event.position):
-                selected_tool = "water"
-            elif tool_harvest_rect.has_point(event.position):
-                selected_tool = "harvest"
-            elif quick_order_rect.has_point(event.position):
-                _deliver_order()
-            elif quick_upgrade_rect.has_point(event.position):
-                _upgrade_vehicle()
-            elif action_button_rect.has_point(event.position):
-                _use_tool()
-            elif Rect2(900, 630, 180, 90).has_point(event.position):
-                _toggle_vehicle()
-            elif Rect2(1070, 455, 190, 90).has_point(event.position):
-                if in_vehicle:
-                    _try_sell()
-                else:
-                    _load_cargo()
-            elif event.position.distance_to(joystick_center) < 100:
-                joystick_active = true
-                _update_joystick(event.position)
-            else:
-                _use_tool_at(event.position)
+            _handle_game_pointer(event.position)
         else:
             joystick_active = false
             touch_move = Vector2.ZERO
-    if event is InputEventScreenDrag and joystick_active:
+    elif event is InputEventMouseButton and event.pressed:
+        _handle_game_pointer(event.position)
+    elif event is InputEventScreenDrag and joystick_active:
         _update_joystick(event.position)
-    if event is InputEventMouseButton and event.pressed:
-        if pause_button_rect.has_point(event.position): screen_state=ScreenState.PAUSED; _save_game_silent()
-        elif save_button_rect.has_point(event.position): _save_game()
-        elif daily_reward_rect.has_point(event.position): _claim_daily_reward()
-        elif map_button_rect.has_point(event.position): map_visible = not map_visible
-        elif help_button_rect.has_point(event.position): show_help = not show_help
-        elif achievement_button_rect.has_point(event.position): achievements_visible = not achievements_visible
-        elif quick_refuel_rect.has_point(event.position): _refuel()
-        elif quick_repair_rect.has_point(event.position): _repair_vehicle()
-        elif quick_shop_rect.has_point(event.position): _buy_supplies()
-        elif quick_animal_rect.has_point(event.position): _buy_animal()
-        elif quick_land_rect.has_point(event.position): _buy_land()
-        elif quick_build_rect.has_point(event.position): _buy_building()
-        elif quick_vehicle_rect.has_point(event.position): _buy_next_vehicle()
-        elif tool_plant_rect.has_point(event.position): selected_tool="plant"
-        elif tool_water_rect.has_point(event.position): selected_tool="water"
-        elif tool_harvest_rect.has_point(event.position): selected_tool="harvest"
-        elif quick_order_rect.has_point(event.position): _deliver_order()
-        elif quick_upgrade_rect.has_point(event.position): _upgrade_vehicle()
-        elif event.position.x>900 and event.position.y>630: _toggle_vehicle()
-        elif event.position.x>1070 and event.position.y>455: 
-            if in_vehicle: _try_sell()
-            else: _load_cargo()
-        elif event.position.x>1080 and event.position.y>550: _use_tool()
-        else: _use_tool_at(event.position)
+    queue_redraw()
+
+func _handle_game_pointer(pos: Vector2) -> void:
+    if active_panel != GamePanel.NONE:
+        _handle_panel_input(pos)
+        return
+    if pause_button_rect.has_point(pos):
+        screen_state = ScreenState.PAUSED
+        _save_game_silent()
+    elif bag_button_rect.has_point(pos):
+        active_panel = GamePanel.INVENTORY
+    elif village_button_rect.has_point(pos):
+        active_panel = GamePanel.SHOP
+    elif journal_button_rect.has_point(pos):
+        active_panel = GamePanel.JOURNAL
+    elif world_map_button_rect.has_point(pos):
+        active_panel = GamePanel.MAP
+    elif tool_plant_rect.has_point(pos):
+        selected_tool = "plant"
+    elif tool_water_rect.has_point(pos):
+        selected_tool = "water"
+    elif tool_harvest_rect.has_point(pos):
+        selected_tool = "harvest"
+    elif vehicle_toggle_rect.has_point(pos):
+        _toggle_vehicle()
+    elif action_button_rect.has_point(pos):
+        if in_vehicle:
+            if _near(truck_pos, Vector2(7, -3), 3.0):
+                _try_sell()
+            else:
+                _load_cargo()
+        else:
+            _use_tool()
+    elif pos.distance_to(joystick_center) < 100.0:
+        joystick_active = true
+        _update_joystick(pos)
+    else:
+        _use_tool_at(pos)
 
 func _update_joystick(pos: Vector2) -> void:
     touch_move=(pos-joystick_center)/58.0
