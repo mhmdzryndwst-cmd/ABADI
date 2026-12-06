@@ -933,8 +933,8 @@ func _draw_game_panel() -> void:
             for c in crop_catalog:
                 if not seed_summary.is_empty(): seed_summary += "  •  "
                 seed_summary += "%s: %d" % [str(c["name"]), int(seed_stock.get(str(c["id"]), 0))]
-            _text_left("بذرها: " + seed_summary, Vector2(365, 590), 14, Color("#c9d9b8"), 540)
-            _text_left("کود: %d" % fertilizer, Vector2(365, 615), 14, Color("#e5c98d"), 180)
+            _text_left("بذرها: " + seed_summary, Vector2(365, 565), 14, Color("#c9d9b8"), 540)
+            _text_left("کود: %d" % fertilizer, Vector2(365, 585), 14, Color("#e5c98d"), 180)
             var items := [["بذر", seeds], ["محصول برداشت‌شده", harvest], ["تخم‌مرغ", eggs], ["شیر", milk], ["خوراک دام", feed], ["بار وانت", cargo + carried_eggs + carried_milk], ["سوخت خودرو", "%d%%" % int(fuel / maxf(1.0, _vehicle_fuel_capacity()) * 100.0)], ["پول نقد", "%d تومان" % money]]
             for i in range(items.size()):
                 var col := i % 2
@@ -1642,10 +1642,11 @@ func _save_game() -> void:
     save_revision += 1
     var crop_records: Array[Dictionary] = []
     for i in range(crop_cells.size()):
-        crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i]})
+        crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i],"kind":crop_kind[i],"fertilized":crop_fertilized[i],"quality":crop_quality[i]})
     var data := {
         "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
+        "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,
         "money":money,"seeds":seeds,"harvest":harvest,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
