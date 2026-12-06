@@ -7,6 +7,7 @@ const TILE_H := 56.0
 const CROP_SELL_PRICE := 125
 const EGG_PRICE := 45
 const MILK_PRICE := 110
+const ATLAS_CELL := 64
 
 var player_pos := Vector2(0, 0)
 var player_speed := 3.4
@@ -74,6 +75,7 @@ var camera_offset := Vector2.ZERO
 var ui_font: Font
 var studio_font: Font
 var title_font: Font
+var world_atlas: Texture2D
 var intro_active := true
 var intro_phase := 0 # 0: studio logo, 1: cinematic transition, 2: game title
 var intro_time := 0.0
@@ -164,6 +166,8 @@ func _ready() -> void:
     studio_font = load("res://assets/fonts/InterDisplay-BoldItalic.otf")
     # Nastaliq is used as a more expressive, handwritten-style display face for the title.
     title_font = load("res://assets/fonts/NotoNastaliqUrdu-Bold.ttf")
+    world_atlas = load("res://assets/generated/abadi_world_atlas.png") as Texture2D
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     _make_farm()
     _load_settings()
     _make_traffic()
@@ -590,12 +594,29 @@ func _diamond(p: Vector2, color: Color, outline: Color = Color.TRANSPARENT) -> v
     if outline.a > 0.0:
         draw_polyline(PackedVector2Array([poly[0],poly[1],poly[2],poly[3],poly[0]]),outline,2.0)
 
+func _draw_atlas_sprite(cell: Vector2i, center: Vector2, size: Vector2, modulate: Color = Color.WHITE) -> void:
+    if world_atlas == null:
+        return
+    var source := Rect2(Vector2(cell) * float(ATLAS_CELL), Vector2(ATLAS_CELL, ATLAS_CELL))
+    var target := Rect2(center - size * 0.5, size)
+    draw_texture_rect_region(world_atlas, target, source, modulate, false)
+
+func _draw_ground_tile(cell: Vector2i, center: Vector2) -> void:
+    if world_atlas == null:
+        _diamond(center, Color("#6e995c"), Color("#547c49"))
+        return
+    var source := Rect2(Vector2(cell) * float(ATLAS_CELL) + Vector2(0, 13), Vector2(ATLAS_CELL, 33))
+    var target := Rect2(center - Vector2(TILE_W * 0.5, TILE_H * 0.5), Vector2(TILE_W, TILE_H))
+    draw_texture_rect_region(world_atlas, target, source, Color.WHITE, false)
+
 func _draw_world() -> void:
-    draw_rect(Rect2(Vector2.ZERO,get_viewport_rect().size),Color("#719b62"))
-    for y in range(-10,11):
-        for x in range(-14,15):
-            var p := _world_point(Vector2(x,y))
-            _diamond(p,Color("#6e995c") if (x+y)%2==0 else Color("#759f61"))
+    draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color("#719b62"))
+    # A continuous isometric ground made from original hand-authored pixel-art tiles.
+    for y in range(-10, 11):
+        for x in range(-14, 15):
+            var p := _world_point(Vector2(x, y))
+            var variant := Vector2i(0, 0) if (x * 7 + y * 3) % 5 != 0 else Vector2i(1, 0)
+            _draw_ground_tile(variant, p)
     _draw_road()
     _draw_farm()
     _draw_buildings()
@@ -609,16 +630,12 @@ func _draw_world() -> void:
 func _draw_farm() -> void:
     for i in range(crop_cells.size()):
         var p := _world_point(Vector2(crop_cells[i]))
-        _diamond(p,Color("#765137"),Color("#a17a4f"))
+        _draw_ground_tile(Vector2i(2, 0), p)
         if crop_stage[i] > 0:
-            var h := [10.0,23.0,39.0][crop_stage[i]-1]
-            for k in range(3):
-                var off := Vector2((k-1)*11,0)
-                draw_line(p+off+Vector2(0,5),p+off+Vector2(0,-h),Color("#2c7138"),4)
-                draw_ellipse_safe(p+off+Vector2(-5,-h+4),Vector2(8,4),Color("#54a94e"))
-                draw_ellipse_safe(p+off+Vector2(5,-h+9),Vector2(8,4),Color("#398a42"))
-            if crop_stage[i] == 3:
-                draw_circle(p+Vector2(0,-42),8,Color("#e6c34c"))
+            var stage_cell := Vector2i(4 + crop_stage[i], 0)
+            _draw_atlas_sprite(stage_cell, p + Vector2(0, -15), Vector2(62, 62))
+            if watered[i]:
+                draw_circle(p + Vector2(30, 8), 3.0, Color("#77b9d1"))
 
 func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
     var pts := PackedVector2Array()
@@ -628,102 +645,95 @@ func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
     draw_colored_polygon(pts,color)
 
 func _draw_buildings() -> void:
-    _draw_house(_world_point(Vector2(-4,-2)))
-    _draw_shed(_world_point(Vector2(3,-2)))
-    _draw_barn(_world_point(Vector2(-5,-4)),Color("#b58a54"),"مرغداری")
-    _draw_barn(_world_point(Vector2(-5,-6)),Color("#8b6650"),"گاوداری")
-    _draw_barn(_world_point(Vector2(7,-3)),Color("#627d8b"),"بازار")
-    _draw_barn(_world_point(Vector2(5,-5)),Color("#bd9b4b"),"پمپ")
-    _draw_barn(_world_point(Vector2(8,-5)),Color("#777d83"),"تعمیرگاه")
+    _draw_house(_world_point(Vector2(-4, -2)))
+    _draw_shed(_world_point(Vector2(3, -2)))
+    _draw_barn(_world_point(Vector2(-5, -4)), Color("#b58a54"), "مرغداری")
+    _draw_barn(_world_point(Vector2(-5, -6)), Color("#8b6650"), "گاوداری")
+    _draw_barn(_world_point(Vector2(7, -3)), Color("#627d8b"), "بازار")
+    _draw_barn(_world_point(Vector2(5, -5)), Color("#bd9b4b"), "پمپ")
+    _draw_barn(_world_point(Vector2(8, -5)), Color("#777d83"), "تعمیرگاه")
     if buildings_owned.has("greenhouse"):
-        _draw_barn(_world_point(Vector2(2,-6)),Color("#6d9a83"),"گلخانه")
+        _draw_barn(_world_point(Vector2(2, -6)), Color("#6d9a83"), "گلخانه")
     if buildings_owned.has("inn"):
-        _draw_barn(_world_point(Vector2(10,-5)),Color("#9b7955"),"مسافرخانه")
+        _draw_barn(_world_point(Vector2(10, -5)), Color("#9b7955"), "مسافرخانه")
 
 func _draw_house(p: Vector2) -> void:
-    draw_colored_polygon(PackedVector2Array([p+Vector2(-74,-18),p+Vector2(0,-56),p+Vector2(74,-18),p+Vector2(0,20)]),Color("#d6bd8b"))
-    draw_colored_polygon(PackedVector2Array([p+Vector2(-82,-22),p+Vector2(0,-85),p+Vector2(82,-22),p+Vector2(0,18)]),Color("#8d4935"))
-    draw_rect(Rect2(p+Vector2(-13,-12),Vector2(26,32)),Color("#68442e"))
+    _draw_atlas_sprite(Vector2i(2, 1), p + Vector2(0, -7), Vector2(142, 142))
 
 func _draw_shed(p: Vector2) -> void:
-    _draw_barn(p,Color("#53616a"),"انبار")
+    _draw_atlas_sprite(Vector2i(4, 1), p + Vector2(0, -5), Vector2(112, 112))
+    _text("انبار", p + Vector2(-32, 58), 13, Color.WHITE)
 
 func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
-    draw_colored_polygon(PackedVector2Array([p+Vector2(-58,-10),p+Vector2(0,-55),p+Vector2(58,-10),p+Vector2(0,16)]),tint.darkened(0.18))
-    draw_colored_polygon(PackedVector2Array([p+Vector2(-52,-5),p+Vector2(0,-31),p+Vector2(52,-5),p+Vector2(0,22)]),tint)
-    draw_rect(Rect2(p+Vector2(-17,-6),Vector2(34,28)),Color("#57402e"))
-    _text(label,p+Vector2(-38,42),13,Color.WHITE)
+    var sprite_cell := Vector2i(3, 1)
+    if label == "بازار" or label == "گلخانه":
+        sprite_cell = Vector2i(5, 1)
+    elif label == "پمپ":
+        sprite_cell = Vector2i(2, 3)
+    elif label == "تعمیرگاه":
+        sprite_cell = Vector2i(4, 1)
+    elif label == "مسافرخانه":
+        sprite_cell = Vector2i(2, 1)
+    _draw_atlas_sprite(sprite_cell, p + Vector2(0, -6), Vector2(112, 112), tint)
+    _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
 
 func _draw_road() -> void:
-    var p := _world_point(Vector2(0,3))
-    draw_line(p+Vector2(-850,0),p+Vector2(850,0),Color("#8d8068"),54)
-    draw_line(p+Vector2(-850,0),p+Vector2(850,0),Color("#d7c99f"),3)
-    for x in range(-12,13,2):
-        var q := _world_point(Vector2(x,3))
-        draw_line(q+Vector2(-22,0),q+Vector2(22,0),Color("#f0e2b9"),2)
+    for x in range(-14, 15):
+        var p := _world_point(Vector2(x, 3))
+        _draw_ground_tile(Vector2i(4, 0), p)
+    var center := _world_point(Vector2(0, 3))
+    draw_line(center + Vector2(-700, 0), center + Vector2(700, 0), Color(0.94, 0.86, 0.66, 0.24), 1.5)
 
 func _draw_traffic() -> void:
     for car in traffic:
-        var p := _world_point(Vector2(float(car["x"]),3.0))
-        draw_rect(Rect2(p+Vector2(-22,-12),Vector2(44,24)),car["color"])
-        draw_rect(Rect2(p+Vector2(-10,-10),Vector2(20,20)),Color("#a9c5c8"))
+        var p := _world_point(Vector2(float(car["x"]), 3.0))
+        _draw_atlas_sprite(Vector2i(3, 2), p + Vector2(0, -3), Vector2(66, 48), car["color"])
 
 func _draw_truck() -> void:
     var p := _world_point(truck_pos)
     var tint: Color = _current_vehicle()["color"]
-    draw_set_transform(p,truck_angle,Vector2.ONE)
-    draw_rect(Rect2(-31,-24,62,48),tint)
-    draw_rect(Rect2(-25,-20,42,18),Color("#6b9da7"))
-    draw_rect(Rect2(10,-20,21,40),tint.darkened(0.12))
-    for q in [Vector2(-25,-25),Vector2(22,-25),Vector2(-25,17),Vector2(22,17)]:
-        draw_rect(Rect2(q,Vector2(9,12)),Color("#25292b"))
+    _draw_atlas_sprite(Vector2i(3, 2), p + Vector2(0, -5), Vector2(112, 82), tint)
     if cargo > 0 or carried_eggs > 0 or carried_milk > 0:
-        draw_rect(Rect2(-22,2,34,12),Color("#b88a4c"))
-    draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+        draw_circle(p + Vector2(0, -24), 5, Color("#e8c879"))
+        draw_circle(p + Vector2(10, -22), 4, Color("#c99652"))
 
 func _draw_decor() -> void:
-    # Fence around the animal yards, trees, rocks and field details.
+    # Layered tree canopies, fruit, fences, stones and wildflowers.
     for x in range(-7, -2):
         var p := _world_point(Vector2(x, -8))
-        draw_line(p+Vector2(-20,-8),p+Vector2(20,-8),Color("#8b6744"),4)
-        draw_line(p+Vector2(0,-8),p+Vector2(0,12),Color("#6b4d34"),3)
-    for p_world in [Vector2(-9,-2),Vector2(-10,1),Vector2(10,-1),Vector2(11,2),Vector2(9,6)]:
-        var p := _world_point(p_world)
-        draw_rect(Rect2(p+Vector2(-5,-5),Vector2(10,32)),Color("#70513a"))
-        draw_circle(p+Vector2(0,-23),25,Color("#2f7042"))
-        draw_circle(p+Vector2(-13,-15),17,Color("#3b8348"))
-        draw_circle(p+Vector2(13,-13),17,Color("#4b914e"))
+        _draw_atlas_sprite(Vector2i(4, 2), p, Vector2(62, 62))
+    var tree_positions := [Vector2(-9, -2), Vector2(-10, 1), Vector2(10, -1), Vector2(11, 2), Vector2(9, 6)]
+    for i in range(tree_positions.size()):
+        var p := _world_point(tree_positions[i])
+        var tree_cell := Vector2i(0, 1) if i % 2 == 0 else Vector2i(1, 1)
+        var tree_size := Vector2(104, 112) if i % 2 == 0 else Vector2(116, 124)
+        _draw_atlas_sprite(tree_cell, p + Vector2(0, -12), tree_size)
     for i in range(7):
-        var p := _world_point(Vector2(-3.0+float(i),5.0))
-        draw_circle(p+Vector2(0,-4),3,Color("#e4d58c"))
+        var p := _world_point(Vector2(-3.0 + float(i), 5.0))
+        _draw_atlas_sprite(Vector2i(5, 2), p + Vector2(0, -4), Vector2(52, 48))
+    _draw_atlas_sprite(Vector2i(6, 2), _world_point(Vector2(12, 4)), Vector2(64, 54))
+    _draw_atlas_sprite(Vector2i(7, 2), _world_point(Vector2(-11, 5)), Vector2(66, 58))
 
 func _draw_animals() -> void:
     for i in range(chickens):
         var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
         p.y += animal_bob * (0.5 + float(i % 3) * 0.2)
-        draw_circle(p,7,Color("#f0e5c7"))
-        draw_circle(p+Vector2(5,-3),4,Color("#f0e5c7"))
-        draw_circle(p+Vector2(8,-3),2,Color("#d58b39"))
+        _draw_atlas_sprite(Vector2i(6, 1), p + Vector2(0, -3), Vector2(48, 48))
     for i in range(cows):
         var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -5.3 + float(i / 3) * 0.5))
         p.y += animal_bob * 0.35
-        draw_rect(Rect2(p+Vector2(-12,-7),Vector2(25,15)),Color("#e7e2d5"))
-        draw_circle(p+Vector2(-5,-2),5,Color("#5a4a40"))
-        draw_circle(p+Vector2(8,-5),5,Color("#5a4a40"))
-        draw_circle(p+Vector2(13,-5),5,Color("#e7e2d5"))
+        _draw_atlas_sprite(Vector2i(7, 1), p + Vector2(0, -5), Vector2(78, 70))
 
 func _draw_player() -> void:
     if in_vehicle:
         return
     var p := _world_point(player_pos)
-    var stride := sin(anim_time * 10.0) * 4.0
-    draw_circle(p+Vector2(0,18),12,Color(0,0,0,0.22))
-    draw_circle(p+Vector2(0,-9),10,Color("#d7a47a"))
-    draw_colored_polygon(PackedVector2Array([p+Vector2(-11,1),p+Vector2(11,1),p+Vector2(13,25),p+Vector2(-13,25)]),Color("#315d83"))
-    draw_line(p+Vector2(-6,23),p+Vector2(-8+stride,34),Color("#30363c"),5)
-    draw_line(p+Vector2(6,23),p+Vector2(8-stride,34),Color("#30363c"),5)
-    draw_line(p+Vector2(-10,8),p+Vector2(-17-stride,18),Color("#d7a47a"),4)
-    draw_line(p+Vector2(10,8),p+Vector2(17+stride,18),Color("#d7a47a"),4)
+    draw_ellipse_safe(p + Vector2(0, 25), Vector2(17, 7), Color(0, 0, 0, 0.22))
+    var moving := touch_move.length() > 0.12 or Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.12
+    var frame := 0
+    if moving:
+        frame = 1 if int(anim_time * 7.0) % 2 == 0 else 2
+    _draw_atlas_sprite(Vector2i(frame, 2), p + Vector2(0, -2), Vector2(58, 70))
 
 func _draw_hud() -> void:
     draw_rect(Rect2(18,18,520,116),Color(0.08,0.12,0.10,0.84),true)
