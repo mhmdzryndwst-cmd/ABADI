@@ -46,6 +46,9 @@ var mission_reward_claimed := false
 var anim_time := 0.0
 var map_visible := false
 var animal_bob := 0.0
+var villager_pos := Vector2(7.0, -3.0)
+var villager_target := Vector2(7.0, -3.0)
+var villager_anim := 0.0
 var mission_defs: Array[Dictionary] = [
     {"title":"اولین برداشت", "desc":"۱۲ واحد محصول برداشت کن", "target":12, "reward":900, "kind":"harvest"},
     {"title":"تاجر روستا", "desc":"۳۰۰۰ تومان از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
@@ -264,6 +267,7 @@ func _tutorial_event(event_id: String) -> void:
 func _process(delta: float) -> void:
     anim_time += delta
     animal_bob = sin(anim_time * 3.2) * 2.0
+    villager_anim += delta
     if intro_active:
         intro_time += delta
         if intro_phase == 0 and intro_time >= 3.7:
@@ -285,6 +289,13 @@ func _process(delta: float) -> void:
         auto_save_timer = 0.0
         _save_game_silent()
     clock += delta * 0.035
+    if clock < 10.0:
+        villager_target = Vector2(7.0, -3.0) # market in the morning
+    elif clock < 15.0:
+        villager_target = Vector2(1.0, 1.0) # fields around midday
+    else:
+        villager_target = Vector2(-4.0, -2.0) # home before night
+    villager_pos = villager_pos.move_toward(villager_target, delta * 0.72)
     if clock >= 20.0:
         clock = 6.0
         day += 1
@@ -666,6 +677,7 @@ func _draw_world() -> void:
     _draw_decor()
     _draw_traffic()
     _draw_animals()
+    _draw_villager()
     _draw_truck()
     _draw_player()
     _draw_weather_effects()
@@ -767,6 +779,28 @@ func _draw_animals() -> void:
         p.y += animal_bob * 0.35
         _draw_atlas_sprite(Vector2i(7, 1), p + Vector2(0, -5), Vector2(78, 70))
 
+func _draw_villager() -> void:
+    var p := _world_point(villager_pos)
+    var bob := sin(villager_anim * 2.4) * 1.5
+    _draw_atlas_sprite(Vector2i(6, 3), p + Vector2(0, -2 + bob), Vector2(58, 70))
+    _draw_atlas_sprite(Vector2i(7, 3), _world_point(villager_pos + Vector2(0.65, 0.38)) + Vector2(0, bob), Vector2(42, 40))
+
+func _talk_to_villager() -> void:
+    var line := "سلام همسایه! به آبادی خوش آمدی."
+    if mission_index == 0:
+        line = "اول چند بذر بکار و محصولت را آبیاری کن؛ زمین با صبر به تو برکت می‌دهد."
+    elif mission_index == 1:
+        line = "محصول رسیده را با وانت به بازار ببر؛ صبح‌ها قیمت‌ها را بررسی کن."
+    elif weather_state == 2:
+        line = "باران نعمت خداست؛ امروز زمین‌هایت بدون آب‌پاش هم سیراب می‌شوند."
+    elif chickens + cows == 0:
+        line = "اگر خواستی دامداری راه بیندازی، اول خوراک دام کافی تهیه کن."
+    elif money < 2500:
+        line = "فعلاً خرج اضافه نکن؛ فروش منظم محصول، سرمایه مزرعه را زیاد می‌کند."
+    else:
+        line = "آبادی با تلاش تو آبادتر می‌شود. هر روز سری به بازار و همسایه‌ها بزن."
+    _say("حاج رضا: " + line)
+
 func _draw_player() -> void:
     if in_vehicle:
         return
@@ -792,6 +826,8 @@ func _draw_hud() -> void:
         _text_left(message, Vector2(488, 53), 16, Color("#fff3d4"), 610)
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
+    if not in_vehicle and _near(player_pos, villager_pos, 1.8):
+        _text_left("حاج رضا نزدیک توست؛ برای گفتگو «اقدام» را بزن.", Vector2(470, 135), 15, Color("#f4df9a"), 650)
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
 
@@ -1082,7 +1118,9 @@ func _handle_game_pointer(pos: Vector2) -> void:
     elif vehicle_toggle_rect.has_point(pos):
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
-        if in_vehicle:
+        if not in_vehicle and _near(player_pos, villager_pos, 1.8):
+            _talk_to_villager()
+        elif in_vehicle:
             if _near(truck_pos, Vector2(7, -3), 3.0):
                 _try_sell()
             else:
