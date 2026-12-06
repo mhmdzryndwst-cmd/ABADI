@@ -838,17 +838,15 @@ func _run_tests() -> void:
     game.set("eggs", 0)
     game.set("money", 1200)
     game.set("day", 1)
-    game.set("crop_stage", [])
+    var preserved_stage: Array = game.get("crop_stage")
+    var preserved_kind: Array = game.get("crop_kind")
+    preserved_stage[0] = 2
+    preserved_kind[0] = "wheat"
+    game.set("crop_stage", preserved_stage)
+    game.set("crop_kind", preserved_kind)
     game.call("_make_farm")
-    game.set("crop_pest", [])
-    game.set("crop_disease", [])
-    game.set("soil_quality", [])
-    game.set("crop_quality", [])
-    game.set("crop_fertilized", [])
-    game.set("crop_kind", [])
-    game.set("crop_timer", [])
-    game.set("watered", [])
     if not _expect((game.get("crop_cells") as Array).size() == 12, "Fresh unexpanded land should contain twelve crop plots"): return
+    if not _expect(int((game.get("crop_stage") as Array)[0]) == 2 and str((game.get("crop_kind") as Array)[0]) == "wheat", "Rebuilding the farm grid must preserve existing crop records"): return
 
     print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests passed.")
     quit(0)
