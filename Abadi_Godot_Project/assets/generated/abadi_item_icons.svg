@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe89a"/><stop offset="1" stop-color="#b77b2c"/></linearGradient>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#b9d77c"/><stop offset="1" stop-color="#477744"/></linearGradient>
+ <linearGradient id="bag" x2="0" y2="1"><stop stop-color="#e6c58a"/><stop offset="1" stop-color="#9a6840"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#d8f2e7"/><stop offset="1" stop-color="#4f9b85"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<!-- 0 Wheat: golden ripe ear -->
+<g transform="translate(0 0)">
+ <ellipse cx="64" cy="111" rx="33" ry="7" fill="#241b13" opacity=".22" filter="url(#shadow)"/>
+ <path d="M64 112 Q61 70 66 23" fill="none" stroke="#527b3d" stroke-width="6" stroke-linecap="round"/>
+ <path d="M64 84 Q37 75 29 56 Q50 55 64 72 M64 96 Q88 83 99 63 Q77 65 64 84" fill="url(#leaf)" stroke="#466b38" stroke-width="2"/>
+ <g fill="url(#gold)" stroke="#a56d24" stroke-width="1.5">
+  <ellipse cx="58" cy="27" rx="7" ry="12" transform="rotate(-25 58 27)"/><ellipse cx="73" cy="36" rx="7" ry="12" transform="rotate(25 73 36)"/>
+  <ellipse cx="55" cy="44" rx="7" ry="12" transform="rotate(-25 55 44)"/><ellipse cx="75" cy="53" rx="7" ry="12" transform="rotate(25 75 53)"/>
+  <ellipse cx="54" cy="61" rx="7" ry="11" transform="rotate(-25 54 61)"/><ellipse cx="73" cy="70" rx="7" ry="11" transform="rotate(25 73 70)"/>
+  <ellipse cx="56" cy="78" rx="6" ry="9" transform="rotate(-25 56 78)"/>
+ </g>
+ <path d="M58 16 Q65 7 72 17" fill="none" stroke="#d7a348" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- 1 Corn -->
+<g transform="translate(128 0)">
+ <ellipse cx="64" cy="112" rx="35" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M48 98 Q21 71 29 28 Q47 39 55 66 Q58 27 81 15 Q94 61 74 99Z" fill="url(#leaf)" stroke="#456e3a" stroke-width="3"/>
+ <path d="M52 22 Q83 16 88 47 Q94 84 67 104 Q40 85 43 51 Q44 31 52 22Z" fill="#e7b83f" stroke="#a86e22" stroke-width="3"/>
+ <g fill="#ffdf70" stroke="#c58b2d" stroke-width="1">
+ <ellipse cx="53" cy="38" rx="4.3" ry="5.3"/><ellipse cx="63" cy="38" rx="4.3" ry="5.3"/><ellipse cx="73" cy="38" rx="4.3" ry="5.3"/><ellipse cx="56" cy="50" rx="4.3" ry="5.3"/><ellipse cx="66" cy="50" rx="4.3" ry="5.3"/><ellipse cx="76" cy="50" rx="4.3" ry="5.3"/><ellipse cx="53" cy="62" rx="4.3" ry="5.3"/><ellipse cx="63" cy="62" rx="4.3" ry="5.3"/><ellipse cx="73" cy="62" rx="4.3" ry="5.3"/><ellipse cx="56" cy="74" rx="4.3" ry="5.3"/><ellipse cx="66" cy="74" rx="4.3" ry="5.3"/><ellipse cx="76" cy="74" rx="4.3" ry="5.3"/><ellipse cx="53" cy="86" rx="4.3" ry="5.3"/><ellipse cx="63" cy="86" rx="4.3" ry="5.3"/><ellipse cx="73" cy="86" rx="4.3" ry="5.3"/>
+ </g>
+ <path d="M44 74 Q31 91 23 105 Q43 102 59 87 M78 70 Q97 92 105 104 Q83 100 68 87" fill="#79a85c" stroke="#456e3a" stroke-width="3"/>
+</g>
+<!-- 2 Pumpkin -->
+<g transform="translate(256 0)">
+ <ellipse cx="64" cy="111" rx="39" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M64 30 Q73 16 84 23" stroke="#527b3d" stroke-width="7" fill="none" stroke-linecap="round"/>
+ <path d="M64 30 C35 18 20 47 26 76 C31 105 51 108 64 99 C78 109 99 101 103 75 C109 43 90 18 64 30Z" fill="#e9822d" stroke="#a64d20" stroke-width="3"/>
+ <path d="M64 30 C49 38 47 87 64 100 M64 30 C80 39 83 85 64 100 M43 32 C34 54 39 88 55 99 M85 32 C95 55 89 88 73 99" fill="none" stroke="#ffb052" stroke-width="5" opacity=".8"/>
+ <path d="M62 28 Q62 15 75 16 Q78 25 64 31Z" fill="#76a64c" stroke="#426e39" stroke-width="2"/>
+</g>
+<!-- 3 Turnip -->
+<g transform="translate(384 0)">
+ <ellipse cx="64" cy="111" rx="33" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M64 49 C30 34 27 69 43 88 Q56 106 64 110 Q76 99 87 82 C103 55 86 32 64 49Z" fill="#e9d8e9" stroke="#92769d" stroke-width="3"/>
+ <path d="M64 47 Q48 22 34 21 Q36 43 58 54 M65 45 Q66 14 84 10 Q91 35 70 54 M66 49 Q88 29 104 38 Q94 59 70 59" fill="url(#leaf)" stroke="#486d3c" stroke-width="3"/>
+ <path d="M64 105 Q62 113 58 118" stroke="#b48b68" stroke-width="3" fill="none"/>
+ <path d="M45 70 Q50 84 59 88" stroke="#fff" stroke-width="4" opacity=".65" fill="none"/>
+</g>
+<!-- 4 Fertilizer sack -->
+<g transform="translate(0 128)">
+ <ellipse cx="64" cy="111" rx="36" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M43 25 L85 25 L82 39 Q101 54 96 101 Q64 115 32 101 Q27 55 46 39Z" fill="url(#bag)" stroke="#80512f" stroke-width="3"/>
+ <path d="M43 25 Q64 33 85 25 L82 40 Q64 47 46 40Z" fill="#f3d9a8" stroke="#80512f" stroke-width="2"/>
+ <path d="M38 60 Q64 51 90 60 L89 88 Q64 96 39 88Z" fill="#6e9850" stroke="#466c3a" stroke-width="2"/>
+ <path d="M64 59 L64 84 M51 72 L77 72" stroke="#f8e6b6" stroke-width="6" stroke-linecap="round"/>
+ <path d="M45 100 Q64 106 84 100" fill="none" stroke="#f0d7a5" stroke-width="3"/>
+</g>
+<!-- 5 Pesticide bottle -->
+<g transform="translate(128 128)">
+ <ellipse cx="64" cy="112" rx="31" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M52 20 L76 20 L76 35 L87 45 L91 100 Q64 111 37 100 L41 45 L52 35Z" fill="url(#glass)" stroke="#356d60" stroke-width="3"/>
+ <path d="M51 20 L77 20 L77 10 L51 10Z" fill="#d7c18a" stroke="#795b34" stroke-width="2"/>
+ <path d="M76 15 L99 15 L99 21 L77 24Z" fill="#d7c18a" stroke="#795b34" stroke-width="2"/>
+ <rect x="42" y="55" width="44" height="30" rx="4" fill="#e8e2c7" stroke="#547b69" stroke-width="2"/>
+ <path d="M64 59 L72 70 L64 81 L56 70Z" fill="#76a54d" stroke="#466c3a" stroke-width="2"/>
+ <path d="M49 93 Q64 98 80 93" fill="none" stroke="#e4f6e8" stroke-width="3"/>
+</g>
+<!-- 6 Compost bag -->
+<g transform="translate(256 128)">
+ <ellipse cx="64" cy="112" rx="36" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M42 25 L86 25 L82 39 Q100 56 95 101 Q64 115 33 101 Q28 55 46 39Z" fill="#ad8656" stroke="#6b4a31" stroke-width="3"/>
+ <path d="M43 25 Q64 32 85 25 L82 40 Q64 47 46 40Z" fill="#dfc092" stroke="#6b4a31" stroke-width="2"/>
+ <path d="M39 59 Q64 50 89 59 L88 88 Q64 96 40 88Z" fill="#5c7840" stroke="#405a32" stroke-width="2"/>
+ <path d="M64 58 C44 70 52 85 64 82 C78 86 85 69 64 58Z" fill="#9bc06b" stroke="#d5e5a1" stroke-width="2"/>
+ <path d="M64 63 L64 78 M64 70 L55 66 M64 72 L74 65" stroke="#405a32" stroke-width="2" fill="none"/>
+</g>
+<!-- 7 Animal feed sack -->
+<g transform="translate(384 128)">
+ <ellipse cx="64" cy="112" rx="36" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M42 25 L86 25 L82 39 Q100 56 95 101 Q64 115 33 101 Q28 55 46 39Z" fill="#c6a06b" stroke="#795535" stroke-width="3"/>
+ <path d="M43 25 Q64 32 85 25 L82 40 Q64 47 46 40Z" fill="#f0d5a5" stroke="#795535" stroke-width="2"/>
+ <path d="M39 59 Q64 50 89 59 L88 88 Q64 96 40 88Z" fill="#a96c38" stroke="#75462a" stroke-width="2"/>
+ <path d="M50 72 Q64 56 78 72 Q64 88 50 72Z" fill="#f3d17a"/>
+ <path d="M64 63 L64 81 M55 71 L73 71" stroke="#8c5a2c" stroke-width="2"/>
+</g>
+<!-- 8 Egg -->
+<g transform="translate(0 256)">
+ <ellipse cx="64" cy="110" rx="29" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M64 23 C45 23 34 54 37 77 C40 102 54 108 64 108 C77 108 91 97 91 75 C91 51 80 23 64 23Z" fill="#f5ebd4" stroke="#bba989" stroke-width="3"/>
+ <ellipse cx="53" cy="48" rx="7" ry="13" fill="#fff" opacity=".72"/>
+</g>
+<!-- 9 Milk bottle -->
+<g transform="translate(128 256)">
+ <ellipse cx="64" cy="112" rx="31" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M51 17 L77 17 L77 35 Q91 44 91 57 L88 102 Q64 111 40 102 L37 57 Q37 44 51 35Z" fill="#e7f1e8" stroke="#8ba8a0" stroke-width="3"/>
+ <path d="M51 17 L77 17 L77 9 L51 9Z" fill="#9dc6d0" stroke="#547e86" stroke-width="2"/>
+ <path d="M40 63 Q64 57 89 63 L87 91 Q64 98 42 91Z" fill="#8fc2d0" opacity=".85"/>
+ <path d="M48 73 Q64 67 80 73" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/>
+</g>
+<!-- 10 Harvest crop bundle -->
+<g transform="translate(256 256)">
+ <ellipse cx="64" cy="112" rx="38" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <path d="M36 98 Q46 59 64 26 Q83 59 92 98Z" fill="#d5ad4f" stroke="#906b2e" stroke-width="3"/>
+ <path d="M64 105 L64 37 M49 91 L79 91 M44 78 L84 78 M52 64 L76 64" stroke="#f1d27a" stroke-width="4"/>
+ <path d="M42 72 Q22 48 32 35 Q51 47 57 70 M85 72 Q106 49 96 35 Q77 47 71 70" fill="url(#leaf)" stroke="#476b3c" stroke-width="3"/>
+ <path d="M50 94 Q64 100 78 94" stroke="#a64f36" stroke-width="5" fill="none"/>
+</g>
+<!-- 11 Coin -->
+<g transform="translate(384 256)">
+ <ellipse cx="64" cy="110" rx="34" ry="7" fill="#241b13" opacity=".2" filter="url(#shadow)"/>
+ <circle cx="64" cy="65" r="39" fill="#a76b27" stroke="#74471e" stroke-width="4"/>
+ <circle cx="64" cy="63" r="31" fill="url(#gold)" stroke="#f5dc8c" stroke-width="3"/>
+ <path d="M72 43 Q56 36 49 49 Q44 60 65 64 Q86 69 77 84 Q68 97 49 84 M64 38 L64 91" fill="none" stroke="#946124" stroke-width="5" stroke-linecap="round"/>
+</g>
+</svg>
