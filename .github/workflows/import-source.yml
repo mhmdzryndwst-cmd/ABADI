@@ -1,0 +1,62 @@
+name: Import ABADI source for development
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/import-source.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract and normalize project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f Abadi_Godot_Project/project.godot ]; then
+            unzip -q Abadi-source.zip
+          fi
+          test -f Abadi_Godot_Project/project.godot
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("Abadi_Godot_Project/project.godot")
+          source = path.read_text(encoding="utf-8")
+          if "[display]" not in source:
+              source += "\n[display]\n"
+          before, sep, after = source.partition("[display]")
+          section, next_sep, tail = after.partition("\n[")
+          key = "window/handheld/orientation"
+          if re.search(r"(?m)^" + re.escape(key) + r"\s*=", section):
+              section = re.sub(r"(?m)^" + re.escape(key) + r"\s*=.*$", key + "=0", section)
+          else:
+              section = section.rstrip() + "\n" + key + "=0\n"
+          source = before + sep + section + (next_sep + tail if next_sep else "")
+          path.write_text(source, encoding="utf-8")
+          print("Verified display orientation setting:")
+          for line in source.splitlines():
+              if line.startswith(key + "="):
+                  print(line)
+          PY
+      - name: Commit extracted source project
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Abadi_Godot_Project
+          if git diff --cached --quiet; then
+            echo "Source project already imported; no commit needed."
+          else
+            git commit -m "Import ABADI Godot source for full development"
+            git push
+          fi
