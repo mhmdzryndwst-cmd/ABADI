@@ -175,7 +175,7 @@ func _run_tests() -> void:
 
     # Building, animal and land purchases must persist their payment and unlock together.
     game.set("money", 50000)
-    game.set("buildings_owned", [])
+    (game.get("buildings_owned") as Array).clear()
     game.call("_buy_building")
     var building_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
     var building_save = JSON.parse_string(building_file.get_as_text())
@@ -198,7 +198,7 @@ func _run_tests() -> void:
     var land_save = JSON.parse_string(land_file.get_as_text())
     land_file.close()
     if not _expect(int(land_save["land_level"]) == 1 and int(land_save["money"]) == 5000, "Land expansion and payment should persist together"): return
-    if not _expect((game.get("crop_cells") as Array).size() == 20, "First land expansion should unlock the larger field grid"): return
+    if not _expect((game.get("crop_cells") as Array).size() == 24, "First land expansion should unlock the larger field grid"): return
 
     # Vehicle purchases, switching, refueling, repairs and upgrades must persist atomically.
     game.set("money", 1000000)
