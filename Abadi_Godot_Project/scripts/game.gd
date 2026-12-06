@@ -98,6 +98,8 @@ var ui_font: Font
 var studio_font: Font
 var title_font: Font
 var world_atlas: Texture2D
+var item_icons: Texture2D
+var shop_services_view := false
 var intro_active := true
 var intro_phase := 0 # 0: studio logo, 1: cinematic transition, 2: game title
 var intro_time := 0.0
@@ -165,13 +167,13 @@ var map_button_rect := Rect2(18, 305, 120, 42)
 var help_button_rect := Rect2(148, 305, 120, 42)
 var quick_refuel_rect := Rect2(1080, 545, 78, 42)
 var quick_repair_rect := Rect2(1165, 545, 80, 42)
-var tool_plant_rect := Rect2(365, 630, 95, 58)
-var tool_water_rect := Rect2(470, 630, 95, 58)
-var tool_harvest_rect := Rect2(575, 630, 105, 58)
+var tool_plant_rect := Rect2(-500, -500, 1, 1)
+var tool_water_rect := Rect2(365, 630, 95, 58)
+var tool_harvest_rect := Rect2(470, 630, 105, 58)
 var tool_fertilize_rect := Rect2(-500, -500, 1, 1)
 var tool_spray_rect := Rect2(-500, -500, 1, 1)
 var tool_compost_rect := Rect2(-500, -500, 1, 1)
-var tool_crop_rect := Rect2(690, 630, 140, 58)
+var tool_crop_rect := Rect2(-500, -500, 1, 1)
 var quick_order_rect := Rect2(700, 630, 105, 58)
 var quick_upgrade_rect := Rect2(815, 630, 85, 58)
 var quick_shop_rect := Rect2(350, 555, 120, 48)
@@ -195,6 +197,8 @@ var shop_order_rect := Rect2(635, 375, 250, 62)
 var shop_refuel_rect := Rect2(365, 450, 250, 62)
 var shop_repair_rect := Rect2(635, 450, 250, 62)
 var shop_upgrade_rect := Rect2(365, 525, 520, 48)
+var shop_back_to_items_rect := Rect2(365, 545, 520, 40)
+var shop_item_rects: Array[Rect2] = []
 var journal_reward_rect := Rect2(365, 465, 250, 55)
 var journal_order_rect := Rect2(635, 465, 250, 55)
 var journal_achievement_rect := Rect2(365, 535, 250, 45)
@@ -215,6 +219,7 @@ func _ready() -> void:
     # Nastaliq is used as a more expressive, handwritten-style display face for the title.
     title_font = load("res://assets/fonts/NotoNastaliqUrdu-Bold.ttf")
     world_atlas = load("res://assets/generated/abadi_world_atlas.png") as Texture2D
+    item_icons = load("res://assets/generated/abadi_item_icons.svg") as Texture2D
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     _make_farm()
     _load_settings()
@@ -1036,19 +1041,7 @@ func _draw_game_panel() -> void:
         GamePanel.INVENTORY:
             _text_left("کوله‌پشتی", Vector2(365, 225), 19, Color("#f1dfb8"), 520)
             _text_left("بذر موردنظرت را لمس کن تا برای کاشت انتخاب شود.", Vector2(365, 247), 13, Color("#b8c8b3"), 520)
-            var inventory_items: Array[Dictionary] = []
-            for c in crop_catalog:
-                inventory_items.append({"name":"بذر " + str(c["name"]), "count":int(seed_stock.get(str(c["id"]), 0)), "kind":"seed", "id":str(c["id"])})
-            inventory_items.append_array([
-                {"name":"محصول برداشت‌شده", "count":harvest, "kind":"crop"},
-                {"name":"تخم‌مرغ", "count":eggs, "kind":"egg"},
-                {"name":"شیر", "count":milk, "kind":"milk"},
-                {"name":"خوراک دام", "count":feed, "kind":"feed"},
-                {"name":"کود", "count":fertilizer, "kind":"fertilizer"},
-                {"name":"سم دفع آفت", "count":pesticide, "kind":"pesticide"},
-                {"name":"کمپوست", "count":compost, "kind":"compost"},
-                {"name":"پول نقد", "count":money, "kind":"money"}
-            ])
+            var inventory_items := _inventory_items()
             for i in range(inventory_items.size()):
                 var col := i % 3
                 var row := int(i / 3)
@@ -1060,28 +1053,38 @@ func _draw_game_panel() -> void:
                 draw_rect(r, slot_color, true)
                 draw_rect(r, Color("#e3c27b", 0.95) if is_selected else Color(0.78, 0.69, 0.49, 0.42), false, 1.5 if is_selected else 1.0)
                 draw_rect(Rect2(r.position + Vector2(7, 7), Vector2(42, 42)), Color("#d2b56e", 0.16), true)
-                var icon_tint := Color("#d8b86c")
-                if str(item["kind"]) == "seed":
-                    match str(item["id"]):
-                        "corn": icon_tint = Color("#e5c34f")
-                        "pumpkin": icon_tint = Color("#df8b45")
-                        "turnip": icon_tint = Color("#c7a2d8")
-                        _: icon_tint = Color("#d8b86c")
-                _draw_inventory_icon(str(item["kind"]), r.position + Vector2(28, 29), icon_tint)
+                _draw_item_icon(str(item["id"]), str(item["kind"]), r.position + Vector2(28, 29), Vector2(44, 44))
                 _text_left(str(item["name"]), Vector2(r.position.x + 56, r.position.y + 23), 13, Color("#e5dcc4"), 124)
                 _text_left("× " + str(item["count"]), Vector2(r.position.x + 56, r.position.y + 46), 17, Color("#fff0c8"), 124)
             _text_left("موجودی ابزار و بذرها در ذخیره بازی نگهداری می‌شود.", Vector2(365, 545), 13, Color("#b8c8b3"), 520)
         GamePanel.SHOP:
-            _text_left("برای خرید، ارتقا و خدمات روستا یکی از گزینه‌ها را انتخاب کن.", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
-            _hud_button(shop_supplies_rect, "خرید بذر و خوراک", Color("#526c43"))
-            _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
-            _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
-            _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
-            _hud_button(shop_vehicle_rect, "خرید خودروی بعدی", Color("#4b5961"))
-            _hud_button(shop_order_rect, "تحویل سفارش", Color("#66513a"))
-            _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
-            _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
-            _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
+            if not shop_services_view:
+                _text_left("برای خرید هر وسیله، تصویر آن را لمس کن.", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
+                var shop_items := _shop_items()
+                for i in range(shop_items.size()):
+                    var col := i % 3
+                    var row := int(i / 3)
+                    var r := Rect2(350 + col * 190, 232 + row * 96, 180, 86)
+                    var item: Dictionary = shop_items[i]
+                    draw_rect(r, Color("#20382b"), true)
+                    draw_rect(r, Color("#c7a45e", 0.8), false, 1.2)
+                    draw_rect(Rect2(r.position + Vector2(6, 6), Vector2(72, 72)), Color("#d2b56e", 0.12), true)
+                    _draw_item_icon(str(item["id"]), str(item["kind"]), r.position + Vector2(42, 42), Vector2(62, 62))
+                    _text_left(str(item["name"]), r.position + Vector2(84, 31), 13, Color("#fff0c8"), 90)
+                    _text_left(str(item["amount"]) + " عدد  •  " + str(item["price"]) + " تومان", r.position + Vector2(84, 57), 11, Color("#d9c18a"), 92)
+                _hud_button(shop_back_to_items_rect, "خدمات دیگر فروشگاه", Color("#526c43"))
+            else:
+                _text_left("خدمات و توسعه‌های روستا", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
+                _hud_button(shop_supplies_rect, "خرید بذر و خوراک", Color("#526c43"))
+                _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
+                _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
+                _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
+                _hud_button(shop_vehicle_rect, "خرید خودروی بعدی", Color("#4b5961"))
+                _hud_button(shop_order_rect, "تحویل سفارش", Color("#66513a"))
+                _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
+                _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
+                _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
+                _hud_button(shop_back_to_items_rect, "بازگشت به بذر و لوازم", Color("#526c43"))
         GamePanel.JOURNAL:
             if show_help:
                 _text_left("راهنمای آبادی", Vector2(365, 220), 17, Color("#d8d0bc"), 520)
@@ -1122,44 +1125,88 @@ func _draw_game_panel() -> void:
             _text_left("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
             _draw_minimap()
 
+func _inventory_items() -> Array[Dictionary]:
+    var items: Array[Dictionary] = []
+    for c in crop_catalog:
+        items.append({"name":"بذر " + str(c["name"]), "count":int(seed_stock.get(str(c["id"]), 0)), "kind":"seed", "id":str(c["id"])})
+    items.append_array([
+        {"name":"محصول برداشت‌شده", "count":harvest, "kind":"crop", "id":"crop"},
+        {"name":"تخم‌مرغ", "count":eggs, "kind":"egg", "id":"egg"},
+        {"name":"شیر", "count":milk, "kind":"milk", "id":"milk"},
+        {"name":"خوراک دام", "count":feed, "kind":"feed", "id":"feed"},
+        {"name":"کود", "count":fertilizer, "kind":"fertilizer", "id":"fertilizer"},
+        {"name":"سم دفع آفت", "count":pesticide, "kind":"pesticide", "id":"pesticide"},
+        {"name":"کمپوست", "count":compost, "kind":"compost", "id":"compost"},
+        {"name":"پول نقد", "count":money, "kind":"money", "id":"money"}
+    ])
+    return items
+
+func _purchase_shop_item(item: Dictionary) -> void:
+    var cost := int(item["price"])
+    if money < cost:
+        _say("برای خرید %s به %d تومان نیاز داری." % [item["name"], cost])
+        return
+    money -= cost
+    var item_id := str(item["id"])
+    match str(item["kind"]):
+        "seed":
+            seed_stock[item_id] = int(seed_stock.get(item_id, 0)) + int(item["amount"])
+            if item_id == "wheat": seeds = int(seed_stock[item_id])
+        "fertilizer": fertilizer += int(item["amount"])
+        "pesticide": pesticide += int(item["amount"])
+        "compost": compost += int(item["amount"])
+        "feed": feed += int(item["amount"])
+    _say("%s خریدی؛ %d عدد به موجودی اضافه شد." % [item["name"], item["amount"]])
+    _save_game_silent()
+
+func _shop_items() -> Array[Dictionary]:
+    return [
+        {"id":"wheat","name":"بذر گندم","kind":"seed","amount":10,"price":120},
+        {"id":"corn","name":"بذر ذرت","kind":"seed","amount":10,"price":180},
+        {"id":"pumpkin","name":"بذر کدو","kind":"seed","amount":10,"price":220},
+        {"id":"turnip","name":"بذر شلغم","kind":"seed","amount":10,"price":110},
+        {"id":"fertilizer","name":"کود تقویتی","kind":"fertilizer","amount":2,"price":160},
+        {"id":"pesticide","name":"سم دفع آفت","kind":"pesticide","amount":2,"price":180},
+        {"id":"compost","name":"کمپوست","kind":"compost","amount":2,"price":130},
+        {"id":"feed","name":"خوراک دام","kind":"feed","amount":10,"price":100}
+    ]
+
+func _draw_item_icon(item_id: String, kind: String, center: Vector2, size: Vector2) -> void:
+    if item_icons != null:
+        var icon_index := 11
+        match item_id:
+            "wheat": icon_index = 0
+            "corn": icon_index = 1
+            "pumpkin": icon_index = 2
+            "turnip": icon_index = 3
+            "fertilizer": icon_index = 4
+            "pesticide": icon_index = 5
+            "compost": icon_index = 6
+            "feed": icon_index = 7
+            "egg": icon_index = 8
+            "milk": icon_index = 9
+            "crop": icon_index = 10
+            "money": icon_index = 11
+        var source := Rect2(Vector2((icon_index % 4) * 128, int(icon_index / 4) * 128), Vector2(128, 128))
+        draw_texture_rect_region(item_icons, Rect2(center - size * 0.5, size), source, Color.WHITE, false)
+        return
+    _draw_inventory_icon(kind, center, Color("#d8b86c"))
+
 func _draw_inventory_icon(kind: String, center: Vector2, tint: Color) -> void:
-    # Small original pixel-art icons; no platform emoji or external font glyphs required.
     var ink := tint.darkened(0.42)
     match kind:
         "seed":
             draw_colored_polygon(PackedVector2Array([center + Vector2(-12, -8), center + Vector2(12, -8), center + Vector2(9, 12), center + Vector2(-9, 12)]), tint)
             draw_rect(Rect2(center + Vector2(-8, -12), Vector2(16, 5)), ink)
-            draw_line(center + Vector2(-6, -2), center + Vector2(6, -2), Color("#fff0bd"), 2)
-            draw_circle(center + Vector2(0, 5), 2.5, ink)
-        "crop":
-            draw_line(center + Vector2(0, 12), center + Vector2(0, -11), ink, 3)
-            draw_line(center + Vector2(0, 3), center + Vector2(-10, -5), tint, 4)
-            draw_line(center + Vector2(0, -2), center + Vector2(9, -11), tint.lightened(0.12), 4)
-            draw_line(center + Vector2(0, -7), center + Vector2(-6, -15), tint, 3)
-            draw_line(center + Vector2(0, -7), center + Vector2(7, -16), tint, 3)
+            draw_circle(center, 3, ink)
         "egg":
-            draw_ellipse_safe(center + Vector2(0, 1), Vector2(9, 12), Color("#f2e7cb"))
-            draw_circle(center + Vector2(-3, -4), 2, Color("#ffffff", 0.8))
-        "milk":
-            draw_colored_polygon(PackedVector2Array([center + Vector2(-8, -10), center + Vector2(8, -10), center + Vector2(7, 12), center + Vector2(-7, 12)]), Color("#e7e6d9"))
-            draw_rect(Rect2(center + Vector2(-5, -14), Vector2(10, 5)), Color("#9fc5d0"))
-            draw_rect(Rect2(center + Vector2(-6, 0), Vector2(12, 4)), Color("#8ab6c5"))
-        "feed", "fertilizer", "compost":
-            draw_colored_polygon(PackedVector2Array([center + Vector2(-11, -7), center + Vector2(11, -7), center + Vector2(8, 12), center + Vector2(-8, 12)]), tint)
-            draw_line(center + Vector2(-9, -7), center + Vector2(9, -7), ink, 3)
-            draw_line(center + Vector2(-6, 0), center + Vector2(6, 0), Color("#fff0bd"), 2)
-            if kind == "compost":
-                draw_circle(center + Vector2(-3, 5), 2, ink)
-                draw_circle(center + Vector2(4, 4), 2, ink)
-        "pesticide":
-            draw_rect(Rect2(center + Vector2(-7, -8), Vector2(14, 20)), tint)
-            draw_rect(Rect2(center + Vector2(-4, -13), Vector2(8, 6)), ink)
-            draw_rect(Rect2(center + Vector2(-5, -1), Vector2(10, 6)), Color("#e8e4cb"))
-        "money":
-            draw_circle(center + Vector2(0, 1), 12, Color("#b58c3f"))
-            draw_circle(center + Vector2(0, 1), 8, Color("#efd17b"))
-            draw_line(center + Vector2(-3, -4), center + Vector2(3, -4), ink, 2)
-            draw_line(center + Vector2(0, -5), center + Vector2(0, 8), ink, 2)
+            draw_ellipse_safe(center, Vector2(9, 12), Color("#f2e7cb"))
+        "milk", "fertilizer", "pesticide", "compost", "feed":
+            draw_rect(Rect2(center + Vector2(-9, -12), Vector2(18, 24)), tint)
+        "crop":
+            draw_line(center + Vector2(0, 12), center + Vector2(0, -12), ink, 3)
+            draw_line(center + Vector2(0, 2), center + Vector2(-10, -8), tint, 4)
+            draw_line(center + Vector2(0, -3), center + Vector2(9, -12), tint, 4)
         _:
             draw_circle(center, 10, tint)
 
@@ -1181,15 +1228,27 @@ func _handle_panel_input(pos: Vector2) -> void:
         return
     match active_panel:
         GamePanel.SHOP:
-            if shop_supplies_rect.has_point(pos): _buy_supplies()
-            elif shop_animal_rect.has_point(pos): _buy_animal()
-            elif shop_land_rect.has_point(pos): _buy_land()
-            elif shop_building_rect.has_point(pos): _buy_building()
-            elif shop_vehicle_rect.has_point(pos): _buy_next_vehicle()
-            elif shop_order_rect.has_point(pos): _deliver_order()
-            elif shop_refuel_rect.has_point(pos): _refuel()
-            elif shop_repair_rect.has_point(pos): _repair_vehicle()
-            elif shop_upgrade_rect.has_point(pos): _upgrade_vehicle()
+            if shop_back_to_items_rect.has_point(pos):
+                shop_services_view = not shop_services_view
+            elif not shop_services_view:
+                var shop_items := _shop_items()
+                for i in range(shop_items.size()):
+                    var col := i % 3
+                    var row := int(i / 3)
+                    var r := Rect2(350 + col * 190, 232 + row * 96, 180, 86)
+                    if r.has_point(pos):
+                        _purchase_shop_item(shop_items[i])
+                        return
+            else:
+                if shop_supplies_rect.has_point(pos): _buy_supplies()
+                elif shop_animal_rect.has_point(pos): _buy_animal()
+                elif shop_land_rect.has_point(pos): _buy_land()
+                elif shop_building_rect.has_point(pos): _buy_building()
+                elif shop_vehicle_rect.has_point(pos): _buy_next_vehicle()
+                elif shop_order_rect.has_point(pos): _deliver_order()
+                elif shop_refuel_rect.has_point(pos): _refuel()
+                elif shop_repair_rect.has_point(pos): _repair_vehicle()
+                elif shop_upgrade_rect.has_point(pos): _upgrade_vehicle()
         GamePanel.JOURNAL:
             if journal_reward_rect.has_point(pos): _claim_daily_reward()
             elif journal_order_rect.has_point(pos): _deliver_order()
@@ -1200,14 +1259,35 @@ func _handle_panel_input(pos: Vector2) -> void:
                 show_help = not show_help
                 achievements_visible = false
         GamePanel.INVENTORY:
-            for i in range(crop_catalog.size()):
+            var inventory_items := _inventory_items()
+            for i in range(inventory_items.size()):
                 var col := i % 3
                 var row := int(i / 3)
                 var slot := Rect2(350 + col * 198, 263 + row * 66, 186, 58)
                 if slot.has_point(pos):
-                    selected_crop = i
-                    var crop: Dictionary = crop_catalog[i]
-                    _say("بذر %s انتخاب شد؛ موجودی: %d" % [crop["name"], int(seed_stock.get(str(crop["id"]), 0))])
+                    var item: Dictionary = inventory_items[i]
+                    var kind := str(item["kind"])
+                    if kind == "seed":
+                        var crop_id := str(item["id"])
+                        var count := int(seed_stock.get(crop_id, 0))
+                        if count <= 0:
+                            _say("از این بذر موجودی نداری؛ از فروشگاه تهیه کن.")
+                            return
+                        for crop_index in range(crop_catalog.size()):
+                            if str(crop_catalog[crop_index]["id"]) == crop_id:
+                                selected_crop = crop_index
+                                break
+                        selected_tool = "plant"
+                        active_panel = GamePanel.NONE
+                        _say("بذر %s انتخاب شد؛ حالا زمین شخم‌خورده را لمس کن." % item["name"])
+                    elif kind == "fertilizer":
+                        selected_tool = "fertilize"; active_panel = GamePanel.NONE; _say("کود انتخاب شد؛ زمین در حال رشد را لمس کن.")
+                    elif kind == "pesticide":
+                        selected_tool = "spray"; active_panel = GamePanel.NONE; _say("سم انتخاب شد؛ زمین آلوده را لمس کن.")
+                    elif kind == "compost":
+                        selected_tool = "compost"; active_panel = GamePanel.NONE; _say("کمپوست انتخاب شد؛ قطعه موردنظر را لمس کن.")
+                    else:
+                        _say(str(item["name"]) + " در کوله‌پشتی انتخاب شد.")
                     return
         GamePanel.MAP:
             pass
@@ -1395,12 +1475,11 @@ func _draw_touch_controls() -> void:
     draw_circle(joystick_center, 59, Color(0.035, 0.07, 0.06, 0.42))
     draw_circle(joystick_center, 48, Color(0.74, 0.82, 0.68, 0.12))
     draw_circle(joystick_center + touch_move * 30.0, 23, Color(0.92, 0.93, 0.82, 0.78))
-    # A compact farming toolbar: bag, three core tools, selected seed and shop.
+    # Select a seed in the backpack, then tap a ploughed tile to plant it.
     _hud_button(bag_button_rect, "کوله‌پشتی", Color("#465b48"))
-    _hud_button(tool_plant_rect, "کاشت", Color("#526c43"), selected_tool == "plant")
     _hud_button(tool_water_rect, "آبیاری", Color("#405b70"), selected_tool == "water")
     _hud_button(tool_harvest_rect, "برداشت", Color("#80633d"), selected_tool == "harvest")
-    _hud_button(tool_crop_rect, "بذر: " + str(crop_catalog[selected_crop]["name"]), Color("#526c43"))
+    _text_left("بذر: " + str(crop_catalog[selected_crop]["name"]), Vector2(590, 665), 15, Color("#fff0c8"), 150)
     _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
     _hud_button(vehicle_toggle_rect, "سوار / پیاده", Color("#4b5961"))
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
@@ -1442,7 +1521,6 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
             KEY_ESCAPE: screen_state = ScreenState.PAUSED; active_panel = GamePanel.NONE; _save_game_silent()
-            KEY_1: selected_tool = "plant"; _say("ابزار کاشت انتخاب شد.")
             KEY_2: selected_tool = "water"; _say("ابزار آبیاری انتخاب شد.")
             KEY_3: selected_tool = "harvest"; _say("ابزار برداشت انتخاب شد.")
             KEY_4: selected_tool = "fertilize"; _say("ابزار کود انتخاب شد.")
@@ -1494,8 +1572,6 @@ func _handle_game_pointer(pos: Vector2) -> void:
         active_panel = GamePanel.JOURNAL
     elif world_map_button_rect.has_point(pos):
         active_panel = GamePanel.MAP
-    elif tool_plant_rect.has_point(pos):
-        selected_tool = "plant"
     elif tool_water_rect.has_point(pos):
         selected_tool = "water"
     elif tool_harvest_rect.has_point(pos):
@@ -1506,8 +1582,6 @@ func _handle_game_pointer(pos: Vector2) -> void:
         selected_tool = "spray"
     elif tool_compost_rect.has_point(pos):
         selected_tool = "compost"
-    elif tool_crop_rect.has_point(pos):
-        _cycle_crop_selection()
     elif vehicle_toggle_rect.has_point(pos):
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
