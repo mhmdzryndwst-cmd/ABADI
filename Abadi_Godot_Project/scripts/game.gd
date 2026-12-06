@@ -456,40 +456,54 @@ func _draw_menu_screen() -> void:
     var size := get_viewport_rect().size
     var center := size * 0.5
     draw_rect(Rect2(Vector2.ZERO, size), Color("#07110f"))
-    # Subtle animated cinematic backdrop.
+    # Dimmed illustrated farm landscape behind the menu.
+    draw_colored_polygon(PackedVector2Array([Vector2(0, 420), Vector2(250, 350), Vector2(520, 430), Vector2(820, 345), Vector2(1280, 420), Vector2(1280, 720), Vector2(0, 720)]), Color("#10251b"))
+    draw_colored_polygon(PackedVector2Array([Vector2(0, 520), Vector2(260, 455), Vector2(520, 520), Vector2(840, 445), Vector2(1280, 530), Vector2(1280, 720), Vector2(0, 720)]), Color("#183323"))
+    _draw_atlas_sprite(Vector2i(0, 1), Vector2(145, 430), Vector2(205, 230), Color(0.72, 0.88, 0.72, 0.76))
+    _draw_atlas_sprite(Vector2i(2, 1), Vector2(1125, 455), Vector2(205, 200), Color(0.78, 0.87, 0.77, 0.78))
+    _draw_atlas_sprite(Vector2i(3, 1), Vector2(1045, 610), Vector2(150, 135), Color(0.72, 0.82, 0.72, 0.72))
+    _draw_atlas_sprite(Vector2i(3, 2), Vector2(190, 620), Vector2(150, 105), Color(0.76, 0.86, 0.85, 0.82))
+    _draw_atlas_sprite(Vector2i(5, 2), Vector2(300, 635), Vector2(85, 72), Color(0.82, 0.90, 0.72, 0.75))
+    _draw_atlas_sprite(Vector2i(5, 2), Vector2(965, 640), Vector2(85, 72), Color(0.82, 0.90, 0.72, 0.75))
+
     var menu_particles := 7 if settings_quality == 0 else (12 if settings_quality == 1 else 18)
     for i in range(menu_particles):
         var x := fposmod(float(i) * 91.0 + anim_time * (8.0 + float(i % 4) * 2.0), size.x)
         var y := fposmod(float(i) * 53.0 + sin(anim_time + float(i)) * 30.0, size.y)
-        draw_circle(Vector2(x,y), 1.0 + float(i%3)*0.4, Color(0.86,0.70,0.40,0.16))
-    draw_rect(Rect2(28,28,size.x-56,size.y-56),Color(0.72,0.56,0.29,0.35),false,1.4)
+        draw_circle(Vector2(x, y), 1.0 + float(i % 3) * 0.4, Color(0.86, 0.70, 0.40, 0.16))
+
+    draw_rect(Rect2(28, 28, size.x - 56, size.y - 56), Color(0.72, 0.56, 0.29, 0.35), false, 1.4)
     if screen_state == ScreenState.MAIN_MENU:
-        _center_text("آبادی", Vector2(0,175), 76, Color("#f5d994"))
-        _center_text("ABADI  |  ZARIN STUDIO", Vector2(0,225), 22, Color("#d9c18a"))
-        _menu_button(menu_start_rect,"شروع بازی جدید",Color("#315c45"))
-        _menu_button(menu_continue_rect,"ادامه بازی" if has_save else "هنوز ذخیره‌ای وجود ندارد",Color("#35483d" if has_save else "#252f2a"))
-        _menu_button(menu_settings_rect,"تنظیمات",Color("#34483d"))
-        _menu_button(menu_about_rect,"درباره بازی",Color("#34483d"))
-        _center_text("یک زندگی تازه، از دل زمین",Vector2(0,575),18,Color("#c9bd9e"))
+        draw_rect(Rect2(395, 270, 490, 280), Color(0.025, 0.055, 0.043, 0.82), true)
+        draw_rect(Rect2(395, 270, 490, 280), Color(0.78, 0.63, 0.35, 0.62), false, 1.3)
+        _center_text("آبادی", Vector2(0, 175), 76, Color("#f5d994"))
+        _center_text("ABADI  |  ZARIN STUDIO", Vector2(0, 225), 22, Color("#d9c18a"))
+        _menu_button(menu_start_rect, "شروع بازی جدید", Color("#315c45"))
+        _menu_button(menu_continue_rect, "ادامه بازی" if has_save else "هنوز ذخیره‌ای وجود ندارد", Color("#35483d" if has_save else "#252f2a"))
+        _menu_button(menu_settings_rect, "تنظیمات", Color("#34483d"))
+        _menu_button(menu_about_rect, "درباره بازی", Color("#34483d"))
+        _center_text("یک زندگی تازه، از دل زمین", Vector2(0, 575), 18, Color("#c9bd9e"))
     elif screen_state == ScreenState.SETTINGS:
-        _center_text("تنظیمات بازی",Vector2(0,175),42,Color("#f5d994"))
-        var quality_names := ["پایین","متوسط","بالا"]
-        _menu_button(setting_quality_rect,"کیفیت گرافیک: %s" % quality_names[settings_quality],Color("#34483d"))
-        _menu_button(setting_ui_rect,"اندازه نوشته‌ها: %d%%" % int(settings_ui_scale*100.0),Color("#34483d"))
-        _menu_button(menu_back_rect,"بازگشت",Color("#315c45"))
-        _center_text("کیفیت گرافیک و اندازه رابط کاربری روی همین دستگاه ذخیره می‌شوند.",Vector2(0,650),15,Color("#b9b19d"))
+        _center_text("تنظیمات بازی", Vector2(0, 175), 42, Color("#f5d994"))
+        var quality_names := ["پایین", "متوسط", "بالا"]
+        _menu_button(setting_quality_rect, "کیفیت گرافیک: %s" % quality_names[settings_quality], Color("#34483d"))
+        _menu_button(setting_ui_rect, "اندازه نوشته‌ها: %d%%" % int(settings_ui_scale * 100.0), Color("#34483d"))
+        _menu_button(menu_back_rect, "بازگشت", Color("#315c45"))
+        _center_text("کیفیت گرافیک و اندازه رابط کاربری روی همین دستگاه ذخیره می‌شوند.", Vector2(0, 650), 15, Color("#b9b19d"))
     elif screen_state == ScreenState.ABOUT:
-        _center_text("درباره آبادی",Vector2(0,180),42,Color("#f5d994"))
-        _center_text("یک شبیه‌ساز زندگی روستایی از ZARIN STUDIO",Vector2(0,285),23,Color.WHITE)
-        _center_text("کشت، برداشت، دامداری، تجارت و رانندگی",Vector2(0,335),20,Color("#d8d0bc"))
-        _center_text("نسخه توسعه‌ای — اطلاعات بازی به‌صورت محلی ذخیره می‌شود",Vector2(0,400),17,Color("#d8b978"))
-        _menu_button(menu_back_rect,"بازگشت",Color("#315c45"))
+        _center_text("درباره آبادی", Vector2(0, 180), 42, Color("#f5d994"))
+        _center_text("یک شبیه‌ساز زندگی روستایی از ZARIN STUDIO", Vector2(0, 285), 23, Color.WHITE)
+        _center_text("کشت، برداشت، دامداری، تجارت و رانندگی", Vector2(0, 335), 20, Color("#d8d0bc"))
+        _center_text("نسخه توسعه‌ای — اطلاعات بازی به‌صورت محلی ذخیره می‌شود", Vector2(0, 400), 17, Color("#d8b978"))
+        _menu_button(menu_back_rect, "بازگشت", Color("#315c45"))
     elif screen_state == ScreenState.PAUSED:
-        _center_text("بازی متوقف شد",Vector2(0,180),44,Color("#f5d994"))
-        _menu_button(menu_start_rect,"ادامه بازی",Color("#315c45"))
-        _menu_button(menu_continue_rect,"ذخیره بازی",Color("#35483d"))
-        _menu_button(menu_settings_rect,"تنظیمات",Color("#34483d"))
-        _menu_button(menu_back_rect,"بازگشت به منوی اصلی",Color("#5a3d32"))
+        draw_rect(Rect2(395, 270, 490, 310), Color(0.025, 0.055, 0.043, 0.88), true)
+        draw_rect(Rect2(395, 270, 490, 310), Color(0.78, 0.63, 0.35, 0.62), false, 1.3)
+        _center_text("بازی متوقف شد", Vector2(0, 180), 44, Color("#f5d994"))
+        _menu_button(menu_start_rect, "ادامه بازی", Color("#315c45"))
+        _menu_button(menu_continue_rect, "ذخیره بازی", Color("#35483d"))
+        _menu_button(menu_settings_rect, "تنظیمات", Color("#34483d"))
+        _menu_button(menu_back_rect, "بازگشت به منوی اصلی", Color("#5a3d32"))
 
 func _menu_button(rect: Rect2, label: String, color: Color) -> void:
     draw_rect(rect, color, true)
