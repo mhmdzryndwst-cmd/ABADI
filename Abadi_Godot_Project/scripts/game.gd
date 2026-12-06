@@ -776,6 +776,22 @@ func _draw_farm() -> void:
     for i in range(crop_cells.size()):
         var p := _world_point(Vector2(crop_cells[i]))
         _draw_ground_tile(Vector2i(2, 0), p)
+        # Fine furrows and a soft rim make each plot read as cultivated soil.
+        var soil_edge := Color("#a98759", 0.62)
+        var diamond := [p + Vector2(0, -27), p + Vector2(55, 0), p + Vector2(0, 27), p + Vector2(-55, 0)]
+        for edge in range(4):
+            draw_line(diamond[edge], diamond[(edge + 1) % 4], soil_edge, 1.0, true)
+        if crop_stage[i] == 0:
+            var furrow := Color("#3d3024", 0.48)
+            for row in range(3):
+                var y := -9.0 + float(row) * 9.0
+                draw_line(p + Vector2(-28, y), p + Vector2(0, y + 9.0), furrow, 1.5, true)
+                draw_line(p + Vector2(0, y + 9.0), p + Vector2(28, y), furrow, 1.5, true)
+        # Soil condition is visible at a glance without opening a separate panel.
+        var soil_ratio := clampf(float(soil_quality[i]) / 100.0, 0.0, 1.0)
+        var soil_color := Color("#8ab56b").lerp(Color("#c58c4d"), 1.0 - soil_ratio)
+        draw_rect(Rect2(p + Vector2(-19, 18), Vector2(38, 3)), Color("#30271f", 0.72), true)
+        draw_rect(Rect2(p + Vector2(-19, 18), Vector2(38.0 * soil_ratio, 3)), soil_color, true)
         if crop_stage[i] > 0:
             var stage_cell := Vector2i(4 + crop_stage[i], 0)
             var crop_tint := Color.WHITE
@@ -783,6 +799,9 @@ func _draw_farm() -> void:
             elif crop_kind[i] == "pumpkin": crop_tint = Color(1.0, 0.68, 0.38)
             elif crop_kind[i] == "turnip": crop_tint = Color(0.83, 0.72, 0.94)
             _draw_atlas_sprite(stage_cell, p + Vector2(0, -15), Vector2(62, 62), crop_tint)
+            var growth_ratio := 1.0 if crop_stage[i] >= 3 else clampf(crop_timer[i] / 22.0, 0.0, 1.0)
+            draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36, 4)), Color("#30271f", 0.82), true)
+            draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36.0 * growth_ratio, 4)), Color("#d8c477"), true)
             if watered[i]:
                 draw_circle(p + Vector2(30, 8), 3.0, Color("#77b9d1"))
             if crop_pest[i] > 0 or crop_disease[i] > 0:
