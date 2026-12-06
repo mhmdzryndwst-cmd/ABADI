@@ -798,8 +798,8 @@ func _draw_farm() -> void:
             if crop_kind[i] == "corn": crop_tint = Color(1.0, 0.91, 0.55)
             elif crop_kind[i] == "pumpkin": crop_tint = Color(1.0, 0.68, 0.38)
             elif crop_kind[i] == "turnip": crop_tint = Color(0.83, 0.72, 0.94)
-            _draw_atlas_sprite(stage_cell, p + Vector2(0, -15), Vector2(62, 62), crop_tint)
             var growth_ratio := 1.0 if crop_stage[i] >= 3 else clampf(crop_timer[i] / 22.0, 0.0, 1.0)
+            _draw_crop_plant(p, crop_kind[i], crop_stage[i], growth_ratio)
             draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36, 4)), Color("#30271f", 0.82), true)
             draw_rect(Rect2(p + Vector2(-18, 24), Vector2(36.0 * growth_ratio, 4)), Color("#d8c477"), true)
             if watered[i]:
@@ -808,6 +808,74 @@ func _draw_farm() -> void:
                 var health_color := Color("#e7bd54") if crop_pest[i] > 0 else Color("#b58ad4")
                 draw_circle(p + Vector2(0, -48), 5.0 + float(maxi(crop_pest[i], crop_disease[i])), health_color)
                 draw_circle(p + Vector2(0, -48), 2.0, Color("#342c24"))
+
+
+func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: float) -> void:
+    var height := 13.0 + float(stage) * 9.0 + growth_ratio * 5.0
+    var top := base + Vector2(0, -height)
+    draw_ellipse_safe(base + Vector2(0, 5), Vector2(19, 5), Color(0.10, 0.12, 0.07, 0.24))
+    var stem := Color("#547c3c")
+    var leaf := Color("#78a94e")
+    var leaf_light := Color("#a5c96a")
+    match crop_id:
+        "wheat":
+            for stalk in range(3):
+                var offset := float(stalk - 1) * 7.0
+                var lean := float(stalk - 1) * 3.0
+                draw_line(base + Vector2(offset, 2), top + Vector2(lean, 0), stem, 2.2, true)
+                _draw_crop_leaf(base + Vector2(offset * 0.7, -height * 0.38), -2.55 + float(stalk) * 0.18, 12.0, leaf)
+                _draw_crop_leaf(base + Vector2(offset * 0.7, -height * 0.62), -0.55 + float(stalk) * 0.12, 11.0, leaf_light)
+                if stage >= 2:
+                    for grain in range(4):
+                        var grain_pos := top + Vector2(lean + float(grain % 2) * 3.0 - 1.5, 5.0 + float(grain) * 3.0)
+                        draw_circle(grain_pos, 2.1, Color("#d8b45a"))
+        "corn":
+            draw_line(base + Vector2(0, 2), top, stem, 4.0, true)
+            _draw_crop_leaf(base + Vector2(-1, -height * 0.35), -2.75, 23.0, leaf)
+            _draw_crop_leaf(base + Vector2(1, -height * 0.55), -0.35, 25.0, leaf_light)
+            _draw_crop_leaf(base + Vector2(0, -height * 0.72), -2.25, 17.0, leaf)
+            if stage >= 2:
+                var cob := Rect2(base + Vector2(4, -height * 0.62), Vector2(8, 19))
+                draw_rect(cob, Color("#e8c34f"), true)
+                draw_line(cob.position + Vector2(2, 3), cob.position + Vector2(2, 16), Color("#fff0a0"), 1.2)
+                draw_line(cob.position + Vector2(6, 3), cob.position + Vector2(6, 16), Color("#bd8e35"), 1.0)
+        "pumpkin":
+            draw_line(base + Vector2(-13, 1), base + Vector2(13, -3), stem, 2.8, true)
+            _draw_crop_leaf(base + Vector2(-8, -height * 0.42), -2.8, 19.0, leaf)
+            _draw_crop_leaf(base + Vector2(8, -height * 0.52), -0.25, 21.0, leaf_light)
+            if stage >= 3:
+                var fruit := base + Vector2(0, -12)
+                draw_circle(fruit, 11.0, Color("#e78b35"))
+                draw_circle(fruit + Vector2(-5, 0), 7.0, Color("#f3a448"))
+                draw_circle(fruit + Vector2(5, 0), 7.0, Color("#d8752b"))
+                draw_line(fruit + Vector2(0, -10), fruit + Vector2(1, -15), stem, 3.0, true)
+        "turnip":
+            draw_line(base + Vector2(0, 1), top, stem, 2.8, true)
+            _draw_crop_leaf(base + Vector2(-1, -height * 0.35), -2.7, 18.0, leaf)
+            _draw_crop_leaf(base + Vector2(1, -height * 0.48), -0.4, 20.0, leaf_light)
+            _draw_crop_leaf(base + Vector2(0, -height * 0.65), -1.7, 17.0, leaf)
+            if stage >= 3:
+                draw_circle(base + Vector2(0, -4), 9.0, Color("#e6d9e8"))
+                draw_circle(base + Vector2(-2, -7), 5.0, Color("#f4eaf0"))
+                draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 3), base + Vector2(3, 3), base + Vector2(0, 12)]), Color("#d8c6dc"))
+    if stage >= 3:
+        draw_circle(base + Vector2(-13, -2), 2.0, Color("#f3d982", 0.85))
+        draw_circle(base + Vector2(14, -8), 1.7, Color("#f3d982", 0.75))
+
+
+func _draw_crop_leaf(origin: Vector2, angle: float, length: float, color: Color) -> void:
+    var direction := Vector2(cos(angle), sin(angle))
+    var normal := Vector2(-direction.y, direction.x)
+    var tip := origin + direction * length
+    var points := PackedVector2Array()
+    points.append(origin - normal * 2.4)
+    points.append(origin + direction * (length * 0.48) - normal * 4.0)
+    points.append(tip)
+    points.append(origin + direction * (length * 0.52) + normal * 4.0)
+    points.append(origin + normal * 2.4)
+    draw_colored_polygon(points, color)
+    draw_line(origin, tip, Color("#d0d98a", 0.65), 0.8, true)
+
 
 func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
     var pts := PackedVector2Array()
