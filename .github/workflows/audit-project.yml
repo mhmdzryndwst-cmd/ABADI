@@ -1,9 +1,11 @@
 name: Audit ABADI source (no APK)
 # Validate the farming-focused source without producing an APK.
 
+# Keep only the newest audit for a branch; superseded queued commits do not
+# need to consume a runner after a newer source revision has arrived.
 concurrency:
-  group: abadi-source-audit-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: abadi-source-audit-${{ github.ref }}
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
