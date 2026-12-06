@@ -2864,5 +2864,10 @@ func _load_game() -> void:
         var timers: Array = _safe_loaded_array(parsed.get("crop_timer", []))
         var water_data: Array = _safe_loaded_array(parsed.get("watered", []))
         for i in range(mini(crop_stage.size(),stages.size())): crop_stage[i]=int(stages[i])
+        # Saves created before typed crop inventories only contained wheat crops.
+        # Restore that implicit type so legacy planted plots remain harvestable and sellable.
+        for i in range(mini(crop_kind.size(),stages.size())):
+            if crop_stage[i] > 0:
+                crop_kind[i] = "wheat"
         for i in range(mini(crop_timer.size(),timers.size())): crop_timer[i]=float(timers[i])
         for i in range(mini(watered.size(),water_data.size())): watered[i]=bool(water_data[i])

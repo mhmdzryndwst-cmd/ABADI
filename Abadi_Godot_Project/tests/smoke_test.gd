@@ -630,6 +630,37 @@ func _run_tests() -> void:
     game.set("money", 4321)
     game.call("_load_game")
     if not _expect(int(game.get("money")) == 4321 and not bool(game.get("has_save")), "Future-schema save must be refused without changing current progress"): return
+
+    # Legacy saves used untyped crop arrays; restore their implicit wheat type.
+    var legacy_save := FileAccess.open("user://rural_life_save.json", FileAccess.WRITE)
+    if not _expect(legacy_save != null, "Test should be able to create a legacy save"): return
+    legacy_save.store_string(JSON.stringify({
+        "schema_version":1,
+        "money":1234,
+        "day":3,
+        "seeds":9,
+        "harvest":6,
+        "crop_stage":[2],
+        "crop_timer":[4.5],
+        "watered":[true],
+        "owned_vehicles":[0],
+        "vehicle_index":0
+    }))
+    legacy_save.close()
+    game.call("_load_game")
+    if not _expect(int(game.get("money")) == 1234 and int(game.get("day")) == 3, "Legacy save money and day should migrate"): return
+    if not _expect(int((game.get("seed_stock") as Dictionary).get("wheat", -1)) == 9 and int((game.get("harvest_stock") as Dictionary).get("wheat", -1)) == 6, "Legacy untyped seed and harvest totals should migrate to wheat stock"): return
+    if not _expect(int((game.get("crop_stage") as Array)[0]) == 2 and is_equal_approx(float((game.get("crop_timer") as Array)[0]), 4.5) and bool((game.get("watered") as Array)[0]), "Legacy crop growth and watering state should be restored"): return
+    if not _expect(str((game.get("crop_kind") as Array)[0]) == "wheat", "Legacy planted crops should be assigned their original wheat type"): return
+    if not _expect(bool(game.get("tutorial_completed")), "Legacy saves should not restart the first-time tutorial"): return
+    var legacy_stages: Array = game.get("crop_stage")
+    legacy_stages[0] = 3
+    game.set("crop_stage", legacy_stages)
+    game.set("selected_tool", "harvest")
+    game.call("_apply_tool", 0)
+    var migrated_stock: Dictionary = game.get("harvest_stock")
+    if not _expect(int(migrated_stock.get("wheat", 0)) > 6 and not migrated_stock.has(""), "A migrated legacy crop should harvest into typed wheat stock, not an invalid empty key"): return
+    if not _expect(int(game.call("_typed_crop_stock_total", migrated_stock)) >= 0, "Harvested legacy inventory should remain valid for later loading and sale"): return
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))
 
