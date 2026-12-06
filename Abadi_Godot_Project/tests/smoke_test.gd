@@ -960,6 +960,97 @@ func _run_tests() -> void:
     if not _expect(int(game.get("daily_earned")) == 0 and not bool(game.get("daily_reward_claimed")), "Day rollover should reset daily sales and reward eligibility"): return
     if not _expect(int(game.get("weather_state")) == 1, "The new day should apply its deterministic weather cycle"): return
 
+    # Crop catalog prices, yields and seasonal compatibility.
+    game.set("market_price", 125)
+    if not _expect(int(game.call("_crop_market_value", "wheat", 2)) == 250, "Wheat market value should scale from its catalog price"): return
+    if not _expect(int(game.call("_crop_market_value", "corn", 2)) == 330, "Corn market value should use its distinct catalog price"): return
+    if not _expect(int(game.call("_crop_market_value", "pumpkin", 2)) == 440, "Pumpkin market value should use its distinct catalog price"): return
+    if not _expect(int(game.call("_crop_market_value", "turnip", 2)) == 210, "Turnip market value should use its distinct catalog price"): return
+    if not _expect((game.call("_crop_data", "wheat")["seasons"] as Array).has(0) and not (game.call("_crop_data", "wheat")["seasons"] as Array).has(1), "Wheat should be seasonally suited to spring and autumn only"): return
+    if not _expect((game.call("_crop_data", "corn")["seasons"] as Array) == [1], "Corn should be a summer crop"): return
+    if not _expect((game.call("_crop_data", "pumpkin")["seasons"] as Array) == [2], "Pumpkin should be an autumn crop"): return
+    if not _expect((game.call("_crop_data", "turnip")["seasons"] as Array) == [0, 1, 3], "Turnip should remain suited to spring, summer and winter"): return
+
+    # Empty plots must reject care items without consuming inventory.
+    var empty_plot := 2
+    game.set("fertilizer", 2)
+    game.set("pesticide", 2)
+    game.set("compost", 2)
+    game.set("selected_tool", "water")
+    game.call("_apply_tool", empty_plot)
+    if not _expect(not bool((game.get("watered") as Array)[empty_plot]), "Watering an empty plot must not mark it as watered"): return
+    game.set("selected_tool", "fertilize")
+    game.call("_apply_tool", empty_plot)
+    if not _expect(int(game.get("fertilizer")) == 2, "Fertilizer must not be consumed on an empty plot"): return
+    game.set("selected_tool", "spray")
+    game.call("_apply_tool", empty_plot)
+    if not _expect(int(game.get("pesticide")) == 2, "Pesticide must not be consumed when no crop has pests or disease"): return
+    game.set("selected_tool", "compost")
+    game.call("_apply_tool", empty_plot)
+    if not _expect(int(game.get("compost")) == 2, "Compost must not be consumed on an empty plot"): return
+
+    # Farm status summarizes ready crops, growing crops, moisture and poor soil independently.
+    var status_stages: Array = game.get("crop_stage")
+    var status_watered: Array = game.get("watered")
+    var status_soil: Array = game.get("soil_quality")
+    status_stages[0] = 3
+    status_stages[1] = 1
+    status_stages[2] = 0
+    status_watered[0] = true
+    status_watered[1] = false
+    status_watered[2] = true
+    status_soil[0] = 30
+    status_soil[1] = 40
+    status_soil[2] = 70
+    game.set("crop_stage", status_stages)
+    game.set("watered", status_watered)
+    game.set("soil_quality", status_soil)
+    var detailed_status: Dictionary = game.call("_farm_status")
+    if not _expect(int(detailed_status["ready"]) == 1 and int(detailed_status["growing"]) == 1, "Farm status should separate mature crops from growing crops"): return
+    if not _expect(int(detailed_status["moist"]) == 2 and int(detailed_status["poor_soil"]) == 2, "Farm status should independently count watered plots and poor soil"): return
+
+    # A rainy day automatically waters only growing crops, never mature ones.
+    game.set("day", 10)
+    game.set("watered", [false, false] + (game.get("watered") as Array).slice(2))
+    game.call("_set_daily_weather")
+    if not _expect(int(game.get("weather_state")) == 2, "Day ten should produce the deterministic rainy weather state"): return
+    if not _expect(bool((game.get("watered") as Array)[1]) and not bool((game.get("watered") as Array)[0]), "Rain should water growing crops while leaving mature plots unchanged"): return
+
+    # Animal production consumes only the feed allocated to animals and applies care bonuses.
+    game.set("chickens", 2)
+    game.set("cows", 1)
+    game.set("feed", 3)
+    game.set("animal_happiness", 100)
+    game.set("eggs", 0)
+    game.set("milk", 0)
+    if not _expect(bool(game.call("_produce_animal_goods")), "Animal production should report a successful persisted production cycle"): return
+    if not _expect(int(game.get("feed")) == 0 and int(game.get("eggs")) == 3 and int(game.get("milk")) == 1, "Fully fed animals should consume three rations and receive the maximum care production bonus"): return
+    game.set("chickens", 1)
+    game.set("cows", 2)
+    game.set("feed", 1)
+    game.set("eggs", 0)
+    game.set("milk", 0)
+    game.call("_produce_animal_goods")
+    if not _expect(int(game.get("feed")) == 0 and int(game.get("eggs")) == 0 and int(game.get("milk")) == 1, "Partial feed should be allocated proportionally to the animal type with the larger remainder"): return
+    game.call("_produce_animal_goods")
+    if not _expect(int(game.get("feed")) == 0 and int(game.get("milk")) == 1, "Animals without feed must not produce additional goods"): return
+
+    # Haji Reza friendship increases at most once per in-game day and is capped.
+    game.set("day", 3)
+    game.set("villager_friendship", 0)
+    game.set("villager_last_chat_day", -1)
+    game.call("_talk_to_villager")
+    if not _expect(int(game.get("villager_friendship")) == 1 and int(game.get("villager_last_chat_day")) == 3, "First daily conversation should increase friendship and record the day"): return
+    game.call("_talk_to_villager")
+    if not _expect(int(game.get("villager_friendship")) == 1, "Repeated conversation on the same day must not increase friendship"): return
+    game.set("day", 4)
+    game.call("_talk_to_villager")
+    if not _expect(int(game.get("villager_friendship")) == 2, "A new day's conversation should increase friendship again"): return
+    game.set("day", 5)
+    game.set("villager_friendship", 30)
+    game.call("_talk_to_villager")
+    if not _expect(int(game.get("villager_friendship")) == 30, "Villager friendship must never exceed its level cap of thirty"): return
+
     # Menu transitions and touch joystick must remain responsive across UI states.
     game.set("screen_state", 0)
     game.call("_handle_menu_input", (game.get("menu_settings_rect") as Rect2).get_center())
