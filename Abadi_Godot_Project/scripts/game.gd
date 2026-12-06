@@ -612,23 +612,105 @@ func _start_new_game() -> void:
     if FileAccess.file_exists(SAVE_PATH):
         var old := FileAccess.open(SAVE_PATH, FileAccess.READ)
         if old:
+            var previous_text := old.get_as_text()
+            old.close()
             var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
             if backup:
-                backup.store_string(old.get_as_text())
-    player_pos=Vector2.ZERO; money=1200; seeds=12; seed_stock={"wheat":12,"corn":0,"pumpkin":0,"turnip":0}; selected_crop=0; fertilizer=4; pesticide=3; compost=4; harvest=0; harvest_stock={"wheat":0,"corn":0,"pumpkin":0,"turnip":0}; cargo_stock={"wheat":0,"corn":0,"pumpkin":0,"turnip":0}; fuel=78.0; day=1; clock=8.0
-    truck_pos=Vector2(3,2); truck_angle=0.0; in_vehicle=false; vehicle_index=0
-    owned_vehicles=[0]; vehicle_damage=0.0; cargo=0; carried_eggs=0; carried_milk=0
-    land_level=0; feed=8; daily_goal=3000; daily_earned=0; daily_reward_claimed=false
-    market_price=CROP_SELL_PRICE; completed_days=0; reputation=0; mission_index=0; mission_progress=0
-    chickens=0; cows=0; eggs=0; milk=0; buildings_owned.clear(); order_index=0; order_progress=0
-    vehicle_engine_level=0; vehicle_capacity_level=0; vehicle_fuel_level=0
-    tutorial_step=0; tutorial_completed=false
-    villager_friendship=0; villager_last_chat_day=-1
-    weather_state=0; lifetime_harvested=0; lifetime_sales=0
-    achievements_visible=false; achievement_claimed=[false,false,false,false,false,false]
-    crop_cells.clear(); crop_stage.clear(); crop_timer.clear(); watered.clear(); crop_kind.clear(); crop_fertilized.clear(); crop_quality.clear(); crop_pest.clear(); crop_disease.clear(); soil_quality.clear()
-    _make_farm(); _make_traffic(); _save_game_silent()
-    screen_state=ScreenState.PLAYING
+                backup.store_string(previous_text)
+                backup.flush()
+                backup.close()
+
+    # Reset all gameplay state so a new farm never inherits progress from
+    # the previous save (including animal care timers and transient UI state).
+    player_pos = Vector2.ZERO
+    money = 1200
+    seeds = 12
+    seed_stock = {"wheat":12,"corn":0,"pumpkin":0,"turnip":0}
+    selected_crop = 0
+    selected_tool = "plant"
+    fertilizer = 4
+    pesticide = 3
+    compost = 4
+    harvest = 0
+    harvest_stock = {"wheat":0,"corn":0,"pumpkin":0,"turnip":0}
+    cargo_stock = {"wheat":0,"corn":0,"pumpkin":0,"turnip":0}
+    fuel = 78.0
+    day = 1
+    clock = 8.0
+    truck_pos = Vector2(3, 2)
+    truck_angle = 0.0
+    truck_speed = 0.0
+    in_vehicle = false
+    vehicle_index = 0
+    owned_vehicles = [0]
+    vehicle_damage = 0.0
+    cargo = 0
+    carried_eggs = 0
+    carried_milk = 0
+    land_level = 0
+    feed = 8
+    chickens = 0
+    cows = 0
+    eggs = 0
+    milk = 0
+    animal_timer = 0.0
+    animal_happiness = 55
+    animals_petted_today = false
+    animal_bob = 0.0
+    daily_goal = 3000
+    daily_earned = 0
+    daily_reward_claimed = false
+    market_price = CROP_SELL_PRICE
+    completed_days = 0
+    reputation = 0
+    mission_index = 0
+    mission_progress = 0
+    buildings_owned.clear()
+    order_index = 0
+    order_progress = 0
+    vehicle_engine_level = 0
+    vehicle_capacity_level = 0
+    vehicle_fuel_level = 0
+    tutorial_step = 0
+    tutorial_completed = false
+    villager_pos = Vector2(7.0, -3.0)
+    villager_target = villager_pos
+    villager_anim = 0.0
+    villager_friendship = 0
+    villager_last_chat_day = -1
+    weather_state = 0
+    lifetime_harvested = 0
+    lifetime_sales = 0
+    achievements_visible = false
+    achievement_claimed = [false,false,false,false,false,false]
+    show_help = false
+    map_visible = false
+    shop_open = false
+    shop_services_view = false
+    active_panel = GamePanel.NONE
+    farm_effects.clear()
+    touch_move = Vector2.ZERO
+    joystick_active = false
+    auto_save_timer = 0.0
+    save_revision = 0
+    last_save_time = ""
+    message = "به مزرعه خوش آمدی! نزدیک زمین برو و بذر بکار."
+    message_time = 5.0
+
+    crop_cells.clear()
+    crop_stage.clear()
+    crop_timer.clear()
+    watered.clear()
+    crop_kind.clear()
+    crop_fertilized.clear()
+    crop_quality.clear()
+    crop_pest.clear()
+    crop_disease.clear()
+    soil_quality.clear()
+    _make_farm()
+    _make_traffic()
+    _save_game_silent()
+    screen_state = ScreenState.PLAYING
     _say("به آبادی خوش آمدی؛ مزرعه تازه‌ات آماده است.")
 
 func _handle_menu_input(pos: Vector2) -> void:

@@ -682,7 +682,26 @@ func _run_tests() -> void:
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection and vehicle smoke tests passed.")
+    # Starting a fresh farm must reset animal condition, production timers,
+    # weather, vehicle motion and open panels instead of leaking old-save state.
+    game.set("animal_happiness", 12)
+    game.set("animals_petted_today", true)
+    game.set("animal_timer", 29.0)
+    game.set("weather_state", 2)
+    game.set("truck_speed", 4.5)
+    game.set("active_panel", 2)
+    game.set("show_help", true)
+    game.set("villager_friendship", 17)
+    game.call("_start_new_game")
+    if not _expect(int(game.get("animal_happiness")) == 55 and not bool(game.get("animals_petted_today")), "New game must reset animal happiness and daily care state"): return
+    if not _expect(is_equal_approx(float(game.get("animal_timer")), 0.0), "New game must reset animal production timer"): return
+    if not _expect(int(game.get("weather_state")) == 0 and is_equal_approx(float(game.get("truck_speed")), 0.0), "New game must reset weather and vehicle motion"): return
+    if not _expect(int(game.get("active_panel")) == 0 and not bool(game.get("show_help")), "New game must close old panels and overlays"): return
+    if not _expect(int(game.get("villager_friendship")) == 0 and int(game.get("save_revision")) == 1, "New game must reset relationship progress and begin a fresh save revision"): return
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.json"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save_backup.json"))
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle smoke tests passed.")
     quit(0)
 
 
