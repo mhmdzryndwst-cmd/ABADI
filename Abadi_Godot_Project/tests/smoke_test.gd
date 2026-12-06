@@ -716,6 +716,15 @@ func _run_tests() -> void:
     game.set("lifetime_sales", 0)
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 1 and int((game.get("cargo_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve all cargo"): return
+    game.call("_purchase_shop_item", fertilizer_item)
+    if not _expect(int(game.get("money")) == 1000 and int(game.get("fertilizer")) == 0, "Failed shop save must roll back payment and supply stock"): return
+    game.set("in_vehicle", true)
+    game.set("truck_pos", Vector2(5, -5))
+    game.set("fuel", 20.0)
+    game.set("money", 10000)
+    game.call("_refuel")
+    if not _expect(is_equal_approx(float(game.get("fuel")), 20.0) and int(game.get("money")) == 10000, "Failed vehicle save must roll back refueling and payment"): return
+    game.set("in_vehicle", false)
     DirAccess.remove_absolute(save_path)
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://rural_life_save.tmp"))
 
@@ -911,7 +920,25 @@ func _run_tests() -> void:
     if not _expect(int(game.get("daily_earned")) == 0 and not bool(game.get("daily_reward_claimed")), "Day rollover should reset daily sales and reward eligibility"): return
     if not _expect(int(game.get("weather_state")) == 1, "The new day should apply its deterministic weather cycle"): return
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests plus greenhouse and daily-cycle regression tests passed.")
+    # Menu transitions and touch joystick must remain responsive across UI states.
+    game.set("screen_state", 0)
+    game.call("_handle_menu_input", (game.get("menu_settings_rect") as Rect2).get_center())
+    if not _expect(int(game.get("screen_state")) == 2, "Main-menu settings button should open the settings screen"): return
+    game.call("_handle_menu_input", (game.get("menu_back_rect") as Rect2).get_center())
+    if not _expect(int(game.get("screen_state")) == 0, "Settings back button should return to the main menu"): return
+    game.call("_handle_menu_input", (game.get("menu_about_rect") as Rect2).get_center())
+    if not _expect(int(game.get("screen_state")) == 3, "About button should open the about screen"): return
+    game.call("_handle_menu_input", (game.get("menu_back_rect") as Rect2).get_center())
+    if not _expect(int(game.get("screen_state")) == 0, "About back button should return to the main menu"): return
+    game.set("screen_state", 4)
+    game.call("_handle_menu_input", (game.get("menu_start_rect") as Rect2).get_center())
+    if not _expect(int(game.get("screen_state")) == 1, "Resume button should leave the paused state and return to gameplay"): return
+    game.call("_update_joystick", game.get("joystick_center") + Vector2(116, 0))
+    if not _expect(is_equal_approx((game.get("touch_move") as Vector2).x, 1.0) and is_equal_approx((game.get("touch_move") as Vector2).y, 0.0), "Touch joystick should normalize an over-range drag to unit horizontal input"): return
+    game.call("_update_joystick", game.get("joystick_center"))
+    if not _expect((game.get("touch_move") as Vector2).length() < 0.001, "Touch joystick should return to neutral at its center"): return
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests plus greenhouse and daily-cycle regression tests plus menu-navigation and joystick tests passed.")
     quit(0)
 
 
