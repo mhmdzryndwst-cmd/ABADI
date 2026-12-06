@@ -2261,11 +2261,11 @@ func _load_game() -> void:
     harvest = 0
     cargo = 0
     for crop in crop_catalog:
-        var crop_id := str(crop["id"])
-        harvest_stock[crop_id] = maxi(0, int(harvest_stock.get(crop_id, 0)))
-        cargo_stock[crop_id] = maxi(0, int(cargo_stock.get(crop_id, 0)))
-        harvest += int(harvest_stock[crop_id])
-        cargo += int(cargo_stock[crop_id])
+        var stock_crop_id := str(crop["id"])
+        harvest_stock[stock_crop_id] = maxi(0, int(harvest_stock.get(stock_crop_id, 0)))
+        cargo_stock[stock_crop_id] = maxi(0, int(cargo_stock.get(stock_crop_id, 0)))
+        harvest += int(harvest_stock[stock_crop_id])
+        cargo += int(cargo_stock[stock_crop_id])
     selected_crop = clampi(int(parsed.get("selected_crop", 0)), 0, crop_catalog.size()-1)
     fertilizer = maxi(0, int(parsed.get("fertilizer", 4)))
     pesticide = maxi(0, int(parsed.get("pesticide", 3)))
