@@ -15,7 +15,7 @@ func _run_tests() -> void:
     game.call("_handle_game_pointer", Vector2(345, 663))
     if not _expect(int(game.get("active_panel")) == 1, "Backpack button should open inventory"): return
 
-    game.call("_handle_panel_input", Vector2(490, 663))
+    game.call("_handle_panel_input", Vector2(895, 659))
     if not _expect(int(game.get("active_panel")) == 2, "Village tab should switch to shop"): return
 
     game.call("_handle_panel_input", Vector2(921, 164))
