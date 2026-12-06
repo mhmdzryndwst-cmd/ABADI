@@ -731,6 +731,7 @@ func _run_tests() -> void:
     game.set("money", 20000)
     game.call("_buy_next_vehicle")
     if not _expect((game.get("owned_vehicles") as Array) == [0] and int(game.get("vehicle_index")) == 0 and int(game.get("money")) == 20000, "Failed vehicle purchase save must roll back ownership, selection and payment"): return
+    game.set("money", 1000)
     game.set("fertilizer", 0)
     var blocked_fertilizer_item: Dictionary = (game.call("_shop_items") as Array)[4]
     game.call("_purchase_shop_item", blocked_fertilizer_item)
