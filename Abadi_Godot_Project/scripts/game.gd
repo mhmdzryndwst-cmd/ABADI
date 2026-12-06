@@ -13,6 +13,18 @@ var player_pos := Vector2(0, 0)
 var player_speed := 3.4
 var money := 1200
 var seeds := 12
+var selected_crop := 0
+var seed_stock := {"wheat":12, "corn":0, "pumpkin":0, "turnip":0}
+var fertilizer := 4
+var crop_kind: Array[String] = []
+var crop_fertilized: Array[bool] = []
+var crop_quality: Array[int] = []
+var crop_catalog: Array[Dictionary] = [
+    {"id":"wheat", "name":"گندم", "seasons":[0,2], "price":125, "yield":3, "growth":1.0},
+    {"id":"corn", "name":"ذرت", "seasons":[1], "price":165, "yield":4, "growth":1.08},
+    {"id":"pumpkin", "name":"کدو", "seasons":[2], "price":220, "yield":5, "growth":0.92},
+    {"id":"turnip", "name":"شلغم", "seasons":[0,1,3], "price":105, "yield":3, "growth":1.18}
+]
 var harvest := 0
 var fuel := 78.0
 var day := 1
@@ -97,7 +109,7 @@ var settings_quality := 2 # 0 low, 1 medium, 2 high
 var settings_ui_scale := 1.0
 var auto_save_timer := 0.0
 var save_revision := 1
-var save_schema_version := 8
+var save_schema_version := 9
 var last_save_time := ""
 var buildings_owned: Array[String] = []
 var order_index := 0
@@ -151,6 +163,7 @@ var quick_repair_rect := Rect2(1165, 545, 80, 42)
 var tool_plant_rect := Rect2(350, 630, 105, 58)
 var tool_water_rect := Rect2(465, 630, 105, 58)
 var tool_harvest_rect := Rect2(580, 630, 105, 58)
+var tool_crop_rect := Rect2(690, 630, 132, 58)
 var quick_order_rect := Rect2(700, 630, 105, 58)
 var quick_upgrade_rect := Rect2(815, 630, 85, 58)
 var quick_shop_rect := Rect2(350, 555, 120, 48)
@@ -224,11 +237,14 @@ func _make_farm() -> void:
     # Keep planted crops intact when the player expands the farm.
     var saved: Dictionary = {}
     for i in range(crop_cells.size()):
-        saved[Vector2i(crop_cells[i])] = {"stage": crop_stage[i], "timer": crop_timer[i], "watered": watered[i]}
+        saved[Vector2i(crop_cells[i])] = {"stage": crop_stage[i], "timer": crop_timer[i], "watered": watered[i], "kind": crop_kind[i], "fertilized": crop_fertilized[i], "quality": crop_quality[i]}
     crop_cells.clear()
     crop_stage.clear()
     crop_timer.clear()
     watered.clear()
+    crop_kind.clear()
+    crop_fertilized.clear()
+    crop_quality.clear()
     var rows := 3 + land_level
     var cols := 4 + land_level * 2
     for y in range(-1, rows - 1):
@@ -239,6 +255,9 @@ func _make_farm() -> void:
             crop_stage.append(int(state["stage"]))
             crop_timer.append(float(state["timer"]))
             watered.append(bool(state["watered"]))
+            crop_kind.append(str(state.get("kind", "")))
+            crop_fertilized.append(bool(state.get("fertilized", false)))
+            crop_quality.append(int(state.get("quality", 1)))
 
 func _make_traffic() -> void:
     traffic.clear()
@@ -350,6 +369,13 @@ func _process(delta: float) -> void:
             var growth_bonus := _season_growth_multiplier()
             if buildings_owned.has("greenhouse"):
                 growth_bonus = maxf(growth_bonus, 1.25)
+            var crop_data: Dictionary = _crop_data(crop_kind[i])
+            var suitable_seasons: Array = crop_data["seasons"]
+            var seasonal_factor := 1.0 if suitable_seasons.has(_season_index()) else 0.35
+            if buildings_owned.has("greenhouse"):
+                seasonal_factor = maxf(seasonal_factor, 1.0)
+            growth_bonus *= float(crop_data["growth"]) * seasonal_factor
+            if crop_fertilized[i]: growth_bonus *= 1.12
             if weather_state == 1:
                 growth_bonus *= 0.9
             elif weather_state == 2:
@@ -721,7 +747,11 @@ func _draw_farm() -> void:
         _draw_ground_tile(Vector2i(2, 0), p)
         if crop_stage[i] > 0:
             var stage_cell := Vector2i(4 + crop_stage[i], 0)
-            _draw_atlas_sprite(stage_cell, p + Vector2(0, -15), Vector2(62, 62))
+            var crop_tint := Color.WHITE
+            if crop_kind[i] == "corn": crop_tint = Color(1.0, 0.91, 0.55)
+            elif crop_kind[i] == "pumpkin": crop_tint = Color(1.0, 0.68, 0.38)
+            elif crop_kind[i] == "turnip": crop_tint = Color(0.83, 0.72, 0.94)
+            _draw_atlas_sprite(stage_cell, p + Vector2(0, -15), Vector2(62, 62), crop_tint)
             if watered[i]:
                 draw_circle(p + Vector2(30, 8), 3.0, Color("#77b9d1"))
 
@@ -900,6 +930,9 @@ func _draw_game_panel() -> void:
     match active_panel:
         GamePanel.INVENTORY:
             _text_left("وسایل و محصولات همراه تو", Vector2(365, 225), 18, Color("#e8d8b5"), 520)
+            var seed_summary := "  •  ".join(["%s: %d" % [str(c["name"]), int(seed_stock.get(str(c["id"]), 0))] for c in crop_catalog])
+            _text_left("بذرها: " + seed_summary, Vector2(365, 590), 14, Color("#c9d9b8"), 540)
+            _text_left("کود: %d" % fertilizer, Vector2(365, 615), 14, Color("#e5c98d"), 180)
             var items := [["بذر", seeds], ["محصول برداشت‌شده", harvest], ["تخم‌مرغ", eggs], ["شیر", milk], ["خوراک دام", feed], ["بار وانت", cargo + carried_eggs + carried_milk], ["سوخت خودرو", "%d%%" % int(fuel / maxf(1.0, _vehicle_fuel_capacity()) * 100.0)], ["پول نقد", "%d تومان" % money]]
             for i in range(items.size()):
                 var col := i % 2
@@ -999,6 +1032,20 @@ func _handle_panel_input(pos: Vector2) -> void:
                 achievements_visible = false
         GamePanel.MAP, GamePanel.INVENTORY:
             pass
+
+func _crop_data(crop_id: String) -> Dictionary:
+    for crop in crop_catalog:
+        if str(crop["id"]) == crop_id:
+            return crop
+    return crop_catalog[0]
+
+func _quality_name(quality: int) -> String:
+    return ["معمولی", "خوب", "عالی"][clampi(quality - 1, 0, 2)]
+
+func _cycle_crop_selection() -> void:
+    selected_crop = (selected_crop + 1) % crop_catalog.size()
+    var crop: Dictionary = crop_catalog[selected_crop]
+    _say("بذر انتخاب‌شده: %s | موجودی: %d" % [crop["name"], int(seed_stock.get(str(crop["id"]), 0))])
 
 func _season_index() -> int:
     return int(floor(float(day - 1) / 7.0)) % 4
@@ -1159,6 +1206,7 @@ func _draw_touch_controls() -> void:
     _hud_button(tool_plant_rect, "کاشت", Color("#526c43"), selected_tool == "plant")
     _hud_button(tool_water_rect, "آب", Color("#405b70"), selected_tool == "water")
     _hud_button(tool_harvest_rect, "برداشت", Color("#80633d"), selected_tool == "harvest")
+    _hud_button(tool_crop_rect, "بذر: " + str(crop_catalog[selected_crop]["name"]), Color("#526c43"))
     _hud_button(vehicle_toggle_rect, "سوار / پیاده", Color("#4b5961"))
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
 
@@ -1202,6 +1250,8 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_1: selected_tool = "plant"; _say("ابزار کاشت انتخاب شد.")
             KEY_2: selected_tool = "water"; _say("ابزار آبیاری انتخاب شد.")
             KEY_3: selected_tool = "harvest"; _say("ابزار برداشت انتخاب شد.")
+            KEY_4: selected_tool = "fertilize"; _say("ابزار کود انتخاب شد.")
+            KEY_C: _cycle_crop_selection()
             KEY_4: _try_sell()
             KEY_E: _toggle_vehicle()
             KEY_SPACE: _use_tool()
@@ -1255,6 +1305,8 @@ func _handle_game_pointer(pos: Vector2) -> void:
         selected_tool = "water"
     elif tool_harvest_rect.has_point(pos):
         selected_tool = "harvest"
+    elif tool_crop_rect.has_point(pos):
+        _cycle_crop_selection()
     elif vehicle_toggle_rect.has_point(pos):
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
@@ -1311,11 +1363,19 @@ func _use_tool() -> void:
 func _apply_tool(i: int) -> void:
     match selected_tool:
         "plant":
-            if crop_stage[i]==0 and seeds>0:
-                crop_stage[i]=1; crop_timer[i]=0.0; watered[i]=false; seeds-=1
-                _say("بذر کاشته شد.")
+            var crop: Dictionary = crop_catalog[selected_crop]
+            var crop_id := str(crop["id"])
+            if crop_stage[i] == 0 and int(seed_stock.get(crop_id, 0)) > 0:
+                crop_stage[i] = 1; crop_timer[i] = 0.0; watered[i] = false
+                crop_kind[i] = crop_id; crop_fertilized[i] = false; crop_quality[i] = 1
+                seed_stock[crop_id] = int(seed_stock[crop_id]) - 1
+                seeds = int(seed_stock.get("wheat", 0))
+                _say("بذر %s کاشته شد." % crop["name"])
                 _tutorial_event("plant")
-            else: _say("این زمین آماده کاشت نیست یا بذر نداری.")
+            elif crop_stage[i] > 0:
+                _say("این زمین قبلاً زیر کشت است.")
+            else:
+                _say("از بذر %s موجودی نداری؛ از فروشگاه تهیه کن." % crop["name"])
         "water":
             if crop_stage[i]>0 and crop_stage[i]<3:
                 watered[i]=true; crop_timer[i]=maxf(0.0,crop_timer[i]-7.0)
@@ -1323,12 +1383,28 @@ func _apply_tool(i: int) -> void:
                 _tutorial_event("water")
             else: _say("محصول در حال رشد برای آبیاری وجود ندارد.")
         "harvest":
-            if crop_stage[i]==3:
-                crop_stage[i]=0; crop_timer[i]=0.0; harvest+=3; lifetime_harvested+=3
-                _advance_mission("harvest", 3)
-                _say("برداشت موفق؛ ۳ واحد محصول گرفتی.")
+            if crop_stage[i] == 3:
+                var crop: Dictionary = _crop_data(crop_kind[i])
+                var quantity := int(crop["yield"])
+                var quality := 1
+                if crop_fertilized[i]: quality += 1
+                if watered[i] or weather_state == 2: quality += 1
+                quality = clampi(quality, 1, 3)
+                if quality == 2: quantity += 1
+                elif quality == 3: quantity += 2
+                harvest += quantity; lifetime_harvested += quantity
+                _advance_mission("harvest", quantity)
+                _say("برداشت %s: %d محصول با کیفیت %s" % [crop["name"], quantity, _quality_name(quality)])
+                crop_stage[i] = 0; crop_timer[i] = 0.0; watered[i] = false; crop_kind[i] = ""; crop_fertilized[i] = false; crop_quality[i] = 1
                 _tutorial_event("harvest")
             else: _say("محصول هنوز آماده برداشت نیست.")
+        "fertilize":
+            if crop_stage[i] > 0 and crop_stage[i] < 3 and not crop_fertilized[i] and fertilizer > 0:
+                fertilizer -= 1; crop_fertilized[i] = true; crop_timer[i] = maxf(0.0, crop_timer[i] - 5.0)
+                _say("کوددهی انجام شد؛ رشد و کیفیت محصول بهتر می‌شود.")
+            elif crop_fertilized[i]: _say("این قطعه قبلاً کوددهی شده است.")
+            elif fertilizer <= 0: _say("کود نداری؛ از فروشگاه تهیه کن.")
+            else: _say("برای کوددهی، محصول در حال رشد لازم است.")
 
 func _near(a: Vector2,b: Vector2,r: float) -> bool:
     return a.distance_to(b)<=r
@@ -1411,10 +1487,13 @@ func _buy_supplies() -> void:
         if money < 500:
             _say("برای خرید بذر و خوراک حداقل ۵۰۰ تومان لازم داری.")
             return
+        var crop: Dictionary = crop_catalog[selected_crop]
+        var crop_id := str(crop["id"])
         money -= 500
-        seeds += 10
-        feed += 10
-        _say("۱۰ بذر و ۱۰ واحد خوراک دام خریدی.")
+        seed_stock[crop_id] = int(seed_stock.get(crop_id, 0)) + 10
+        seeds = int(seed_stock.get("wheat", 0))
+        feed += 10; fertilizer += 2
+        _say("۱۰ بذر %s، ۱۰ خوراک دام و ۲ کود خریدی." % crop["name"])
     else:
         _say("برای خرید بذر و خوراک کنار خانه یا انبار برو.")
 
@@ -1530,10 +1609,11 @@ func _save_game_silent() -> void:
     save_revision += 1
     var crop_records: Array[Dictionary] = []
     for i in range(crop_cells.size()):
-        crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i]})
+        crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i],"kind":crop_kind[i],"fertilized":crop_fertilized[i],"quality":crop_quality[i]})
     var data := {
         "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
+        "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,
         "money":money,"seeds":seeds,"harvest":harvest,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
@@ -1630,6 +1710,12 @@ func _load_game() -> void:
     vehicle_engine_level=clampi(int(parsed.get("vehicle_engine_level",0)),0,3)
     vehicle_capacity_level=clampi(int(parsed.get("vehicle_capacity_level",0)),0,3)
     vehicle_fuel_level=clampi(int(parsed.get("vehicle_fuel_level",0)),0,3)
+    seed_stock = parsed.get("seed_stock", {"wheat":seeds, "corn":0, "pumpkin":0, "turnip":0})
+    for crop in crop_catalog:
+        var crop_id := str(crop["id"])
+        seed_stock[crop_id] = maxi(0, int(seed_stock.get(crop_id, 0)))
+    selected_crop = clampi(int(parsed.get("selected_crop", 0)), 0, crop_catalog.size()-1)
+    fertilizer = maxi(0, int(parsed.get("fertilizer", 4)))
     fuel=minf(fuel, _vehicle_fuel_capacity())
     tutorial_step=clampi(int(parsed.get("tutorial_step",0)),0,TUTORIAL_STEPS.size())
     tutorial_completed=bool(parsed.get("tutorial_completed", loaded_schema < 7 or tutorial_step >= TUTORIAL_STEPS.size()))
@@ -1659,6 +1745,9 @@ func _load_game() -> void:
                 crop_stage[idx] = clampi(int(record.get("stage", 0)), 0, 3)
                 crop_timer[idx] = maxf(0.0, float(record.get("timer", 0.0)))
                 watered[idx] = bool(record.get("watered", false))
+                crop_kind[idx] = str(record.get("kind", "wheat" if crop_stage[idx] > 0 else ""))
+                crop_fertilized[idx] = bool(record.get("fertilized", false))
+                crop_quality[idx] = clampi(int(record.get("quality", 1)), 1, 3)
     else:
         # Backward compatibility with saves created before coordinate-based crop records.
         var stages=parsed.get("crop_stage",[])
