@@ -142,6 +142,9 @@ func _run_tests() -> void:
         vehicle_names.append(str(vehicle["name"]))
     if not _expect(vehicle_names.size() == 5, "All five pickup families should remain available"): return
     if not _expect(vehicle_names.has("نیسان زامیاد") and vehicle_names.has("تویوتا هایلوکس"), "Named utility vehicles should remain distinct"): return
+    var vehicle_profiles: Array[Dictionary] = game.get("vehicles")
+    if not _expect(int(vehicle_profiles[0]["capacity"]) == 18 and int(vehicle_profiles[2]["capacity"]) == 42 and int(vehicle_profiles[4]["capacity"]) == 55, "Pickup families must retain their distinct payload capacities"): return
+    if not _expect(float(vehicle_profiles[3]["speed"]) > float(vehicle_profiles[0]["speed"]), "Hilux should retain a higher base speed than the classic Pikan pickup"): return
     var crop_value_wheat := int(game.call("_crop_market_value", "wheat", 2))
     var crop_value_pumpkin := int(game.call("_crop_market_value", "pumpkin", 2))
     if not _expect(crop_value_pumpkin > crop_value_wheat, "Pumpkin should retain a higher crop-specific market value than wheat"): return

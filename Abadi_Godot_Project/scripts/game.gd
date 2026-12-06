@@ -1102,6 +1102,51 @@ func _draw_truck() -> void:
         draw_line(Vector2(-width * 0.5 + 2, cab_back_y - 3), Vector2(width * 0.5 - 2, cab_back_y - 3), Color("#d5d8ce"), 2)
     elif vehicle_index == 4:
         draw_rect(Rect2(Vector2(-width * 0.5 + 3, front_y - 5), Vector2(width - 6, 2)), Color("#c1c4bd"))
+
+    # Each pickup receives a different front-end signature instead of a recoloured
+    # generic truck: classic Pikan, rounded Mazda, upright Zamyad, modern Hilux, heavy GMC.
+    match vehicle_index:
+        0:
+            # Pikan pickup: flat bonnet edge, simple square lamps and slim chrome bumper.
+            draw_rect(Rect2(Vector2(-width * 0.5 + 3, front_y - 1), Vector2(5, 5)), Color("#f0e5b7"))
+            draw_rect(Rect2(Vector2(width * 0.5 - 8, front_y - 1), Vector2(5, 5)), Color("#f0e5b7"))
+            draw_line(Vector2(-width * 0.5 + 4, front_y + 5), Vector2(width * 0.5 - 4, front_y + 5), Color("#bfc4bd"), 2.0)
+            draw_line(Vector2(-width * 0.5 + 7, front_y + cab_length * 0.19), Vector2(width * 0.5 - 7, front_y + cab_length * 0.19), light, 1.0)
+        1:
+            # Mazda B2000: round headlamps, split grille and curved bumper corners.
+            draw_circle(Vector2(-width * 0.5 + 5, front_y + 1), 3.2, Color("#f7e9b5"))
+            draw_circle(Vector2(width * 0.5 - 5, front_y + 1), 3.2, Color("#f7e9b5"))
+            draw_rect(Rect2(Vector2(-4, front_y - 3), Vector2(8, 4)), Color("#303b3c"))
+            draw_line(Vector2(-width * 0.5 + 3, front_y + 7), Vector2(width * 0.5 - 3, front_y + 7), Color("#d0d5d0"), 2.0)
+            draw_line(Vector2(0, front_y + 9), Vector2(0, front_y + cab_length * 0.28), light, 1.0)
+        2:
+            # Zamyad Z24: upright work-truck nose, vertical lamps and heavy steel bumper.
+            draw_rect(Rect2(Vector2(-width * 0.5 + 3, front_y - 1), Vector2(6, 9)), Color("#e8e0bd"))
+            draw_rect(Rect2(Vector2(width * 0.5 - 9, front_y - 1), Vector2(6, 9)), Color("#e8e0bd"))
+            for grille_x in range(-3, 4, 2):
+                draw_line(Vector2(float(grille_x), front_y - 2), Vector2(float(grille_x), front_y + 5), Color("#c0c2b9"), 1.0)
+            draw_rect(Rect2(Vector2(-width * 0.5 - 1, front_y + 8), Vector2(width + 2, 4)), Color("#68716e"))
+            draw_line(Vector2(-width * 0.5 + 2, front_y + 8), Vector2(width * 0.5 - 2, front_y + 8), Color("#c1c4bd"), 1.0)
+        3:
+            # Hilux: broad modern grille, low fog lamps and sculpted bonnet crease.
+            draw_rect(Rect2(Vector2(-width * 0.5 + 7, front_y - 2), Vector2(width - 14, 6)), Color("#26383a"))
+            for grille_y in range(0, 3):
+                draw_line(Vector2(-width * 0.5 + 8, front_y + float(grille_y)), Vector2(width * 0.5 - 8, front_y + float(grille_y)), Color("#aab8b4"), 1.0)
+            draw_circle(Vector2(-width * 0.5 + 5, front_y + 8), 2.0, Color("#f4e8c1"))
+            draw_circle(Vector2(width * 0.5 - 5, front_y + 8), 2.0, Color("#f4e8c1"))
+            draw_line(Vector2(-width * 0.5 + 6, front_y + cab_length * 0.22), Vector2(0, front_y + cab_length * 0.28), light, 1.2)
+            draw_line(Vector2(width * 0.5 - 6, front_y + cab_length * 0.22), Vector2(0, front_y + cab_length * 0.28), light, 1.2)
+        4:
+            # GMC heavy-duty face: wide chrome grille, paired lamps and thick bumper.
+            draw_rect(Rect2(Vector2(-width * 0.5 + 8, front_y - 3), Vector2(width - 16, 8)), Color("#293334"))
+            for grille_y in range(4):
+                draw_line(Vector2(-width * 0.5 + 9, front_y - 2 + float(grille_y) * 2.0), Vector2(width * 0.5 - 9, front_y - 2 + float(grille_y) * 2.0), Color("#c2c7c1"), 1.0)
+            for lamp_x in [-width * 0.5 + 4, width * 0.5 - 4]:
+                draw_rect(Rect2(Vector2(lamp_x - 2.5, front_y + 1), Vector2(5, 7)), Color("#f1e7c2"))
+                draw_rect(Rect2(Vector2(lamp_x - 2.5, front_y + 9), Vector2(5, 3)), Color("#d49a4b"))
+            draw_rect(Rect2(Vector2(-width * 0.5 - 1, front_y + 13), Vector2(width + 2, 4)), Color("#8d9691"))
+            draw_line(Vector2(-width * 0.5 + 2, front_y + 13), Vector2(width * 0.5 - 2, front_y + 13), Color("#e0e1d8"), 1.2)
+
     if vehicle_index == 2:
         # Zamyad's tall cargo rails and unmistakable work-truck bed.
         for rail_x in [-width * 0.5 + 3, width * 0.5 - 3]:
