@@ -537,6 +537,51 @@ func _run_tests() -> void:
     if not _expect(int(sale_save_data.get("daily_earned", -1)) == 490 and int(sale_save_data.get("lifetime_sales", -1)) == 490, "Sale counters must be persisted with the payout"): return
     if not _expect(int(sale_save_data.get("tutorial_step", -1)) == 5 and bool(sale_save_data.get("tutorial_completed", false)), "Final sale tutorial progress must persist in the same sale transaction"): return
 
+    # Mission progression and rewards must commit once and survive reload.
+    game.set("mission_index", 0)
+    game.set("mission_progress", 0)
+    game.set("money", 1000)
+    game.set("reputation", 0)
+    game.call("_advance_mission", "harvest", 5)
+    if not _expect(int(game.get("mission_progress")) == 5 and int(game.get("money")) == 1000, "Partial mission progress must not grant its completion reward"): return
+    game.call("_advance_mission", "harvest", 7)
+    if not _expect(int(game.get("mission_index")) == 1 and int(game.get("mission_progress")) == 0, "Completing the first mission should advance the mission ledger exactly once"): return
+    if not _expect(int(game.get("money")) == 1900 and int(game.get("reputation")) == 5, "Mission completion should grant its exact money and reputation rewards"): return
+    var mission_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(mission_save_file != null, "Mission completion should persist immediately"): return
+    var mission_save = JSON.parse_string(mission_save_file.get_as_text())
+    mission_save_file.close()
+    if not _expect(int(mission_save["mission_index"]) == 1 and int(mission_save["money"]) == 1900, "Mission progress and reward must persist together"): return
+    game.call("_advance_mission", "harvest", 12)
+    if not _expect(int(game.get("money")) == 1900 and int(game.get("mission_index")) == 1, "Repeating a completed mission event must not grant its reward twice"): return
+
+    # Daily reward and achievement rewards are idempotent and persisted.
+    game.set("daily_goal", 3000)
+    game.set("daily_earned", 3000)
+    game.set("daily_reward_claimed", false)
+    game.set("money", 1000)
+    game.set("reputation", 0)
+    game.call("_claim_daily_reward")
+    if not _expect(bool(game.get("daily_reward_claimed")) and int(game.get("money")) == 1700 and int(game.get("reputation")) == 3, "Daily reward should grant exactly 700 money and three reputation"): return
+    game.call("_claim_daily_reward")
+    if not _expect(int(game.get("money")) == 1700 and int(game.get("reputation")) == 3, "Daily reward must not be claimable twice on the same day"): return
+    var daily_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var daily_save = JSON.parse_string(daily_save_file.get_as_text())
+    daily_save_file.close()
+    if not _expect(bool(daily_save["daily_reward_claimed"]) and int(daily_save["money"]) == 1700, "Daily reward claim and payout must persist together"): return
+    game.set("achievement_claimed", [false,false,false,false,false,false])
+    game.set("lifetime_harvested", 30)
+    game.set("money", 1000)
+    game.set("reputation", 0)
+    game.call("_check_achievements")
+    if not _expect(bool((game.get("achievement_claimed") as Array)[0]) and int(game.get("money")) == 1500 and int(game.get("reputation")) == 1, "First harvest achievement should grant its exact reward once"): return
+    game.call("_check_achievements")
+    if not _expect(int(game.get("money")) == 1500 and int(game.get("reputation")) == 1, "Claimed achievements must never grant duplicate rewards"): return
+    var achievement_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var achievement_save = JSON.parse_string(achievement_save_file.get_as_text())
+    achievement_save_file.close()
+    if not _expect(bool((achievement_save["achievement_claimed"] as Array)[0]) and int(achievement_save["money"]) == 1500, "Achievement claim and reward must persist together"): return
+
     # Weather must follow the deterministic daily cycle and rain must water active crops.
     game.set("day", 5)
     var weather_stages: Array = game.get("crop_stage")
@@ -698,6 +743,32 @@ func _run_tests() -> void:
     var save_path := ProjectSettings.globalize_path("user://rural_life_save.json")
     var save_block_result := DirAccess.make_dir_absolute(save_path)
     if not _expect(save_block_result == OK, "Test must be able to block the save destination"): return
+    # Failed reward commits must restore progress, flags and balances.
+    game.set("mission_index", 0)
+    game.set("mission_progress", 0)
+    game.set("money", 1000)
+    game.set("reputation", 0)
+    game.call("_advance_mission", "harvest", 12)
+    if not _expect(int(game.get("mission_index")) == 0 and int(game.get("mission_progress")) == 0 and int(game.get("money")) == 1000 and int(game.get("reputation")) == 0, "Failed mission save must roll back completion, money and reputation"): return
+    game.set("daily_goal", 3000)
+    game.set("daily_earned", 3000)
+    game.set("daily_reward_claimed", false)
+    game.set("money", 1000)
+    game.set("reputation", 0)
+    game.call("_claim_daily_reward")
+    if not _expect(not bool(game.get("daily_reward_claimed")) and int(game.get("money")) == 1000 and int(game.get("reputation")) == 0, "Failed daily reward save must restore its claim flag and both balances"): return
+    game.set("achievement_claimed", [false,false,false,false,false,false])
+    game.set("lifetime_harvested", 30)
+    game.set("money", 1000)
+    game.set("reputation", 0)
+    game.call("_check_achievements")
+    if not _expect(not bool((game.get("achievement_claimed") as Array)[0]) and int(game.get("money")) == 1000 and int(game.get("reputation")) == 0, "Failed achievement save must restore its claim flag and both balances"): return
+    game.set("chickens", 1)
+    game.set("cows", 0)
+    game.set("feed", 1)
+    game.set("eggs", 0)
+    game.set("milk", 0)
+    if not _expect(not bool(game.call("_produce_animal_goods")) and int(game.get("feed")) == 1 and int(game.get("eggs")) == 0, "Failed animal production save must restore feed and produced goods"): return
     game.set("selected_tool", "plant")
     game.set("selected_crop", 0)
     game.set("crop_stage", [0] + (game.get("crop_stage") as Array).slice(1))
