@@ -169,6 +169,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ABADI-Android-debug-APK
-          path: build/Abadi-debug.apk
+          path: Abadi_Godot_Project/build/Abadi-debug.apk
           if-no-files-found: error
           retention-days: 14
