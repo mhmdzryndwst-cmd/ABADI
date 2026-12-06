@@ -497,8 +497,7 @@ func _draw_cinematic_intro() -> void:
     # Fine cinematic frame.
     var inset := 34.0
     var frame_color := Color(0.73, 0.57, 0.27, 0.34)
-    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)
-    var corner := 24.0
+    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)    var corner := 24.0
     for c in [Vector2(inset, inset), Vector2(size.x-inset, inset), Vector2(inset, size.y-inset), Vector2(size.x-inset, size.y-inset)]:
         var sx := 1.0 if c.x < center.x else -1.0
         var sy := 1.0 if c.y < center.y else -1.0
@@ -700,9 +699,25 @@ func _deliver_order() -> void:
     var needed := int(order["target"])-order_progress
     var amount := mini(available,needed)
     if amount <= 0: _say("بار مناسب سفارش را همراه وانت بیاور."); return
-    if kind == "crop": cargo -= amount
-    elif kind == "milk": carried_milk -= amount
-    else: carried_eggs -= amount
+    if kind == "crop":
+        # Keep aggregate cargo and per-crop cargo stock in sync when fulfilling orders.
+        var remaining := amount
+        for crop in crop_catalog:
+            if remaining <= 0:
+                break
+            var crop_id := str(crop["id"])
+            var in_stock := int(cargo_stock.get(crop_id, 0))
+            var taken := mini(in_stock, remaining)
+            cargo_stock[crop_id] = in_stock - taken
+            remaining -= taken
+        if remaining > 0:
+            _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ سفارش لغو شد.")
+            return
+        cargo -= amount
+    elif kind == "milk":
+        carried_milk -= amount
+    else:
+        carried_eggs -= amount
     order_progress += amount
     if order_progress >= int(order["target"]):
         money += int(order["reward"]); reputation += 8
@@ -997,8 +1012,7 @@ func _draw_truck() -> void:
     var front_y := -total * 0.5
     var cab_back_y := front_y + cab_length
     var bed_end_y := cab_back_y + bed_length
-    # Reinforced ladder chassis and four layered off-road tyres.
-    draw_rect(Rect2(Vector2(-width * 0.5 + 2.0, front_y + 8.0), Vector2(width - 4.0, total - 16.0)), Color("#343a35"))
+    # Reinforced ladder chassis and four layered off-road tyres.    draw_rect(Rect2(Vector2(-width * 0.5 + 2.0, front_y + 8.0), Vector2(width - 4.0, total - 16.0)), Color("#343a35"))
     for side in [-1.0, 1.0]:
         for axle_y in [front_y + cab_length * 0.48, cab_back_y + bed_length * 0.68]:
             var wheel_pos := Vector2(side * (width * 0.5 - 1.0), axle_y)
@@ -1497,8 +1511,7 @@ func _handle_panel_input(pos: Vector2) -> void:
                         var count := int(seed_stock.get(crop_id, 0))
                         if count <= 0:
                             _say("از این بذر موجودی نداری؛ از فروشگاه تهیه کن.")
-                            return
-                        for crop_index in range(crop_catalog.size()):
+                            return                        for crop_index in range(crop_catalog.size()):
                             if str(crop_catalog[crop_index]["id"]) == crop_id:
                                 selected_crop = crop_index
                                 break
@@ -1997,8 +2010,7 @@ func _try_sell() -> void:
     cargo=0
     for crop in crop_catalog:
         cargo_stock[str(crop["id"])] = 0
-    carried_eggs=0; carried_milk=0
-    _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
+    carried_eggs=0; carried_milk=0    _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
     _tutorial_event("sell")
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _say("هدف فروش روزانه تکمیل شد؛ با J پاداش را دریافت کن.")
