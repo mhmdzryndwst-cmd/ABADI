@@ -1,0 +1,1451 @@
+extends Node2D
+
+# Rural Life - integrated mobile 2.5D prototype
+const SAVE_PATH := "user://rural_life_save.json"
+const TILE_W := 112.0
+const TILE_H := 56.0
+const CROP_SELL_PRICE := 125
+const EGG_PRICE := 45
+const MILK_PRICE := 110
+
+var player_pos := Vector2(0, 0)
+var player_speed := 3.4
+var money := 1200
+var seeds := 12
+var harvest := 0
+var fuel := 78.0
+var day := 1
+var clock := 8.0
+var message := "به مزرعه خوش آمدی! نزدیک زمین برو و بذر بکار."
+var message_time := 5.0
+var selected_tool := "plant"
+var in_vehicle := false
+var truck_pos := Vector2(3.0, 2.0)
+var truck_angle := 0.0
+var truck_speed := 0.0
+var vehicle_index := 0
+var owned_vehicles: Array[int] = [0]
+var vehicle_damage := 0.0
+var cargo := 0
+var carried_eggs := 0
+var carried_milk := 0
+var land_level := 0
+var feed := 8
+var daily_goal := 3000
+var daily_earned := 0
+var daily_reward_claimed := false
+var market_price := CROP_SELL_PRICE
+var completed_days := 0
+var show_help := false
+var shop_open := false
+var reputation := 0
+var mission_index := 0
+var mission_progress := 0
+var mission_reward_claimed := false
+var anim_time := 0.0
+var map_visible := false
+var animal_bob := 0.0
+var mission_defs: Array[Dictionary] = [
+    {"title":"اولین برداشت", "desc":"۱۲ واحد محصول برداشت کن", "target":12, "reward":900, "kind":"harvest"},
+    {"title":"تاجر روستا", "desc":"۳۰۰۰ تومان از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
+    {"title":"دامدار نمونه", "desc":"۵ محصول دامی جمع‌آوری کن", "target":5, "reward":1100, "kind":"animal"},
+    {"title":"راننده حرفه‌ای", "desc":"با وانت به بازار برو و محصول بفروش", "target":1, "reward":1800, "kind":"delivery"}
+]
+
+var crop_cells: Array[Vector2i] = []
+var crop_stage: Array[int] = []
+var crop_timer: Array[float] = []
+var watered: Array[bool] = []
+
+var chickens := 0
+var cows := 0
+var eggs := 0
+var milk := 0
+var animal_timer := 0.0
+var traffic: Array[Dictionary] = []
+
+var touch_move := Vector2.ZERO
+var joystick_center := Vector2(108, 590)
+var joystick_active := false
+var action_button_rect := Rect2(1090, 570, 150, 100)
+var save_button_rect := Rect2(1005, 18, 112, 48)
+var daily_reward_rect := Rect2(575, 155, 390, 34)
+var camera_offset := Vector2.ZERO
+var ui_font: Font
+var studio_font: Font
+var title_font: Font
+var intro_active := true
+var intro_phase := 0 # 0: studio logo, 1: cinematic transition, 2: game title
+var intro_time := 0.0
+var intro_prompt_visible := false
+
+# Main flow and future online-ready architecture (server is intentionally not connected yet).
+enum ScreenState { MAIN_MENU, PLAYING, SETTINGS, ABOUT, PAUSED }
+var screen_state: int = ScreenState.MAIN_MENU
+var settings_return_state: int = ScreenState.MAIN_MENU
+var has_save := false
+var settings_quality := 2 # 0 low, 1 medium, 2 high
+var settings_ui_scale := 1.0
+var auto_save_timer := 0.0
+var save_revision := 1
+var save_schema_version := 8
+var last_save_time := ""
+var buildings_owned: Array[String] = []
+var order_index := 0
+var order_progress := 0
+var vehicle_engine_level := 0
+var vehicle_capacity_level := 0
+var vehicle_fuel_level := 0
+var tutorial_step := 0
+var tutorial_completed := false
+
+# Weather and achievement progression (local now; cloud sync will be added in the server phase).
+var weather_state := 0 # 0 sunny, 1 cloudy, 2 rainy
+var lifetime_harvested := 0
+var lifetime_sales := 0
+var achievements_visible := false
+var achievement_claimed: Array[bool] = [false, false, false, false, false, false]
+var achievement_button_rect := Rect2(278, 305, 120, 42)
+var achievement_defs: Array[Dictionary] = [
+    {"title":"دانه امید", "desc":"۳۰ محصول برداشت کن", "reward":500, "kind":"harvest", "target":30},
+    {"title":"اولین معامله", "desc":"۵۰۰۰ تومان فروش ثبت کن", "reward":700, "kind":"sales", "target":5000},
+    {"title":"دامدار کوچک", "desc":"۳ حیوان پرورش بده", "reward":600, "kind":"animals", "target":3},
+    {"title":"ناوگان روستا", "desc":"۳ خودروی متفاوت بخر", "reward":1200, "kind":"vehicles", "target":3},
+    {"title":"آشنای آبادی", "desc":"اعتبار روستا را به ۳۰ برسان", "reward":900, "kind":"reputation", "target":30},
+    {"title":"سازنده آینده", "desc":"هر دو ساختمان توسعه‌ای را بساز", "reward":1800, "kind":"buildings", "target":2}
+]
+const TUTORIAL_STEPS := [
+    {"id":"plant", "text":"قدم اول: نزدیک زمین شو و یک بذر بکار."},
+    {"id":"water", "text":"قدم دوم: محصول کاشته‌شده را آبیاری کن."},
+    {"id":"harvest", "text":"قدم سوم: پس از رشد محصول، آن را برداشت کن."},
+    {"id":"load", "text":"قدم چهارم: سوار وانت شو و محصول را بارگیری کن."},
+    {"id":"sell", "text":"قدم آخر: به بازار برو و محصولت را بفروش."}
+]
+var order_defs: Array[Dictionary] = [
+    {"name":"سفارش سبزی‌فروش", "kind":"crop", "target":12, "reward":1800},
+    {"name":"تأمین لبنیات", "kind":"milk", "target":8, "reward":2600},
+    {"name":"تخم‌مرغ برای نانوایی", "kind":"egg", "target":10, "reward":2200},
+    {"name":"بار بزرگ بازار", "kind":"crop", "target":25, "reward":4200}
+]
+var menu_start_rect := Rect2(440, 300, 400, 64)
+var menu_continue_rect := Rect2(440, 380, 400, 64)
+var menu_settings_rect := Rect2(440, 460, 190, 58)
+var menu_about_rect := Rect2(650, 460, 190, 58)
+var menu_back_rect := Rect2(440, 570, 400, 56)
+var setting_quality_rect := Rect2(340, 235, 600, 58)
+var setting_ui_rect := Rect2(340, 315, 600, 58)
+var pause_button_rect := Rect2(1130, 18, 125, 48)
+var map_button_rect := Rect2(18, 305, 120, 42)
+var help_button_rect := Rect2(148, 305, 120, 42)
+var quick_refuel_rect := Rect2(1080, 545, 78, 42)
+var quick_repair_rect := Rect2(1165, 545, 80, 42)
+var tool_plant_rect := Rect2(350, 630, 105, 58)
+var tool_water_rect := Rect2(465, 630, 105, 58)
+var tool_harvest_rect := Rect2(580, 630, 105, 58)
+var quick_order_rect := Rect2(700, 630, 105, 58)
+var quick_upgrade_rect := Rect2(815, 630, 85, 58)
+var quick_shop_rect := Rect2(350, 555, 120, 48)
+var quick_animal_rect := Rect2(480, 555, 120, 48)
+var quick_land_rect := Rect2(610, 555, 120, 48)
+var quick_build_rect := Rect2(740, 555, 120, 48)
+var quick_vehicle_rect := Rect2(870, 555, 120, 48)
+
+var vehicles: Array[Dictionary] = [
+    {"name":"پیکان وانت", "price":0, "speed":3.0, "capacity":18, "fuel":78.0, "color":Color("#b8c2c5")},
+    {"name":"مزدا ۲۰۰۰", "price":18000, "speed":4.0, "capacity":26, "fuel":90.0, "color":Color("#527e9b")},
+    {"name":"نیسان زامیاد", "price":32000, "speed":3.2, "capacity":42, "fuel":110.0, "color":Color("#d5a33e")},
+    {"name":"تویوتا هایلوکس", "price":65000, "speed":5.0, "capacity":30, "fuel":95.0, "color":Color("#557e4e")},
+    {"name":"GMC", "price":98000, "speed":4.2, "capacity":55, "fuel":130.0, "color":Color("#7e5350")}
+]
+
+func _ready() -> void:
+    _ensure_input_actions()
+    ui_font = ThemeDB.fallback_font
+    studio_font = load("res://assets/fonts/InterDisplay-BoldItalic.otf")
+    # Nastaliq is used as a more expressive, handwritten-style display face for the title.
+    title_font = load("res://assets/fonts/NotoNastaliqUrdu-Bold.ttf")
+    _make_farm()
+    _load_settings()
+    _make_traffic()
+    has_save = FileAccess.file_exists(SAVE_PATH)
+    _load_game()
+    screen_state = ScreenState.MAIN_MENU
+    queue_redraw()
+
+
+func _ensure_input_actions() -> void:
+    var mapping := {
+        "move_up": [KEY_W, KEY_UP],
+        "move_down": [KEY_S, KEY_DOWN],
+        "move_left": [KEY_A, KEY_LEFT],
+        "move_right": [KEY_D, KEY_RIGHT]
+    }
+    for action in mapping:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
+        for keycode in mapping[action]:
+            var event := InputEventKey.new()
+            event.physical_keycode = keycode
+            if not InputMap.action_has_event(action, event):
+                InputMap.action_add_event(action, event)
+
+func _make_farm() -> void:
+    # Keep planted crops intact when the player expands the farm.
+    var saved: Dictionary = {}
+    for i in range(crop_cells.size()):
+        saved[Vector2i(crop_cells[i])] = {"stage": crop_stage[i], "timer": crop_timer[i], "watered": watered[i]}
+    crop_cells.clear()
+    crop_stage.clear()
+    crop_timer.clear()
+    watered.clear()
+    var rows := 3 + land_level
+    var cols := 4 + land_level * 2
+    for y in range(-1, rows - 1):
+        for x in range(-2, cols - 2):
+            var cell := Vector2i(x, y)
+            var state: Dictionary = saved.get(cell, {"stage":0, "timer":0.0, "watered":false})
+            crop_cells.append(cell)
+            crop_stage.append(int(state["stage"]))
+            crop_timer.append(float(state["timer"]))
+            watered.append(bool(state["watered"]))
+
+func _make_traffic() -> void:
+    traffic.clear()
+    var traffic_count := 2 if settings_quality == 0 else (3 if settings_quality == 1 else 4)
+    for i in range(traffic_count):
+        traffic.append({"x":-8.0 + float(i) * 5.0, "dir":1.0 if i % 2 == 0 else -1.0, "speed":1.0 + float(i % 3) * 0.35, "color":[Color("#a84f3e"),Color("#e0c65c"),Color("#527a9a"),Color("#d9d5c7")][i]})
+
+func _current_vehicle() -> Dictionary:
+    return vehicles[vehicle_index]
+
+func _vehicle_capacity() -> int:
+    return int(_current_vehicle().get("capacity", 18)) + vehicle_capacity_level * 8
+
+func _vehicle_fuel_capacity() -> float:
+    return float(_current_vehicle().get("fuel", 78.0)) + float(vehicle_fuel_level) * 8.0
+
+func _tutorial_event(event_id: String) -> void:
+    if tutorial_completed or tutorial_step >= TUTORIAL_STEPS.size():
+        return
+    if str(TUTORIAL_STEPS[tutorial_step]["id"]) != event_id:
+        return
+    tutorial_step += 1
+    if tutorial_step >= TUTORIAL_STEPS.size():
+        tutorial_completed = true
+        _say("آموزش اولیه تمام شد؛ حالا آبادی را به سلیقه خودت بساز!")
+    else:
+        _say("آفرین! " + str(TUTORIAL_STEPS[tutorial_step]["text"]))
+
+func _process(delta: float) -> void:
+    anim_time += delta
+    animal_bob = sin(anim_time * 3.2) * 2.0
+    if intro_active:
+        intro_time += delta
+        if intro_phase == 0 and intro_time >= 3.7:
+            intro_phase = 1
+            intro_time = 0.0
+        elif intro_phase == 1 and intro_time >= 1.15:
+            intro_phase = 2
+            intro_time = 0.0
+        elif intro_phase == 2 and intro_time >= 4.0:
+            intro_prompt_visible = true
+        queue_redraw()
+        return
+    if screen_state != ScreenState.PLAYING:
+        queue_redraw()
+        return
+    _check_achievements()
+    auto_save_timer += delta
+    if auto_save_timer >= 45.0:
+        auto_save_timer = 0.0
+        _save_game_silent()
+    clock += delta * 0.035
+    if clock >= 20.0:
+        clock = 6.0
+        day += 1
+        completed_days += 1
+        daily_earned = 0
+        daily_reward_claimed = false
+        daily_goal = 3000 + (day - 1) * 500
+        if buildings_owned.has("inn"):
+            reputation += 2
+        market_price = clampi(CROP_SELL_PRICE + int(sin(float(day) * 1.7) * 35.0) + (day % 4) * 8, 75, 190)
+        _set_daily_weather()
+        _say("روز تازه شروع شد؛ هوا %s، قیمت بازار %d و هدف فروش %d تومان است." % [_weather_name(), market_price, daily_goal])
+
+    var move := Vector2(
+        Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+        Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
+    )
+    if touch_move.length() > 0.12:
+        move = touch_move
+    if move.length() > 1.0:
+        move = move.normalized()
+
+    if in_vehicle:
+        if fuel > 0.0 and move.length() > 0.05:
+            var spec := _current_vehicle()
+            truck_angle += move.x * delta * 1.65
+            var forward := Vector2(sin(truck_angle), cos(truck_angle))
+            truck_speed = move.y * (float(spec["speed"]) + vehicle_engine_level * 0.45) * (1.0 - vehicle_damage * 0.006)
+            truck_pos += forward * truck_speed * delta
+            fuel = maxf(0.0, fuel - delta * (0.08 + absf(truck_speed) * 0.018) * (1.0 - vehicle_fuel_level * 0.12))
+            if absf(truck_pos.x) > 13.0 or absf(truck_pos.y) > 10.0:
+                truck_pos = truck_pos.clamp(Vector2(-12,-9), Vector2(12,9))
+                vehicle_damage = minf(100.0, vehicle_damage + 4.0)
+                _say("به مانع برخورد کردی؛ خودرو آسیب دید.")
+        else:
+            truck_speed = move_toward(truck_speed, 0.0, delta * 5.0)
+    else:
+        player_pos += move * player_speed * delta
+
+    for i in range(crop_stage.size()):
+        if crop_stage[i] > 0 and crop_stage[i] < 3:
+            var growth_bonus := 1.25 if buildings_owned.has("greenhouse") else 1.0
+            if weather_state == 1:
+                growth_bonus *= 0.9
+            elif weather_state == 2:
+                growth_bonus *= 1.18
+                watered[i] = true
+            crop_timer[i] += delta * (1.45 if watered[i] else 1.0) * growth_bonus
+            if crop_timer[i] >= 22.0:
+                crop_timer[i] = 0.0
+                crop_stage[i] += 1
+                watered[i] = false
+
+    animal_timer += delta
+    if animal_timer >= 35.0:
+        animal_timer = 0.0
+        var animals := chickens + cows
+        var fed_animals := mini(feed, animals)
+        feed -= fed_animals
+        if animals == 0:
+            pass
+        elif fed_animals == animals:
+            eggs += chickens
+            milk += cows
+            _say("دام‌ها تغذیه شدند و تولید روزانه انجام شد.")
+        else:
+            var ratio := float(fed_animals) / float(animals)
+            eggs += int(floor(chickens * ratio))
+            milk += int(floor(cows * ratio))
+            _say("خوراک دام کم بود؛ تولید کاهش پیدا کرد.")
+
+    for car in traffic:
+        car["x"] = float(car["x"]) + float(car["dir"]) * float(car["speed"]) * delta
+        if float(car["x"]) > 13.0:
+            car["x"] = -13.0
+        elif float(car["x"]) < -13.0:
+            car["x"] = 13.0
+
+    if message_time > 0.0:
+        message_time -= delta
+    queue_redraw()
+
+func _draw() -> void:
+    if intro_active:
+        _draw_cinematic_intro()
+        return
+    if screen_state != ScreenState.PLAYING:
+        _draw_menu_screen()
+        return
+    var center := get_viewport_rect().size * 0.5
+    camera_offset = center - _iso(truck_pos if in_vehicle else player_pos)
+    _draw_world()
+    _draw_hud()
+    _draw_touch_controls()
+
+func _draw_cinematic_intro() -> void:
+    var size := get_viewport_rect().size
+    var center := size * 0.5
+    var dark := Color("#07110f")
+    draw_rect(Rect2(Vector2.ZERO, size), dark)
+
+    # Film-like moving light and fine dust particles.
+    var sweep := fposmod(anim_time * 150.0, size.x + 500.0) - 250.0
+    for i in range(7):
+        var x := sweep - float(i) * 24.0
+        draw_line(Vector2(x, 0), Vector2(x - 170, size.y), Color(0.82, 0.66, 0.31, 0.025), 18.0 - float(i) * 1.7)
+    var particle_count := 12 if settings_quality == 0 else (22 if settings_quality == 1 else 34)
+    for i in range(particle_count):
+        var px := fposmod(float(i) * 173.0 + anim_time * (14.0 + float(i % 5) * 4.0), size.x)
+        var py := fposmod(float(i) * 97.0 + sin(anim_time * 0.8 + float(i)) * 38.0, size.y)
+        var alpha := 0.12 + 0.18 * absf(sin(anim_time * 1.6 + float(i)))
+        draw_circle(Vector2(px, py), 1.0 + float(i % 3) * 0.45, Color(1.0, 0.82, 0.48, alpha))
+
+    # Fine cinematic frame.
+    var inset := 34.0
+    var frame_color := Color(0.73, 0.57, 0.27, 0.34)
+    draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0)), frame_color, false, 1.2)
+    var corner := 24.0
+    for c in [Vector2(inset, inset), Vector2(size.x-inset, inset), Vector2(inset, size.y-inset), Vector2(size.x-inset, size.y-inset)]:
+        var sx := 1.0 if c.x < center.x else -1.0
+        var sy := 1.0 if c.y < center.y else -1.0
+        draw_line(c, c + Vector2(corner*sx, 0), Color("#c9a45b"), 2.0)
+        draw_line(c, c + Vector2(0, corner*sy), Color("#c9a45b"), 2.0)
+
+    if intro_phase == 0:
+        var t := clampf(intro_time / 2.5, 0.0, 1.0)
+        var fade := _smooth_fade(t)
+        var scale := 0.92 + 0.08 * fade + sin(anim_time * 1.5) * 0.008
+        var word := "ZARIN STUDIO"
+        var font_size := int(64.0 * scale)
+        var width := size.x * 0.88
+        if studio_font != null:
+            var measured := studio_font.get_string_size(word, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).x
+            var pos := Vector2((size.x - measured) * 0.5, center.y + 20.0)
+            draw_string(studio_font, pos + Vector2(0, 3), word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.55,0.35,0.12,fade*0.35))
+            draw_string(studio_font, pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.96,0.79,0.43,fade))
+        draw_line(Vector2(center.x-150, center.y+54), Vector2(center.x+150, center.y+54), Color(0.83,0.66,0.34,fade*0.75), 1.5)
+        var sub := "A WORLD BUILT FROM THE GROUND UP"
+        draw_string(ui_font, Vector2(0, center.y+91), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color(0.79,0.77,0.68,fade*0.72))
+    elif intro_phase == 1:
+        var t := clampf(intro_time / 1.15, 0.0, 1.0)
+        var alpha := sin(t * PI)
+        draw_circle(center, 70.0 + t * 560.0, Color(0.93,0.72,0.34,0.035 * alpha))
+        draw_circle(center, 26.0 + t * 210.0, Color(1.0,0.88,0.58,0.10 * alpha))
+        draw_rect(Rect2(Vector2.ZERO, size), Color(0.96,0.80,0.48,0.12*alpha))
+    else:
+        var t := clampf(intro_time / 2.7, 0.0, 1.0)
+        var fade := _smooth_fade(t)
+        var scale := 0.82 + 0.18 * fade + sin(anim_time * 1.25) * 0.006
+        var title_size := int(116.0 * scale)
+        var title_text := "آبادی"
+        if title_font != null:
+            # Layered soft glow gives the calligraphic title a fantasy-like, hand-inked presence.
+            draw_string(title_font, Vector2(0, center.y + 36), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, title_size + 8, Color(0.78,0.49,0.18,fade*0.16))
+            draw_string(title_font, Vector2(0, center.y + 30), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, title_size + 3, Color(0.96,0.76,0.40,fade*0.38))
+            draw_string(title_font, Vector2(0, center.y + 24), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, title_size, Color(1.0,0.91,0.68,fade))
+        # Decorative ink strokes and a small gold ornament.
+        var line_y := center.y + 95.0
+        var line_w := 90.0 + fade * 115.0
+        draw_line(Vector2(center.x-line_w, line_y), Vector2(center.x-34, line_y-5), Color(0.82,0.63,0.31,fade*0.9), 2.0)
+        draw_line(Vector2(center.x+34, line_y-5), Vector2(center.x+line_w, line_y), Color(0.82,0.63,0.31,fade*0.9), 2.0)
+        draw_circle(center, 3.0, Color(1.0,0.83,0.48,fade))
+        draw_string(ui_font, Vector2(0, center.y+145), "زندگی، زمین، تلاش و رؤیای یک آبادی", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(0.91,0.86,0.73,fade*0.9))
+        if intro_prompt_visible:
+            var pulse := 0.55 + 0.35 * sin(anim_time * 3.0)
+            draw_string(ui_font, Vector2(0, size.y-72), "برای ورود به آبادی لمس کن", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(1.0,0.86,0.56,pulse))
+
+func _draw_menu_screen() -> void:
+    var size := get_viewport_rect().size
+    var center := size * 0.5
+    draw_rect(Rect2(Vector2.ZERO, size), Color("#07110f"))
+    # Subtle animated cinematic backdrop.
+    var menu_particles := 7 if settings_quality == 0 else (12 if settings_quality == 1 else 18)
+    for i in range(menu_particles):
+        var x := fposmod(float(i) * 91.0 + anim_time * (8.0 + float(i % 4) * 2.0), size.x)
+        var y := fposmod(float(i) * 53.0 + sin(anim_time + float(i)) * 30.0, size.y)
+        draw_circle(Vector2(x,y), 1.0 + float(i%3)*0.4, Color(0.86,0.70,0.40,0.16))
+    draw_rect(Rect2(28,28,size.x-56,size.y-56),Color(0.72,0.56,0.29,0.35),false,1.4)
+    if screen_state == ScreenState.MAIN_MENU:
+        _center_text("آبادی", Vector2(0,175), 76, Color("#f5d994"))
+        _center_text("ABADI  |  ZARIN STUDIO", Vector2(0,225), 22, Color("#d9c18a"))
+        _menu_button(menu_start_rect,"شروع بازی جدید",Color("#315c45"))
+        _menu_button(menu_continue_rect,"ادامه بازی" if has_save else "هنوز ذخیره‌ای وجود ندارد",Color("#35483d" if has_save else "#252f2a"))
+        _menu_button(menu_settings_rect,"تنظیمات",Color("#34483d"))
+        _menu_button(menu_about_rect,"درباره بازی",Color("#34483d"))
+        _center_text("یک زندگی تازه، از دل زمین",Vector2(0,575),18,Color("#c9bd9e"))
+    elif screen_state == ScreenState.SETTINGS:
+        _center_text("تنظیمات بازی",Vector2(0,175),42,Color("#f5d994"))
+        var quality_names := ["پایین","متوسط","بالا"]
+        _menu_button(setting_quality_rect,"کیفیت گرافیک: %s" % quality_names[settings_quality],Color("#34483d"))
+        _menu_button(setting_ui_rect,"اندازه نوشته‌ها: %d%%" % int(settings_ui_scale*100.0),Color("#34483d"))
+        _menu_button(menu_back_rect,"بازگشت",Color("#315c45"))
+        _center_text("کیفیت گرافیک و اندازه رابط کاربری روی همین دستگاه ذخیره می‌شوند.",Vector2(0,650),15,Color("#b9b19d"))
+    elif screen_state == ScreenState.ABOUT:
+        _center_text("درباره آبادی",Vector2(0,180),42,Color("#f5d994"))
+        _center_text("یک شبیه‌ساز زندگی روستایی از ZARIN STUDIO",Vector2(0,285),23,Color.WHITE)
+        _center_text("کشت، برداشت، دامداری، تجارت و رانندگی",Vector2(0,335),20,Color("#d8d0bc"))
+        _center_text("نسخه توسعه‌ای — اطلاعات بازی به‌صورت محلی ذخیره می‌شود",Vector2(0,400),17,Color("#d8b978"))
+        _menu_button(menu_back_rect,"بازگشت",Color("#315c45"))
+    elif screen_state == ScreenState.PAUSED:
+        _center_text("بازی متوقف شد",Vector2(0,180),44,Color("#f5d994"))
+        _menu_button(menu_start_rect,"ادامه بازی",Color("#315c45"))
+        _menu_button(menu_continue_rect,"ذخیره بازی",Color("#35483d"))
+        _menu_button(menu_settings_rect,"تنظیمات",Color("#34483d"))
+        _menu_button(menu_back_rect,"بازگشت به منوی اصلی",Color("#5a3d32"))
+
+func _menu_button(rect: Rect2, label: String, color: Color) -> void:
+    draw_rect(rect, color, true)
+    draw_rect(rect, Color(0.82,0.68,0.39,0.75), false, 1.3)
+    draw_string(ui_font, Vector2(rect.position.x, rect.position.y + rect.size.y*0.63), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, int(22.0*settings_ui_scale), Color.WHITE)
+
+func _center_text(label: String, baseline: Vector2, font_size: int, color: Color) -> void:
+    draw_string(ui_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, get_viewport_rect().size.x, int(float(font_size)*settings_ui_scale), color)
+
+func _start_new_game() -> void:
+    # Preserve the previous local save before starting over.
+    if FileAccess.file_exists(SAVE_PATH):
+        var old := FileAccess.open(SAVE_PATH, FileAccess.READ)
+        if old:
+            var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
+            if backup:
+                backup.store_string(old.get_as_text())
+    player_pos=Vector2.ZERO; money=1200; seeds=12; harvest=0; fuel=78.0; day=1; clock=8.0
+    truck_pos=Vector2(3,2); truck_angle=0.0; in_vehicle=false; vehicle_index=0
+    owned_vehicles=[0]; vehicle_damage=0.0; cargo=0; carried_eggs=0; carried_milk=0
+    land_level=0; feed=8; daily_goal=3000; daily_earned=0; daily_reward_claimed=false
+    market_price=CROP_SELL_PRICE; completed_days=0; reputation=0; mission_index=0; mission_progress=0
+    chickens=0; cows=0; eggs=0; milk=0; buildings_owned.clear(); order_index=0; order_progress=0
+    vehicle_engine_level=0; vehicle_capacity_level=0; vehicle_fuel_level=0
+    tutorial_step=0; tutorial_completed=false
+    weather_state=0; lifetime_harvested=0; lifetime_sales=0
+    achievements_visible=false; achievement_claimed=[false,false,false,false,false,false]
+    crop_cells.clear(); crop_stage.clear(); crop_timer.clear(); watered.clear()
+    _make_farm(); _make_traffic(); _save_game_silent()
+    screen_state=ScreenState.PLAYING
+    _say("به آبادی خوش آمدی؛ مزرعه تازه‌ات آماده است.")
+
+func _handle_menu_input(pos: Vector2) -> void:
+    if screen_state == ScreenState.MAIN_MENU:
+        if menu_start_rect.has_point(pos): _start_new_game()
+        elif menu_continue_rect.has_point(pos) and has_save: screen_state=ScreenState.PLAYING; _say("به مزرعه‌ات برگشتی.")
+        elif menu_settings_rect.has_point(pos): settings_return_state=ScreenState.MAIN_MENU; screen_state=ScreenState.SETTINGS
+        elif menu_about_rect.has_point(pos): screen_state=ScreenState.ABOUT
+    elif screen_state == ScreenState.SETTINGS:
+        if setting_quality_rect.has_point(pos): settings_quality=(settings_quality+1)%3; _make_traffic(); _save_settings()
+        elif setting_ui_rect.has_point(pos): settings_ui_scale=1.0 if settings_ui_scale>=1.2 else settings_ui_scale+0.1; _save_settings()
+        elif menu_back_rect.has_point(pos): screen_state=settings_return_state; _save_settings()
+    elif screen_state == ScreenState.ABOUT:
+        if menu_back_rect.has_point(pos): screen_state=ScreenState.MAIN_MENU
+    elif screen_state == ScreenState.PAUSED:
+        if menu_start_rect.has_point(pos): screen_state=ScreenState.PLAYING
+        elif menu_continue_rect.has_point(pos): _save_game(); screen_state=ScreenState.PLAYING
+        elif menu_settings_rect.has_point(pos): settings_return_state=ScreenState.PAUSED; screen_state=ScreenState.SETTINGS
+        elif menu_back_rect.has_point(pos): _save_game_silent(); screen_state=ScreenState.MAIN_MENU
+
+func _save_settings() -> void:
+    var f := FileAccess.open("user://abadi_settings.json",FileAccess.WRITE)
+    if f: f.store_string(JSON.stringify({"quality":settings_quality,"ui_scale":settings_ui_scale}))
+
+func _load_settings() -> void:
+    if not FileAccess.file_exists("user://abadi_settings.json"): return
+    var f := FileAccess.open("user://abadi_settings.json",FileAccess.READ)
+    if not f: return
+    var d = JSON.parse_string(f.get_as_text())
+    if typeof(d) != TYPE_DICTIONARY: return
+    settings_quality=clampi(int(d.get("quality",2)),0,2)
+    settings_ui_scale=clampf(float(d.get("ui_scale",1.0)),0.9,1.2)
+
+func _upgrade_vehicle() -> void:
+    var total_level := vehicle_engine_level + vehicle_capacity_level + vehicle_fuel_level
+    if total_level >= 6: _say("ارتقای بیشتری برای این خودرو وجود ندارد."); return
+    var cost := 1800 + total_level * 1200
+    if money < cost: _say("برای ارتقا %d تومان نیاز داری." % cost); return
+    money -= cost
+    if vehicle_engine_level <= vehicle_capacity_level and vehicle_engine_level <= vehicle_fuel_level:
+        vehicle_engine_level += 1
+        _say("قدرت موتور ارتقا یافت.")
+    elif vehicle_capacity_level <= vehicle_fuel_level:
+        vehicle_capacity_level += 1
+        _say("ظرفیت بار خودرو ارتقا یافت.")
+    else:
+        vehicle_fuel_level += 1
+        _say("مصرف سوخت خودرو بهبود یافت.")
+
+func _deliver_order() -> void:
+    if not in_vehicle or not _near(truck_pos,Vector2(7,-3),4.0):
+        _say("برای تحویل سفارش با وانت به بازار برو.")
+        return
+    if order_index >= order_defs.size(): _say("همه سفارش‌های ویژه تکمیل شده‌اند."); return
+    var order: Dictionary = order_defs[order_index]
+    var kind := str(order["kind"])
+    var available := cargo if kind == "crop" else (carried_milk if kind == "milk" else carried_eggs)
+    var needed := int(order["target"])-order_progress
+    var amount := mini(available,needed)
+    if amount <= 0: _say("بار مناسب سفارش را همراه وانت بیاور."); return
+    if kind == "crop": cargo -= amount
+    elif kind == "milk": carried_milk -= amount
+    else: carried_eggs -= amount
+    order_progress += amount
+    if order_progress >= int(order["target"]):
+        money += int(order["reward"]); reputation += 8
+        _say("سفارش %s تحویل شد؛ %d تومان پاداش گرفتی." % [order["name"],order["reward"]])
+        order_index += 1; order_progress=0
+    else:
+        _say("%d واحد از سفارش تحویل شد." % amount)
+
+func _buy_building() -> void:
+    var choices := [{"id":"greenhouse","name":"گلخانه","price":12000},{"id":"inn","name":"مسافرخانه","price":24000}]
+    for item in choices:
+        if not buildings_owned.has(str(item["id"])):
+            if money < int(item["price"]): _say("برای ساخت %s به %d تومان نیاز داری." % [item["name"],item["price"]]); return
+            money -= int(item["price"]); buildings_owned.append(str(item["id"]))
+            _say("%s ساخته شد؛ این توسعه در ذخیره بازی ثبت شد." % item["name"]); return
+    _say("همه ساختمان‌های توسعه‌ای را ساخته‌ای.")
+
+func _smooth_fade(value: float) -> float:
+    return value * value * (3.0 - 2.0 * value)
+
+func _iso(p: Vector2) -> Vector2:
+    return Vector2((p.x - p.y) * TILE_W * 0.5, (p.x + p.y) * TILE_H * 0.5)
+
+func _world_point(p: Vector2) -> Vector2:
+    return _iso(p) + camera_offset
+
+func _diamond(p: Vector2, color: Color, outline: Color = Color.TRANSPARENT) -> void:
+    var poly := PackedVector2Array([p+Vector2(0,-TILE_H/2),p+Vector2(TILE_W/2,0),p+Vector2(0,TILE_H/2),p+Vector2(-TILE_W/2,0)])
+    draw_colored_polygon(poly,color)
+    if outline.a > 0.0:
+        draw_polyline(PackedVector2Array([poly[0],poly[1],poly[2],poly[3],poly[0]]),outline,2.0)
+
+func _draw_world() -> void:
+    draw_rect(Rect2(Vector2.ZERO,get_viewport_rect().size),Color("#719b62"))
+    for y in range(-10,11):
+        for x in range(-14,15):
+            var p := _world_point(Vector2(x,y))
+            _diamond(p,Color("#6e995c") if (x+y)%2==0 else Color("#759f61"))
+    _draw_road()
+    _draw_farm()
+    _draw_buildings()
+    _draw_decor()
+    _draw_traffic()
+    _draw_animals()
+    _draw_truck()
+    _draw_player()
+    _draw_weather_effects()
+
+func _draw_farm() -> void:
+    for i in range(crop_cells.size()):
+        var p := _world_point(Vector2(crop_cells[i]))
+        _diamond(p,Color("#765137"),Color("#a17a4f"))
+        if crop_stage[i] > 0:
+            var h := [10.0,23.0,39.0][crop_stage[i]-1]
+            for k in range(3):
+                var off := Vector2((k-1)*11,0)
+                draw_line(p+off+Vector2(0,5),p+off+Vector2(0,-h),Color("#2c7138"),4)
+                draw_ellipse_safe(p+off+Vector2(-5,-h+4),Vector2(8,4),Color("#54a94e"))
+                draw_ellipse_safe(p+off+Vector2(5,-h+9),Vector2(8,4),Color("#398a42"))
+            if crop_stage[i] == 3:
+                draw_circle(p+Vector2(0,-42),8,Color("#e6c34c"))
+
+func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
+    var pts := PackedVector2Array()
+    for n in range(12):
+        var a := TAU * float(n) / 12.0
+        pts.append(center + Vector2(cos(a)*radii.x,sin(a)*radii.y))
+    draw_colored_polygon(pts,color)
+
+func _draw_buildings() -> void:
+    _draw_house(_world_point(Vector2(-4,-2)))
+    _draw_shed(_world_point(Vector2(3,-2)))
+    _draw_barn(_world_point(Vector2(-5,-4)),Color("#b58a54"),"مرغداری")
+    _draw_barn(_world_point(Vector2(-5,-6)),Color("#8b6650"),"گاوداری")
+    _draw_barn(_world_point(Vector2(7,-3)),Color("#627d8b"),"بازار")
+    _draw_barn(_world_point(Vector2(5,-5)),Color("#bd9b4b"),"پمپ")
+    _draw_barn(_world_point(Vector2(8,-5)),Color("#777d83"),"تعمیرگاه")
+    if buildings_owned.has("greenhouse"):
+        _draw_barn(_world_point(Vector2(2,-6)),Color("#6d9a83"),"گلخانه")
+    if buildings_owned.has("inn"):
+        _draw_barn(_world_point(Vector2(10,-5)),Color("#9b7955"),"مسافرخانه")
+
+func _draw_house(p: Vector2) -> void:
+    draw_colored_polygon(PackedVector2Array([p+Vector2(-74,-18),p+Vector2(0,-56),p+Vector2(74,-18),p+Vector2(0,20)]),Color("#d6bd8b"))
+    draw_colored_polygon(PackedVector2Array([p+Vector2(-82,-22),p+Vector2(0,-85),p+Vector2(82,-22),p+Vector2(0,18)]),Color("#8d4935"))
+    draw_rect(Rect2(p+Vector2(-13,-12),Vector2(26,32)),Color("#68442e"))
+
+func _draw_shed(p: Vector2) -> void:
+    _draw_barn(p,Color("#53616a"),"انبار")
+
+func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
+    draw_colored_polygon(PackedVector2Array([p+Vector2(-58,-10),p+Vector2(0,-55),p+Vector2(58,-10),p+Vector2(0,16)]),tint.darkened(0.18))
+    draw_colored_polygon(PackedVector2Array([p+Vector2(-52,-5),p+Vector2(0,-31),p+Vector2(52,-5),p+Vector2(0,22)]),tint)
+    draw_rect(Rect2(p+Vector2(-17,-6),Vector2(34,28)),Color("#57402e"))
+    _text(label,p+Vector2(-38,42),13,Color.WHITE)
+
+func _draw_road() -> void:
+    var p := _world_point(Vector2(0,3))
+    draw_line(p+Vector2(-850,0),p+Vector2(850,0),Color("#8d8068"),54)
+    draw_line(p+Vector2(-850,0),p+Vector2(850,0),Color("#d7c99f"),3)
+    for x in range(-12,13,2):
+        var q := _world_point(Vector2(x,3))
+        draw_line(q+Vector2(-22,0),q+Vector2(22,0),Color("#f0e2b9"),2)
+
+func _draw_traffic() -> void:
+    for car in traffic:
+        var p := _world_point(Vector2(float(car["x"]),3.0))
+        draw_rect(Rect2(p+Vector2(-22,-12),Vector2(44,24)),car["color"])
+        draw_rect(Rect2(p+Vector2(-10,-10),Vector2(20,20)),Color("#a9c5c8"))
+
+func _draw_truck() -> void:
+    var p := _world_point(truck_pos)
+    var tint: Color = _current_vehicle()["color"]
+    draw_set_transform(p,truck_angle,Vector2.ONE)
+    draw_rect(Rect2(-31,-24,62,48),tint)
+    draw_rect(Rect2(-25,-20,42,18),Color("#6b9da7"))
+    draw_rect(Rect2(10,-20,21,40),tint.darkened(0.12))
+    for q in [Vector2(-25,-25),Vector2(22,-25),Vector2(-25,17),Vector2(22,17)]:
+        draw_rect(Rect2(q,Vector2(9,12)),Color("#25292b"))
+    if cargo > 0 or carried_eggs > 0 or carried_milk > 0:
+        draw_rect(Rect2(-22,2,34,12),Color("#b88a4c"))
+    draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+func _draw_decor() -> void:
+    # Fence around the animal yards, trees, rocks and field details.
+    for x in range(-7, -2):
+        var p := _world_point(Vector2(x, -8))
+        draw_line(p+Vector2(-20,-8),p+Vector2(20,-8),Color("#8b6744"),4)
+        draw_line(p+Vector2(0,-8),p+Vector2(0,12),Color("#6b4d34"),3)
+    for p_world in [Vector2(-9,-2),Vector2(-10,1),Vector2(10,-1),Vector2(11,2),Vector2(9,6)]:
+        var p := _world_point(p_world)
+        draw_rect(Rect2(p+Vector2(-5,-5),Vector2(10,32)),Color("#70513a"))
+        draw_circle(p+Vector2(0,-23),25,Color("#2f7042"))
+        draw_circle(p+Vector2(-13,-15),17,Color("#3b8348"))
+        draw_circle(p+Vector2(13,-13),17,Color("#4b914e"))
+    for i in range(7):
+        var p := _world_point(Vector2(-3.0+float(i),5.0))
+        draw_circle(p+Vector2(0,-4),3,Color("#e4d58c"))
+
+func _draw_animals() -> void:
+    for i in range(chickens):
+        var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
+        p.y += animal_bob * (0.5 + float(i % 3) * 0.2)
+        draw_circle(p,7,Color("#f0e5c7"))
+        draw_circle(p+Vector2(5,-3),4,Color("#f0e5c7"))
+        draw_circle(p+Vector2(8,-3),2,Color("#d58b39"))
+    for i in range(cows):
+        var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -5.3 + float(i / 3) * 0.5))
+        p.y += animal_bob * 0.35
+        draw_rect(Rect2(p+Vector2(-12,-7),Vector2(25,15)),Color("#e7e2d5"))
+        draw_circle(p+Vector2(-5,-2),5,Color("#5a4a40"))
+        draw_circle(p+Vector2(8,-5),5,Color("#5a4a40"))
+        draw_circle(p+Vector2(13,-5),5,Color("#e7e2d5"))
+
+func _draw_player() -> void:
+    if in_vehicle:
+        return
+    var p := _world_point(player_pos)
+    var stride := sin(anim_time * 10.0) * 4.0
+    draw_circle(p+Vector2(0,18),12,Color(0,0,0,0.22))
+    draw_circle(p+Vector2(0,-9),10,Color("#d7a47a"))
+    draw_colored_polygon(PackedVector2Array([p+Vector2(-11,1),p+Vector2(11,1),p+Vector2(13,25),p+Vector2(-13,25)]),Color("#315d83"))
+    draw_line(p+Vector2(-6,23),p+Vector2(-8+stride,34),Color("#30363c"),5)
+    draw_line(p+Vector2(6,23),p+Vector2(8-stride,34),Color("#30363c"),5)
+    draw_line(p+Vector2(-10,8),p+Vector2(-17-stride,18),Color("#d7a47a"),4)
+    draw_line(p+Vector2(10,8),p+Vector2(17+stride,18),Color("#d7a47a"),4)
+
+func _draw_hud() -> void:
+    draw_rect(Rect2(18,18,520,116),Color(0.08,0.12,0.10,0.84),true)
+    _text("زندگی روستایی  |  روز %d" % day,Vector2(34,48),21,Color.WHITE)
+    _text("پول: %d  بذر: %d  محصول: %d" % [money,seeds,harvest],Vector2(34,78),17,Color("#f4df9a"))
+    _text("سوخت: %d%%  تخم‌مرغ: %d  شیر: %d" % [int((fuel / maxf(1.0, _vehicle_fuel_capacity())) * 100.0),eggs,milk],Vector2(34,106),16,Color("#d8e6d3"))
+    draw_rect(save_button_rect,Color("#263d32"),true)
+    _text("ذخیره",Vector2(1026,49),16,Color.WHITE)
+    draw_rect(pause_button_rect,Color("#574532"),true)
+    _text("توقف",Vector2(1168,49),17,Color.WHITE)
+    draw_rect(Rect2(18,145,340,150),Color(0.08,0.12,0.10,0.78),true)
+    _text("۱ کاشت  ۲ آبیاری  ۳ برداشت  ۴ فروش",Vector2(32,174),15,Color.WHITE)
+    _text("E سوار/پیاده  Space اقدام",Vector2(32,201),15,Color.WHITE)
+    _text("L بارگیری  B خرید دام  N زمین",Vector2(32,228),15,Color("#f4df9a"))
+    _text("V خرید خودرو  F سوخت  R تعمیر  G خرید آذوقه",Vector2(32,255),14,Color("#f4df9a"))
+    draw_rect(map_button_rect, Color("#405b70"), true)
+    draw_rect(help_button_rect, Color("#405b70"), true)
+    _text("نقشه", Vector2(55,333), 15, Color.WHITE)
+    _text("راهنما", Vector2(177,333), 15, Color.WHITE)
+    draw_rect(achievement_button_rect, Color("#6a5638"), true)
+    _text("دستاوردها", Vector2(291,333), 15, Color.WHITE)
+    _text("خوراک دام: %d  مرغ: %d  گاو: %d" % [feed,chickens,cows],Vector2(580,70),16,Color("#f4df9a"))
+    _text("هدف فروش امروز: %d  فروش امروز: %d" % [daily_goal,daily_earned],Vector2(580,96),15,Color.WHITE)
+    _text("اعتبار روستا: %d  |  نرخ هر محصول: %d  |  هوا: %s" % [reputation,market_price,_weather_name()],Vector2(580,122),15,Color("#f4df9a"))
+    if daily_earned >= daily_goal and not daily_reward_claimed:
+        _text("هدف روزانه کامل شد! پاداش ۷۰۰ تومان آماده دریافت است (J)",Vector2(580,174),14,Color("#a8e0a0"))
+    if mission_index < mission_defs.size():
+        var m: Dictionary = mission_defs[mission_index]
+        _text("ماموریت: %s (%d/%d)" % [m["title"],mission_progress,int(m["target"])],Vector2(580,148),15,Color("#fff1c4"))
+    else:
+        _text("همه ماموریت‌های اصلی انجام شدند!",Vector2(580,148),15,Color("#a8e0a0"))
+    if not tutorial_completed and tutorial_step < TUTORIAL_STEPS.size():
+        draw_rect(Rect2(380, 505, 590, 42), Color(0.06,0.10,0.08,0.88), true)
+        draw_rect(Rect2(380, 505, 590, 42), Color(0.82,0.68,0.39,0.75), false, 1.0)
+        _text("آموزش %d/%d: %s" % [tutorial_step + 1, TUTORIAL_STEPS.size(), TUTORIAL_STEPS[tutorial_step]["text"]], Vector2(394, 532), 15, Color("#fff0c8"))
+    if map_visible:
+        _draw_minimap()
+    _text("وانت: %s  بار: %d/%d" % [str(_current_vehicle()["name"]),cargo+carried_eggs+carried_milk,_vehicle_capacity()],Vector2(580,42),17,Color.WHITE)
+    if message_time > 0.0:
+        draw_rect(Rect2(380,20,590,54),Color(0.08,0.12,0.10,0.88),true)
+        _text(message,Vector2(398,54),16,Color("#fff4d5"))
+    if show_help:
+        draw_rect(Rect2(300,170,660,390),Color(0.06,0.09,0.08,0.96),true)
+        _text("راهنمای بازی",Vector2(330,210),25,Color("#f4df9a"))
+        _text("حرکت: جوی‌استیک یا WASD | ابزارها: ۱ کاشت، ۲ آبیاری، ۳ برداشت",Vector2(330,250),16,Color.WHITE)
+        _text("دامداری: B خرید دام، نزدیک مرغداری تخم‌مرغ و نزدیک گاوداری شیر جمع کن.",Vector2(330,285),16,Color.WHITE)
+        _text("محصولات را با وانت بارگیری کن و به بازار ببر؛ فروش فقط در بازار انجام می‌شود.",Vector2(330,320),16,Color.WHITE)
+        _text("G خرید بذر و خوراک دام | N توسعه زمین | V خرید خودرو",Vector2(330,355),16,Color.WHITE)
+        _text("F سوخت‌گیری در پمپ | R تعمیر در تعمیرگاه | H بستن راهنما",Vector2(330,390),16,Color.WHITE)
+        _text("هر حیوان برای تولید به خوراک نیاز دارد. خوراک را از فروشگاه تهیه کن.",Vector2(330,425),16,Color("#f4df9a"))
+        _text("J دریافت پاداش هدف فروش روزانه | قیمت محصولات هر روز تغییر می‌کند.",Vector2(330,460),16,Color("#a8e0a0"))
+    if achievements_visible:
+        var panel := Rect2(315, 155, 650, 420)
+        draw_rect(panel, Color(0.035,0.065,0.055,0.97), true)
+        draw_rect(panel, Color("#c7a45e"), false, 2.0)
+        _text("دستاوردهای آبادی", Vector2(345,195), 26, Color("#f4df9a"))
+        _text("با پیشرفت در بازی، جایزه‌های یک‌باره دریافت می‌کنی.", Vector2(345,225), 15, Color("#d8d0bc"))
+        for i in range(achievement_defs.size()):
+            var item: Dictionary = achievement_defs[i]
+            var y := 270.0 + float(i) * 47.0
+            var done := achievement_claimed[i]
+            draw_rect(Rect2(340,y-27,600,39), Color("#254232" if done else "#172820"), true)
+            var progress := _achievement_progress(i)
+            var target := int(item["target"])
+            _text("%s  %s" % [("✓" if done else "○"), str(item["title"])], Vector2(354,y-2), 16, Color("#a8e0a0") if done else Color("#fff0c8"))
+            _text("%d/%d  |  جایزه: %d" % [mini(progress,target),target,int(item["reward"])], Vector2(760,y-2), 14, Color("#d9c18a"))
+        _text("برای بستن، دوباره دکمه دستاوردها را لمس کن.", Vector2(345,550), 14, Color("#c9bd9e"))
+
+
+func _weather_name() -> String:
+    match weather_state:
+        1: return "ابری"
+        2: return "بارانی"
+        _: return "آفتابی"
+
+func _set_daily_weather() -> void:
+    # Predictable weather cycle: no random/network dependency.
+    match day % 5:
+        0: weather_state = 2
+        2: weather_state = 1
+        _: weather_state = 0
+    if weather_state == 2:
+        for i in range(watered.size()):
+            if crop_stage[i] > 0 and crop_stage[i] < 3:
+                watered[i] = true
+
+func _draw_weather_effects() -> void:
+    var view := get_viewport_rect().size
+    if weather_state == 1:
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.08,0.10,0.13,0.10), true)
+    elif weather_state == 2:
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.05,0.09,0.14,0.12), true)
+        var count := 18 if settings_quality == 0 else (32 if settings_quality == 1 else 48)
+        for i in range(count):
+            var x := fposmod(float(i)*137.0 + anim_time*210.0, view.x)
+            var y := fposmod(float(i)*83.0 + anim_time*330.0, view.y)
+            draw_line(Vector2(x,y), Vector2(x-8,y+18), Color(0.66,0.79,0.91,0.42), 1.2)
+
+func _achievement_progress(index: int) -> int:
+    var item: Dictionary = achievement_defs[index]
+    match str(item["kind"]):
+        "harvest": return lifetime_harvested
+        "sales": return lifetime_sales
+        "animals": return chickens + cows
+        "vehicles": return owned_vehicles.size()
+        "reputation": return reputation
+        "buildings": return buildings_owned.size()
+    return 0
+
+func _check_achievements() -> void:
+    for i in range(achievement_defs.size()):
+        if achievement_claimed[i]:
+            continue
+        var item: Dictionary = achievement_defs[i]
+        if _achievement_progress(i) >= int(item["target"]):
+            achievement_claimed[i] = true
+            money += int(item["reward"])
+            reputation += 1
+            _say("دستاورد «%s» باز شد؛ %d تومان جایزه گرفتی!" % [item["title"], item["reward"]])
+            _save_game_silent()
+            break
+
+
+func _draw_minimap() -> void:
+    var rect := Rect2(970,150,275,190)
+    draw_rect(rect,Color(0.06,0.09,0.08,0.94),true)
+    draw_rect(Rect2(rect.position+Vector2(8,8),rect.size-Vector2(16,16)),Color("#78936b"),true)
+    draw_rect(Rect2(1090,158,24,170),Color("#8d8068"))
+    var player := rect.position+Vector2(137.5,95)+(player_pos*Vector2(8,5))
+    var truck := rect.position+Vector2(137.5,95)+(truck_pos*Vector2(8,5))
+    draw_circle(rect.position+Vector2(137.5,95),5,Color("#d9c58a"))
+    draw_circle(player,5,Color("#3c9ce0"))
+    draw_circle(truck,6,Color("#e0a13d"))
+    _text("نقشه کوچک (M)",Vector2(985,174),13,Color.WHITE)
+
+func _advance_mission(kind: String, amount: int) -> void:
+    if mission_index >= mission_defs.size():
+        return
+    var m: Dictionary = mission_defs[mission_index]
+    if str(m["kind"]) != kind:
+        return
+    mission_progress += amount
+    if mission_progress >= int(m["target"]):
+        mission_progress = int(m["target"])
+        money += int(m["reward"])
+        reputation += 5
+        _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
+        mission_index += 1
+        mission_progress = 0
+
+func _draw_touch_controls() -> void:
+    draw_circle(joystick_center,58,Color(0.05,0.08,0.08,0.24))
+    draw_circle(joystick_center+touch_move*30,25,Color(0.9,0.92,0.82,0.62))
+    draw_rect(action_button_rect,Color("#315d83"),true)
+    _text("اقدام",Vector2(1133,630),22,Color.WHITE)
+    draw_rect(quick_shop_rect,Color("#5a4932"),true)
+    draw_rect(quick_animal_rect,Color("#4d6041"),true)
+    draw_rect(quick_land_rect,Color("#405b70"),true)
+    draw_rect(quick_build_rect,Color("#66513a"),true)
+    draw_rect(quick_vehicle_rect,Color("#4b5360"),true)
+    _text("فروشگاه",Vector2(374,586),16,Color.WHITE)
+    _text("خرید دام",Vector2(502,586),16,Color.WHITE)
+    _text("زمین",Vector2(651,586),16,Color.WHITE)
+    _text("ساختمان",Vector2(765,586),16,Color.WHITE)
+    _text("خودرو",Vector2(899,586),16,Color.WHITE)
+    draw_rect(tool_plant_rect,Color("#536d3f" if selected_tool == "plant" else "#34483d"),true)
+    draw_rect(tool_water_rect,Color("#536d3f" if selected_tool == "water" else "#34483d"),true)
+    draw_rect(tool_harvest_rect,Color("#536d3f" if selected_tool == "harvest" else "#34483d"),true)
+    draw_rect(quick_order_rect,Color("#6b5635"),true)
+    draw_rect(quick_upgrade_rect,Color("#4a5360"),true)
+    _text("کاشت",Vector2(377,666),17,Color.WHITE)
+    _text("آبیاری",Vector2(486,666),17,Color.WHITE)
+    _text("برداشت",Vector2(599,666),17,Color.WHITE)
+    _text("سفارش",Vector2(718,666),17,Color.WHITE)
+    _text("ارتقا",Vector2(832,666),17,Color.WHITE)
+    draw_rect(Rect2(910,646,155,55),Color("#384b3a"),true)
+    _text("پیاده / وانت",Vector2(923,680),16,Color.WHITE)
+    draw_rect(Rect2(1080,470,165,65),Color("#8b633a"),true)
+    _text("بارگیری / بازار",Vector2(1090,509),15,Color.WHITE)
+    draw_rect(quick_refuel_rect, Color("#465d78"), true)
+    draw_rect(quick_repair_rect, Color("#66513a"), true)
+    _text("سوخت", Vector2(1095,573), 14, Color.WHITE)
+    _text("تعمیر", Vector2(1180,573), 14, Color.WHITE)
+
+func _text(s: String, p: Vector2, size: int, color: Color) -> void:
+    draw_string(ui_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(float(size)*settings_ui_scale),color)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if intro_active:
+        if intro_phase == 2 and intro_prompt_visible:
+            if event is InputEventScreenTouch and event.pressed:
+                intro_active = false
+                queue_redraw()
+                get_viewport().set_input_as_handled()
+                return
+            if event is InputEventMouseButton and event.pressed:
+                intro_active = false
+                queue_redraw()
+                get_viewport().set_input_as_handled()
+                return
+            if event is InputEventKey and event.pressed and not event.echo:
+                intro_active = false
+                queue_redraw()
+                get_viewport().set_input_as_handled()
+                return
+        return
+    if screen_state != ScreenState.PLAYING:
+        if event is InputEventScreenTouch and event.pressed: _handle_menu_input(event.position)
+        elif event is InputEventMouseButton and event.pressed: _handle_menu_input(event.position)
+        elif event is InputEventKey and event.pressed and not event.echo:
+            if screen_state == ScreenState.SETTINGS:
+                match event.keycode:
+                    KEY_Q: settings_quality=(settings_quality+1)%3; _make_traffic(); _save_settings()
+                    KEY_U: settings_ui_scale=1.0 if settings_ui_scale>=1.2 else settings_ui_scale+0.1; _save_settings()
+                    KEY_ESCAPE: screen_state=ScreenState.MAIN_MENU
+            elif event.keycode == KEY_ESCAPE:
+                if screen_state == ScreenState.PAUSED:
+                    screen_state = ScreenState.PLAYING
+                elif screen_state == ScreenState.ABOUT:
+                    screen_state = ScreenState.MAIN_MENU
+                else:
+                    screen_state = ScreenState.PAUSED
+        queue_redraw()
+        return
+    if event is InputEventKey and event.pressed and not event.echo:
+        match event.keycode:
+            KEY_ESCAPE: screen_state=ScreenState.PAUSED; _save_game_silent()
+            KEY_1: selected_tool="plant"; _say("ابزار کاشت انتخاب شد.")
+            KEY_2: selected_tool="water"; _say("ابزار آبیاری انتخاب شد.")
+            KEY_3: selected_tool="harvest"; _say("ابزار برداشت انتخاب شد.")
+            KEY_4: _try_sell()
+            KEY_E: _toggle_vehicle()
+            KEY_SPACE: _use_tool()
+            KEY_L: _load_cargo()
+            KEY_B: _buy_animal()
+            KEY_N: _buy_land()
+            KEY_V: _buy_next_vehicle()
+            KEY_F: _refuel()
+            KEY_R: _repair_vehicle()
+            KEY_G: _buy_supplies()
+            KEY_H: show_help = not show_help
+            KEY_C: achievements_visible = not achievements_visible
+            KEY_M: map_visible = not map_visible
+            KEY_U: _upgrade_vehicle()
+            KEY_K: _deliver_order()
+            KEY_O: _buy_building()
+            KEY_J: _claim_daily_reward()
+            KEY_BRACKETRIGHT: _cycle_vehicle(1)
+            KEY_BRACKETLEFT: _cycle_vehicle(-1)
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            if pause_button_rect.has_point(event.position):
+                screen_state = ScreenState.PAUSED
+                _save_game_silent()
+            elif save_button_rect.has_point(event.position):
+                _save_game()
+            elif daily_reward_rect.has_point(event.position):
+                _claim_daily_reward()
+            elif map_button_rect.has_point(event.position):
+                map_visible = not map_visible
+            elif help_button_rect.has_point(event.position):
+                show_help = not show_help
+            elif achievement_button_rect.has_point(event.position):
+                achievements_visible = not achievements_visible
+            elif quick_refuel_rect.has_point(event.position):
+                _refuel()
+            elif quick_repair_rect.has_point(event.position):
+                _repair_vehicle()
+            elif quick_shop_rect.has_point(event.position):
+                _buy_supplies()
+            elif quick_animal_rect.has_point(event.position):
+                _buy_animal()
+            elif quick_land_rect.has_point(event.position):
+                _buy_land()
+            elif quick_build_rect.has_point(event.position):
+                _buy_building()
+            elif quick_vehicle_rect.has_point(event.position):
+                _buy_next_vehicle()
+            elif tool_plant_rect.has_point(event.position):
+                selected_tool = "plant"
+            elif tool_water_rect.has_point(event.position):
+                selected_tool = "water"
+            elif tool_harvest_rect.has_point(event.position):
+                selected_tool = "harvest"
+            elif quick_order_rect.has_point(event.position):
+                _deliver_order()
+            elif quick_upgrade_rect.has_point(event.position):
+                _upgrade_vehicle()
+            elif action_button_rect.has_point(event.position):
+                _use_tool()
+            elif Rect2(900, 630, 180, 90).has_point(event.position):
+                _toggle_vehicle()
+            elif Rect2(1070, 455, 190, 90).has_point(event.position):
+                if in_vehicle:
+                    _try_sell()
+                else:
+                    _load_cargo()
+            elif event.position.distance_to(joystick_center) < 100:
+                joystick_active = true
+                _update_joystick(event.position)
+            else:
+                _use_tool_at(event.position)
+        else:
+            joystick_active = false
+            touch_move = Vector2.ZERO
+    if event is InputEventScreenDrag and joystick_active:
+        _update_joystick(event.position)
+    if event is InputEventMouseButton and event.pressed:
+        if pause_button_rect.has_point(event.position): screen_state=ScreenState.PAUSED; _save_game_silent()
+        elif save_button_rect.has_point(event.position): _save_game()
+        elif daily_reward_rect.has_point(event.position): _claim_daily_reward()
+        elif map_button_rect.has_point(event.position): map_visible = not map_visible
+        elif help_button_rect.has_point(event.position): show_help = not show_help
+        elif achievement_button_rect.has_point(event.position): achievements_visible = not achievements_visible
+        elif quick_refuel_rect.has_point(event.position): _refuel()
+        elif quick_repair_rect.has_point(event.position): _repair_vehicle()
+        elif quick_shop_rect.has_point(event.position): _buy_supplies()
+        elif quick_animal_rect.has_point(event.position): _buy_animal()
+        elif quick_land_rect.has_point(event.position): _buy_land()
+        elif quick_build_rect.has_point(event.position): _buy_building()
+        elif quick_vehicle_rect.has_point(event.position): _buy_next_vehicle()
+        elif tool_plant_rect.has_point(event.position): selected_tool="plant"
+        elif tool_water_rect.has_point(event.position): selected_tool="water"
+        elif tool_harvest_rect.has_point(event.position): selected_tool="harvest"
+        elif quick_order_rect.has_point(event.position): _deliver_order()
+        elif quick_upgrade_rect.has_point(event.position): _upgrade_vehicle()
+        elif event.position.x>900 and event.position.y>630: _toggle_vehicle()
+        elif event.position.x>1070 and event.position.y>455: 
+            if in_vehicle: _try_sell()
+            else: _load_cargo()
+        elif event.position.x>1080 and event.position.y>550: _use_tool()
+        else: _use_tool_at(event.position)
+
+func _update_joystick(pos: Vector2) -> void:
+    touch_move=(pos-joystick_center)/58.0
+    if touch_move.length()>1.0: touch_move=touch_move.normalized()
+
+func _use_tool_at(screen_pos: Vector2) -> void:
+    var world := screen_pos-camera_offset
+    var approx := Vector2i(roundi((world.x/TILE_W)+(world.y/TILE_H)),roundi((world.y/TILE_H)-(world.x/TILE_W)))
+    var best := -1
+    var best_dist := 999.0
+    for i in range(crop_cells.size()):
+        var d := Vector2(crop_cells[i]-approx).length()
+        if d<best_dist: best_dist=d; best=i
+    if best>=0 and best_dist<1.6: _apply_tool(best)
+
+func _use_tool() -> void:
+    if in_vehicle:
+        _interact_vehicle()
+        return
+    var target := Vector2i(roundi(player_pos.x),roundi(player_pos.y))
+    var best := -1
+    var dist := 999.0
+    for i in range(crop_cells.size()):
+        var d := Vector2(crop_cells[i]-target).length()
+        if d<dist: dist=d; best=i
+    if best>=0 and dist<2.2:
+        _apply_tool(best)
+    elif _near(player_pos,Vector2(-5,-4),2.0):
+        _collect_eggs()
+    elif _near(player_pos,Vector2(-5,-6),2.0):
+        _collect_milk()
+    else:
+        _say("به زمین، مرغداری یا گاوداری نزدیک شو.")
+
+func _apply_tool(i: int) -> void:
+    match selected_tool:
+        "plant":
+            if crop_stage[i]==0 and seeds>0:
+                crop_stage[i]=1; crop_timer[i]=0.0; watered[i]=false; seeds-=1
+                _say("بذر کاشته شد.")
+                _tutorial_event("plant")
+            else: _say("این زمین آماده کاشت نیست یا بذر نداری.")
+        "water":
+            if crop_stage[i]>0 and crop_stage[i]<3:
+                watered[i]=true; crop_timer[i]=maxf(0.0,crop_timer[i]-7.0)
+                _say("آبیاری انجام شد؛ رشد سریع‌تر می‌شود.")
+                _tutorial_event("water")
+            else: _say("محصول در حال رشد برای آبیاری وجود ندارد.")
+        "harvest":
+            if crop_stage[i]==3:
+                crop_stage[i]=0; crop_timer[i]=0.0; harvest+=3; lifetime_harvested+=3
+                _advance_mission("harvest", 3)
+                _say("برداشت موفق؛ ۳ واحد محصول گرفتی.")
+                _tutorial_event("harvest")
+            else: _say("محصول هنوز آماده برداشت نیست.")
+
+func _near(a: Vector2,b: Vector2,r: float) -> bool:
+    return a.distance_to(b)<=r
+
+func _load_cargo() -> void:
+    if not in_vehicle:
+        _say("برای بارگیری باید سوار وانت باشی.")
+        return
+    if not _near(truck_pos,Vector2(0,1),4.0):
+        _say("برای بارگیری کنار مزرعه و انبار بیا.")
+        return
+    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
+    if room<=0:
+        _say("ظرفیت وانت پر است.")
+        return
+    var amount := mini(room,harvest)
+    cargo+=amount
+    harvest-=amount
+    _say("%d واحد محصول بارگیری شد." % amount)
+    _tutorial_event("load")
+
+func _try_sell() -> void:
+    if not in_vehicle:
+        _say("برای فروش باید با وانت به بازار بروی.")
+        return
+    if not _near(truck_pos,Vector2(7,-3),3.0):
+        _say("برای فروش، وانت را تا بازار بران.")
+        return
+    var earned := cargo*market_price+carried_eggs*EGG_PRICE+carried_milk*MILK_PRICE
+    if earned<=0:
+        _say("بار وانت خالی است.")
+        return
+    money+=earned
+    daily_earned += earned
+    lifetime_sales += earned
+    reputation += maxi(1, int(earned / 1500))
+    _advance_mission("sales", earned)
+    if cargo > 0:
+        _advance_mission("delivery", 1)
+    cargo=0; carried_eggs=0; carried_milk=0
+    _say("فروش انجام شد؛ %d تومان دریافت کردی. نرخ محصول: %d" % [earned, market_price])
+    _tutorial_event("sell")
+    if daily_earned >= daily_goal and not daily_reward_claimed:
+        _say("هدف فروش روزانه تکمیل شد؛ با J پاداش را دریافت کن.")
+
+func _claim_daily_reward() -> void:
+    if daily_reward_claimed:
+        _say("پاداش امروز را قبلاً گرفته‌ای.")
+    elif daily_earned < daily_goal:
+        _say("برای پاداش باید %d تومان دیگر فروش داشته باشی." % (daily_goal-daily_earned))
+    else:
+        daily_reward_claimed = true
+        money += 700
+        reputation += 3
+        _say("پاداش روزانه ۷۰۰ تومان و ۳ اعتبار دریافت شد!")
+
+func _collect_eggs() -> void:
+    if eggs<=0: _say("فعلاً تخم‌مرغی برای جمع‌آوری نیست."); return
+    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
+    if room<=0: _say("ظرفیت وانت پر است."); return
+    var amount := mini(room,eggs)
+    carried_eggs+=amount
+    eggs-=amount
+    _advance_mission("animal", amount)
+    _say("%d تخم‌مرغ جمع‌آوری شد." % amount)
+
+func _collect_milk() -> void:
+    if milk<=0: _say("فعلاً شیری برای جمع‌آوری نیست."); return
+    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
+    if room<=0: _say("ظرفیت وانت پر است."); return
+    var amount := mini(room,milk)
+    carried_milk+=amount
+    milk-=amount
+    _advance_mission("animal", amount)
+    _say("%d واحد شیر جمع‌آوری شد." % amount)
+
+
+func _buy_supplies() -> void:
+    if _near(player_pos, Vector2(-4,-2), 3.0) or _near(player_pos, Vector2(3,-2), 3.0):
+        if money < 500:
+            _say("برای خرید بذر و خوراک حداقل ۵۰۰ تومان لازم داری.")
+            return
+        money -= 500
+        seeds += 10
+        feed += 10
+        _say("۱۰ بذر و ۱۰ واحد خوراک دام خریدی.")
+    else:
+        _say("برای خرید بذر و خوراک کنار خانه یا انبار برو.")
+
+func _buy_animal() -> void:
+    if _near(player_pos,Vector2(-5,-4),3.0) and money>=250:
+        money-=250; chickens+=1; _say("یک مرغ خریدی؛ هر ۳۵ ثانیه تخم‌مرغ تولید می‌کند.")
+    elif _near(player_pos,Vector2(-5,-6),3.0) and money>=900:
+        money-=900; cows+=1; _say("یک گاو خریدی؛ هر ۳۵ ثانیه شیر تولید می‌کند.")
+    else:
+        _say("کنار مرغداری یا گاوداری باش و پول کافی داشته باش.")
+
+func _buy_land() -> void:
+    if land_level>=2: _say("تمام زمین‌های قابل خرید را گرفته‌ای."); return
+    var price := 5000*(land_level+1)
+    if money<price: _say("برای توسعه زمین %d تومان لازم داری." % price); return
+    money-=price; land_level+=1; _make_farm()
+    _say("زمین جدید خریدی؛ قطعه‌های بیشتری باز شد.")
+
+func _buy_next_vehicle() -> void:
+    var next := -1
+    for i in range(vehicles.size()):
+        if not owned_vehicles.has(i):
+            next=i
+            break
+    if next<0: _say("همه خودروها را خریده‌ای."); return
+    var price := int(vehicles[next]["price"])
+    if money<price: _say("برای خرید %s پول کافی نداری." % vehicles[next]["name"]); return
+    money-=price; owned_vehicles.append(next); vehicle_index=next
+    fuel=float(vehicles[next]["fuel"]); vehicle_damage=0.0
+    _say("%s خریداری شد." % vehicles[next]["name"])
+
+func _cycle_vehicle(direction: int) -> void:
+    if in_vehicle: return
+    if owned_vehicles.size()<2: _say("فعلاً فقط یک خودرو داری."); return
+    var idx := owned_vehicles.find(vehicle_index)
+    idx=(idx+direction+owned_vehicles.size())%owned_vehicles.size()
+    vehicle_index=owned_vehicles[idx]
+    fuel=minf(fuel,float(_current_vehicle()["fuel"]))
+    _say("خودروی انتخاب‌شده: %s" % _current_vehicle()["name"])
+
+func _refuel() -> void:
+    if not in_vehicle or not _near(truck_pos,Vector2(5,-5),3.0):
+        _say("برای سوخت‌گیری با وانت کنار پمپ بنزین برو."); return
+    var tank_capacity := _vehicle_fuel_capacity()
+    var cost := int(maxf(0.0, tank_capacity-fuel)*35.0)
+    if money<cost: _say("پول کافی برای سوخت‌گیری نداری."); return
+    money-=cost; fuel=tank_capacity
+    _say("باک پر شد؛ %d تومان پرداخت کردی." % cost)
+
+func _repair_vehicle() -> void:
+    if not in_vehicle or not _near(truck_pos,Vector2(8,-5),3.0):
+        _say("برای تعمیر با وانت کنار تعمیرگاه برو."); return
+    var cost := int(vehicle_damage*90.0)
+    if money<cost: _say("پول کافی برای تعمیر نداری."); return
+    money-=cost; vehicle_damage=0.0
+    _say("خودرو تعمیر شد.")
+
+func _interact_vehicle() -> void:
+    if _near(truck_pos,Vector2(7,-3),3.0): _try_sell()
+    elif _near(truck_pos,Vector2(5,-5),3.0): _refuel()
+    elif _near(truck_pos,Vector2(8,-5),3.0): _repair_vehicle()
+    elif _near(truck_pos,Vector2(0,1),4.0): _load_cargo()
+    else: _say("برای بارگیری، بازار، پمپ یا تعمیرگاه نزدیک شو.")
+
+func _toggle_vehicle() -> void:
+    if in_vehicle:
+        player_pos=truck_pos+Vector2(1.0,0.8)
+        in_vehicle=false
+        _say("از وانت پیاده شدی.")
+    elif player_pos.distance_to(truck_pos)<2.5:
+        in_vehicle=true
+        _say("سوار وانت شدی.")
+    else:
+        _say("برای سوار شدن به وانت نزدیک شو.")
+
+func _say(s: String) -> void:
+    message=s
+    message_time=4.0
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+        _save_game_silent()
+
+func _write_save_atomically(data: Dictionary) -> bool:
+    var temp_path := "user://rural_life_save.tmp"
+    var temp := FileAccess.open(temp_path,FileAccess.WRITE)
+    if temp == null: return false
+    temp.store_string(JSON.stringify(data))
+    temp.flush()
+    temp.close()
+    if FileAccess.file_exists(SAVE_PATH):
+        var current := FileAccess.open(SAVE_PATH,FileAccess.READ)
+        if current:
+            var backup := FileAccess.open("user://rural_life_save_backup.json",FileAccess.WRITE)
+            if backup:
+                backup.store_string(current.get_as_text())
+                backup.flush()
+                backup.close()
+    var absolute_temp := ProjectSettings.globalize_path(temp_path)
+    var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
+    var err := DirAccess.rename_absolute(absolute_temp,absolute_save)
+    if err != OK:
+        # Fallback for platforms that cannot replace an existing destination atomically.
+        var source := FileAccess.open(temp_path,FileAccess.READ)
+        if source == null: return false
+        var destination := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+        if destination == null: return false
+        destination.store_string(source.get_as_text())
+        destination.flush()
+    return true
+
+func _save_game_silent() -> void:
+    save_revision += 1
+    var crop_records: Array[Dictionary] = []
+    for i in range(crop_cells.size()):
+        crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i]})
+    var data := {
+        "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
+        "crop_records":crop_records,
+        "money":money,"seeds":seeds,"harvest":harvest,"fuel":fuel,"day":day,"clock":clock,
+        "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
+        "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
+        "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
+        "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,
+        "land_level":land_level,"vehicle_index":vehicle_index,"owned_vehicles":owned_vehicles,
+        "vehicle_damage":vehicle_damage,"feed":feed,"daily_goal":daily_goal,
+        "daily_earned":daily_earned,"daily_reward_claimed":daily_reward_claimed,
+        "market_price":market_price,"completed_days":completed_days,
+        "reputation":reputation,"mission_index":mission_index,"mission_progress":mission_progress,
+        "buildings_owned":buildings_owned,"order_index":order_index,"order_progress":order_progress,
+        "vehicle_engine_level":vehicle_engine_level,"vehicle_capacity_level":vehicle_capacity_level,"vehicle_fuel_level":vehicle_fuel_level,
+        "tutorial_step":tutorial_step,"tutorial_completed":tutorial_completed,
+        "weather_state":weather_state,"lifetime_harvested":lifetime_harvested,"lifetime_sales":lifetime_sales,"achievement_claimed":achievement_claimed
+    }
+    if _write_save_atomically(data): has_save = true
+
+func _save_game() -> void:
+    save_revision += 1
+    var crop_records: Array[Dictionary] = []
+    for i in range(crop_cells.size()):
+        crop_records.append({"x":crop_cells[i].x,"y":crop_cells[i].y,"stage":crop_stage[i],"timer":crop_timer[i],"watered":watered[i]})
+    var data := {
+        "schema_version":save_schema_version,"save_revision":save_revision,"saved_at":Time.get_datetime_string_from_system(true),
+        "crop_records":crop_records,
+        "money":money,"seeds":seeds,"harvest":harvest,"fuel":fuel,"day":day,"clock":clock,
+        "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
+        "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
+        "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
+        "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,
+        "land_level":land_level,"vehicle_index":vehicle_index,"owned_vehicles":owned_vehicles,
+        "vehicle_damage":vehicle_damage,"feed":feed,"daily_goal":daily_goal,
+        "daily_earned":daily_earned,"daily_reward_claimed":daily_reward_claimed,
+        "market_price":market_price,"completed_days":completed_days,
+        "reputation":reputation,"mission_index":mission_index,
+        "mission_progress":mission_progress,
+        "buildings_owned":buildings_owned,"order_index":order_index,"order_progress":order_progress,
+        "vehicle_engine_level":vehicle_engine_level,"vehicle_capacity_level":vehicle_capacity_level,"vehicle_fuel_level":vehicle_fuel_level,
+        "tutorial_step":tutorial_step,"tutorial_completed":tutorial_completed,
+        "weather_state":weather_state,"lifetime_harvested":lifetime_harvested,"lifetime_sales":lifetime_sales,"achievement_claimed":achievement_claimed
+    }
+    if _write_save_atomically(data):
+        has_save = true
+        _say("بازی با موفقیت ذخیره شد.")
+    else:
+        _say("ذخیره‌سازی ناموفق بود؛ نسخه قبلی حفظ شد.")
+
+func _load_game() -> void:
+    if not FileAccess.file_exists(SAVE_PATH): return
+    var f := FileAccess.open(SAVE_PATH,FileAccess.READ)
+    if not f: return
+    var parsed = JSON.parse_string(f.get_as_text())
+    if typeof(parsed)!=TYPE_DICTIONARY:
+        if FileAccess.file_exists("user://rural_life_save_backup.json"):
+            var backup_file := FileAccess.open("user://rural_life_save_backup.json",FileAccess.READ)
+            if backup_file: parsed = JSON.parse_string(backup_file.get_as_text())
+        if typeof(parsed)!=TYPE_DICTIONARY:
+            has_save = false
+            _say("فایل ذخیره قابل خواندن نیست و نسخه پشتیبان هم پیدا نشد.")
+            return
+        _say("فایل ذخیره آسیب دیده بود؛ نسخه پشتیبان بازیابی شد.")
+    has_save = true
+    # Versioned local save migration: absent fields keep safe defaults; old crop arrays remain supported.
+    var loaded_schema := int(parsed.get("schema_version",1))
+    if loaded_schema > save_schema_version:
+        has_save = false
+        _say("این ذخیره متعلق به نسخه جدیدتری است؛ برای جلوگیری از آسیب، بارگذاری انجام نشد.")
+        return
+    money=maxi(0,int(parsed.get("money",money))); seeds=maxi(0,int(parsed.get("seeds",seeds)))
+    harvest=maxi(0,int(parsed.get("harvest",harvest))); fuel=maxf(0.0,float(parsed.get("fuel",fuel)))
+    day=maxi(1,int(parsed.get("day",day))); clock=clampf(float(parsed.get("clock",clock)),6.0,20.0)
+    player_pos=Vector2(float(parsed.get("player_x",0)),float(parsed.get("player_y",0)))
+    truck_pos=Vector2(float(parsed.get("truck_x",3)),float(parsed.get("truck_y",2)))
+    truck_angle=float(parsed.get("truck_angle",0.0)); in_vehicle=bool(parsed.get("in_vehicle",false))
+    chickens=maxi(0,int(parsed.get("chickens",0))); cows=maxi(0,int(parsed.get("cows",0)))
+    eggs=maxi(0,int(parsed.get("eggs",0))); milk=maxi(0,int(parsed.get("milk",0)))
+    cargo=maxi(0,int(parsed.get("cargo",0))); carried_eggs=maxi(0,int(parsed.get("carried_eggs",0)))
+    carried_milk=maxi(0,int(parsed.get("carried_milk",0))); land_level=clampi(int(parsed.get("land_level",0)),0,2)
+    vehicle_index=int(parsed.get("vehicle_index",0)); vehicle_damage=clampf(float(parsed.get("vehicle_damage",0.0)),0.0,100.0)
+    feed=maxi(0,int(parsed.get("feed",feed))); daily_goal=int(parsed.get("daily_goal",daily_goal))
+    if daily_goal < 500:
+        daily_goal = 3000 + maxi(0, day - 1) * 500
+    daily_earned=int(parsed.get("daily_earned",daily_earned))
+    daily_reward_claimed=bool(parsed.get("daily_reward_claimed",false))
+    market_price=int(parsed.get("market_price",market_price))
+    completed_days=int(parsed.get("completed_days",completed_days))
+    reputation=int(parsed.get("reputation",reputation))
+    mission_index=clampi(int(parsed.get("mission_index",mission_index)),0,mission_defs.size())
+    mission_progress=maxi(0,int(parsed.get("mission_progress",mission_progress)))
+    buildings_owned.clear()
+    for b in parsed.get("buildings_owned",[]): buildings_owned.append(str(b))
+    order_index=clampi(int(parsed.get("order_index",0)),0,order_defs.size())
+    order_progress=maxi(0,int(parsed.get("order_progress",0)))
+    vehicle_engine_level=clampi(int(parsed.get("vehicle_engine_level",0)),0,3)
+    vehicle_capacity_level=clampi(int(parsed.get("vehicle_capacity_level",0)),0,3)
+    vehicle_fuel_level=clampi(int(parsed.get("vehicle_fuel_level",0)),0,3)
+    fuel=minf(fuel, _vehicle_fuel_capacity())
+    tutorial_step=clampi(int(parsed.get("tutorial_step",0)),0,TUTORIAL_STEPS.size())
+    tutorial_completed=bool(parsed.get("tutorial_completed", loaded_schema < 7 or tutorial_step >= TUTORIAL_STEPS.size()))
+    weather_state=clampi(int(parsed.get("weather_state",0)),0,2)
+    lifetime_harvested=maxi(0,int(parsed.get("lifetime_harvested",harvest)))
+    lifetime_sales=maxi(0,int(parsed.get("lifetime_sales",daily_earned)))
+    var saved_achievements: Array = parsed.get("achievement_claimed", [])
+    for i in range(mini(achievement_claimed.size(), saved_achievements.size())):
+        achievement_claimed[i] = bool(saved_achievements[i])
+    owned_vehicles.clear()
+    for v in parsed.get("owned_vehicles",[0]):
+        var vehicle_id := clampi(int(v),0,vehicles.size()-1)
+        if not owned_vehicles.has(vehicle_id): owned_vehicles.append(vehicle_id)
+    if owned_vehicles.is_empty(): owned_vehicles=[0]
+    vehicle_index=clampi(vehicle_index,0,vehicles.size()-1)
+    save_revision=int(parsed.get("save_revision",1))
+    last_save_time=str(parsed.get("saved_at",""))
+    _make_farm()
+    var records: Array = parsed.get("crop_records", [])
+    if not records.is_empty():
+        for record in records:
+            if typeof(record) != TYPE_DICTIONARY:
+                continue
+            var cell := Vector2i(int(record.get("x", 999)), int(record.get("y", 999)))
+            var idx := crop_cells.find(cell)
+            if idx >= 0:
+                crop_stage[idx] = clampi(int(record.get("stage", 0)), 0, 3)
+                crop_timer[idx] = maxf(0.0, float(record.get("timer", 0.0)))
+                watered[idx] = bool(record.get("watered", false))
+    else:
+        # Backward compatibility with saves created before coordinate-based crop records.
+        var stages=parsed.get("crop_stage",[])
+        var timers=parsed.get("crop_timer",[])
+        var water_data=parsed.get("watered",[])
+        for i in range(mini(crop_stage.size(),stages.size())): crop_stage[i]=int(stages[i])
+        for i in range(mini(crop_timer.size(),timers.size())): crop_timer[i]=float(timers[i])
+        for i in range(mini(watered.size(),water_data.size())): watered[i]=bool(water_data[i])
