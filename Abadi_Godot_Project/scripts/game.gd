@@ -588,7 +588,7 @@ func _start_new_game() -> void:
             var backup := FileAccess.open("user://rural_life_save_backup.json", FileAccess.WRITE)
             if backup:
                 backup.store_string(old.get_as_text())
-    player_pos=Vector2.ZERO; money=1200; seeds=12; harvest=0; fuel=78.0; day=1; clock=8.0
+    player_pos=Vector2.ZERO; money=1200; seeds=12; seed_stock={"wheat":12,"corn":0,"pumpkin":0,"turnip":0}; selected_crop=0; fertilizer=4; harvest=0; fuel=78.0; day=1; clock=8.0
     truck_pos=Vector2(3,2); truck_angle=0.0; in_vehicle=false; vehicle_index=0
     owned_vehicles=[0]; vehicle_damage=0.0; cargo=0; carried_eggs=0; carried_milk=0
     land_level=0; feed=8; daily_goal=3000; daily_earned=0; daily_reward_claimed=false
@@ -890,7 +890,7 @@ func _draw_hud() -> void:
     draw_rect(Rect2(18, 18, 430, 104), Color("#c7a45e"), false, 1.4)
     _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 49), 19, Color("#f5dfaa"), 390)
     _text_left("ساعت %02d:00" % int(clock), Vector2(36, 70), 15, Color("#d9c9a7"), 390)
-    _text_left("دارایی: %d   بذر: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE, 390)
+    _text_left("دارایی: %d   بذر گندم: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE, 390)
     _text_left("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
     _hud_button(pause_button_rect, "توقف", Color("#594532"))
     if message_time > 0.0:
