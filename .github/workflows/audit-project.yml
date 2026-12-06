@@ -1,0 +1,43 @@
+name: Audit ABADI source (no APK)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract source archive
+        run: |
+          if [ -f Abadi-source.zip ] && [ ! -f Abadi_Godot_Project/project.godot ]; then
+            unzip -q Abadi-source.zip
+          fi
+          test -f Abadi_Godot_Project/project.godot
+      - name: Inspect project structure and source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("Abadi_Godot_Project")
+          print("=== PROJECT FILE INVENTORY ===")
+          for p in sorted(root.rglob("*")):
+              if p.is_file():
+                  print(f"{p.relative_to(root)}\t{p.stat().st_size} bytes")
+          print("\n=== PROJECT SETTINGS ===")
+          p = root / "project.godot"
+          print(p.read_text(errors="replace")[:16000])
+          print("\n=== SCENE INVENTORY AND CONTENT ===")
+          for p in sorted((root / "scenes").rglob("*.tscn")):
+              print(f"\n--- {p.relative_to(root)} ({p.stat().st_size} bytes) ---")
+              print(p.read_text(errors="replace")[:18000])
+          print("\n=== SCRIPT INVENTORY AND SOURCE ===")
+          for p in sorted((root / "scripts").rglob("*.gd")):
+              data = p.read_text(errors="replace")
+              print(f"\n--- {p.relative_to(root)} ({len(data.splitlines())} lines) ---")
+              print(data[:26000])
+          PY
