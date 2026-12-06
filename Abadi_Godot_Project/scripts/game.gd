@@ -762,8 +762,12 @@ func _load_settings() -> void:
     f.close()
     if typeof(d) != TYPE_DICTIONARY:
         return
-    settings_quality=clampi(int(d.get("quality",2)),0,2)
-    settings_ui_scale=clampf(float(d.get("ui_scale",1.0)),0.9,1.2)
+    var raw_quality: Variant = d.get("quality", settings_quality)
+    if typeof(raw_quality) == TYPE_INT:
+        settings_quality = clampi(int(raw_quality), 0, 2)
+    var raw_ui_scale: Variant = d.get("ui_scale", settings_ui_scale)
+    if typeof(raw_ui_scale) == TYPE_INT or typeof(raw_ui_scale) == TYPE_FLOAT:
+        settings_ui_scale = clampf(float(raw_ui_scale), 0.9, 1.2)
 
 func _safe_loaded_dictionary(value: Variant, fallback: Dictionary) -> Dictionary:
     if typeof(value) != TYPE_DICTIONARY:
