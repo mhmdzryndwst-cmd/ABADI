@@ -848,7 +848,70 @@ func _run_tests() -> void:
     if not _expect((game.get("crop_cells") as Array).size() == 12, "Fresh unexpanded land should contain twelve crop plots"): return
     if not _expect(int((game.get("crop_stage") as Array)[0]) == 2 and str((game.get("crop_kind") as Array)[0]) == "wheat", "Rebuilding the farm grid must preserve existing crop records"): return
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests passed.")
+    # Achievement counters must read their matching progression sources.
+    game.set("lifetime_harvested", 31)
+    game.set("lifetime_sales", 5200)
+    game.set("chickens", 2)
+    game.set("cows", 1)
+    game.set("owned_vehicles", [0, 1, 2])
+    game.set("reputation", 30)
+    game.set("buildings_owned", ["greenhouse", "inn"])
+    if not _expect(int(game.call("_achievement_progress", 0)) == 31, "Harvest achievement should use lifetime harvest totals"): return
+    if not _expect(int(game.call("_achievement_progress", 1)) == 5200, "Sales achievement should use lifetime sales totals"): return
+    if not _expect(int(game.call("_achievement_progress", 2)) == 3, "Animal achievement should count both animal species"): return
+    if not _expect(int(game.call("_achievement_progress", 3)) == 3, "Vehicle achievement should count distinct owned vehicles"): return
+    if not _expect(int(game.call("_achievement_progress", 4)) == 30, "Reputation achievement should use village reputation"): return
+    if not _expect(int(game.call("_achievement_progress", 5)) == 2, "Building achievement should count owned development buildings"): return
+
+    # Farm action snapshots must restore every mutated value, including typed stock.
+    game.set("money", 456)
+    game.set("seed_stock", {"wheat":7,"corn":2,"pumpkin":0,"turnip":1})
+    var farm_snapshot: Dictionary = game.call("_farm_action_snapshot")
+    game.set("money", 999)
+    game.set("seed_stock", {"wheat":0,"corn":0,"pumpkin":0,"turnip":0})
+    game.call("_restore_farm_action_snapshot", farm_snapshot)
+    if not _expect(int(game.get("money")) == 456, "Farm transaction rollback must restore the previous money balance"): return
+    if not _expect(int((game.get("seed_stock") as Dictionary)["wheat"]) == 7 and int((game.get("seed_stock") as Dictionary)["corn"]) == 2, "Farm transaction rollback must restore every typed seed count"): return
+
+    # Greenhouse growth must overcome an out-of-season crop penalty.
+    game.set("intro_active", false)
+    game.set("screen_state", 1)
+    game.set("day", 8)
+    game.set("weather_state", 0)
+    game.set("animal_timer", 0.0)
+    game.set("auto_save_timer", 0.0)
+    game.set("crop_stage", [1] + (game.get("crop_stage") as Array).slice(1))
+    game.set("crop_kind", ["wheat"] + (game.get("crop_kind") as Array).slice(1))
+    game.set("crop_timer", [0.0] + (game.get("crop_timer") as Array).slice(1))
+    game.set("crop_pest", [0] + (game.get("crop_pest") as Array).slice(1))
+    game.set("crop_disease", [0] + (game.get("crop_disease") as Array).slice(1))
+    game.set("soil_quality", [70] + (game.get("soil_quality") as Array).slice(1))
+    game.set("crop_fertilized", [false] + (game.get("crop_fertilized") as Array).slice(1))
+    game.set("buildings_owned", [])
+    game.call("_process", 0.1)
+    var out_of_season_growth := float((game.get("crop_timer") as Array)[0])
+    game.set("crop_timer", [0.0] + (game.get("crop_timer") as Array).slice(1))
+    game.set("buildings_owned", ["greenhouse"])
+    game.call("_process", 0.1)
+    if not _expect(float((game.get("crop_timer") as Array)[0]) > out_of_season_growth, "Greenhouse should materially improve out-of-season crop growth"): return
+
+    # Crossing the day boundary resets daily systems and applies animal neglect.
+    game.set("day", 1)
+    game.set("clock", 19.99)
+    game.set("animal_happiness", 55)
+    game.set("animals_petted_today", false)
+    game.set("daily_earned", 4200)
+    game.set("daily_reward_claimed", true)
+    game.set("daily_goal", 3000)
+    game.set("achievement_claimed", [true, true, true, true, true, true])
+    game.set("animal_timer", 0.0)
+    game.call("_process", 1.0)
+    if not _expect(int(game.get("day")) == 2, "Passing the evening boundary should advance the in-game day"): return
+    if not _expect(int(game.get("animal_happiness")) == 47 and not bool(game.get("animals_petted_today")), "Uncared-for animals should lose eight happiness at day rollover"): return
+    if not _expect(int(game.get("daily_earned")) == 0 and not bool(game.get("daily_reward_claimed")), "Day rollover should reset daily sales and reward eligibility"): return
+    if not _expect(int(game.get("weather_state")) == 1, "The new day should apply its deterministic weather cycle"): return
+
+    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests plus greenhouse and daily-cycle regression tests passed.")
     quit(0)
 
 
