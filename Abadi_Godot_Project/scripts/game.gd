@@ -1526,7 +1526,6 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_4: selected_tool = "fertilize"; _say("ابزار کود انتخاب شد.")
             KEY_5: selected_tool = "compost"; _say("ابزار کمپوست انتخاب شد.")
             KEY_P: selected_tool = "spray"; _say("سم‌پاش انتخاب شد.")
-            KEY_C: _cycle_crop_selection()
             KEY_E: _toggle_vehicle()
             KEY_SPACE: _use_tool()
             KEY_L: _load_cargo()
@@ -1535,7 +1534,7 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_V: _buy_next_vehicle()
             KEY_F: _refuel()
             KEY_R: _repair_vehicle()
-            KEY_G: _buy_supplies()
+            KEY_G: active_panel = GamePanel.SHOP; shop_services_view = false
             KEY_H: show_help = not show_help; achievements_visible = false
             KEY_M: active_panel = GamePanel.MAP if active_panel != GamePanel.MAP else GamePanel.NONE
             KEY_U: _upgrade_vehicle()
