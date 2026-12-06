@@ -221,6 +221,28 @@ func _run_tests() -> void:
     care_file.close()
     if not _expect(int(care_save["animal_happiness"]) == 70 and bool(care_save["animals_petted_today"]), "Animal care and daily limit should persist together"): return
 
+    # Collecting eggs and milk must atomically move stock into vehicle cargo and save mission progress.
+    game.set("eggs", 2)
+    game.set("milk", 1)
+    game.set("carried_eggs", 0)
+    game.set("carried_milk", 0)
+    game.set("cargo", 0)
+    game.set("in_vehicle", true)
+    game.set("vehicle_index", 0)
+    game.set("mission_index", 2)
+    game.set("mission_progress", 0)
+    game.call("_collect_eggs")
+    if not _expect(int(game.get("eggs")) == 0 and int(game.get("carried_eggs")) == 2, "Egg collection must move eggs from farm stock into vehicle cargo"): return
+    game.call("_collect_milk")
+    if not _expect(int(game.get("milk")) == 0 and int(game.get("carried_milk")) == 1, "Milk collection must move milk from farm stock into vehicle cargo"): return
+    if not _expect(int(game.get("mission_progress")) == 3 and int(game.get("mission_index")) == 2, "Animal collection must advance the animal mission without skipping its target"): return
+    var collection_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(collection_file != null, "Animal collection should immediately create a save"): return
+    var collection_save = JSON.parse_string(collection_file.get_as_text())
+    collection_file.close()
+    if not _expect(int(collection_save.get("eggs", -1)) == 0 and int(collection_save.get("carried_eggs", -1)) == 2 and int(collection_save.get("milk", -1)) == 0 and int(collection_save.get("carried_milk", -1)) == 1, "Collected animal products and their source stock must persist together"): return
+    if not _expect(int(collection_save.get("mission_progress", -1)) == 3 and int(collection_save.get("mission_index", -1)) == 2, "Animal mission progress must persist with collected goods"): return
+
     # Vehicle purchases, switching, refueling, repairs and upgrades must persist atomically.
     game.set("money", 1000000)
     game.set("owned_vehicles", [0])

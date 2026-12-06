@@ -2361,25 +2361,50 @@ func _claim_daily_reward() -> void:
             reputation = previous_reputation
             _say("ذخیره پاداش روزانه ناموفق بود؛ مبلغی دریافت نشد.")
 
+func _collect_animal_goods(kind: String) -> void:
+    var is_eggs := kind == "eggs"
+    var available := eggs if is_eggs else milk
+    if available <= 0:
+        _say("فعلاً %s برای جمع‌آوری نیست." % ("تخم‌مرغی" if is_eggs else "شیری"))
+        return
+    var room := _vehicle_capacity() - cargo - carried_eggs - carried_milk
+    if room <= 0:
+        _say("ظرفیت وانت پر است.")
+        return
+    var amount := mini(room, available)
+    var previous_eggs := eggs
+    var previous_milk := milk
+    var previous_carried_eggs := carried_eggs
+    var previous_carried_milk := carried_milk
+    var previous_money := money
+    var previous_reputation := reputation
+    var previous_mission_index := mission_index
+    var previous_mission_progress := mission_progress
+    if is_eggs:
+        eggs -= amount
+        carried_eggs += amount
+    else:
+        milk -= amount
+        carried_milk += amount
+    _advance_mission("animal", amount, false)
+    if _save_game_silent():
+        _say("%d %s جمع‌آوری و ذخیره شد." % [amount, "تخم‌مرغ" if is_eggs else "واحد شیر"])
+    else:
+        eggs = previous_eggs
+        milk = previous_milk
+        carried_eggs = previous_carried_eggs
+        carried_milk = previous_carried_milk
+        money = previous_money
+        reputation = previous_reputation
+        mission_index = previous_mission_index
+        mission_progress = previous_mission_progress
+        _say("ذخیره جمع‌آوری ناموفق بود؛ محصولات به انبار برگشتند.")
+
 func _collect_eggs() -> void:
-    if eggs<=0: _say("فعلاً تخم‌مرغی برای جمع‌آوری نیست."); return
-    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
-    if room<=0: _say("ظرفیت وانت پر است."); return
-    var amount := mini(room,eggs)
-    carried_eggs+=amount
-    eggs-=amount
-    _advance_mission("animal", amount)
-    _say("%d تخم‌مرغ جمع‌آوری شد." % amount)
+    _collect_animal_goods("eggs")
 
 func _collect_milk() -> void:
-    if milk<=0: _say("فعلاً شیری برای جمع‌آوری نیست."); return
-    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
-    if room<=0: _say("ظرفیت وانت پر است."); return
-    var amount := mini(room,milk)
-    carried_milk+=amount
-    milk-=amount
-    _advance_mission("animal", amount)
-    _say("%d واحد شیر جمع‌آوری شد." % amount)
+    _collect_animal_goods("milk")
 
 
 func _buy_supplies() -> void:
