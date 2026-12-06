@@ -44,5 +44,13 @@ jobs:
           for p in sorted((root / "scripts").rglob("*.gd")):
               data = p.read_text(errors="replace")
               print(f"\n--- {p.relative_to(root)} ({len(data.splitlines())} lines) ---")
-              print("\\n".join(f"{i+1}: {line}" for i, line in enumerate(data.splitlines()) if line.startswith("func ")))
+              wanted = {"_process", "_draw", "_draw_world", "_draw_farm", "_draw_buildings", "_draw_house", "_draw_shed", "_draw_barn", "_draw_road", "_draw_traffic", "_draw_truck", "_draw_decor", "_draw_animals", "_draw_player", "_draw_hud", "_draw_minimap", "_draw_touch_controls", "_unhandled_input"}
+              rows = data.splitlines()
+              starts = [i for i, line in enumerate(rows) if line.startswith("func ")]
+              for n, begin in enumerate(starts):
+                  signature = rows[begin]
+                  name = signature.split("(")[0].replace("func ", "")
+                  if name in wanted:
+                      finish = starts[n+1] if n+1 < len(starts) else len(rows)
+                      print("\\n" + "\\n".join(f"{i+1}: {rows[i]}" for i in range(begin, finish)))
           PY
