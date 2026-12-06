@@ -1113,6 +1113,29 @@ func _run_tests() -> void:
     game.call("_update_joystick", game.get("joystick_center"))
     if not _expect((game.get("touch_move") as Vector2).length() < 0.001, "Touch joystick should return to neutral at its center"): return
 
+    # Exercise the real frame-driven day rollover, not only its helper methods.
+    game.set("screen_state", 1)
+    game.set("day", 1)
+    game.set("completed_days", 0)
+    game.set("clock", 19.99)
+    game.set("animal_happiness", 55)
+    game.set("animals_petted_today", false)
+    game.set("daily_earned", 1200)
+    game.set("daily_reward_claimed", true)
+    game.set("daily_goal", 3000)
+    game.set("buildings_owned", [])
+    game.set("animal_timer", 0.0)
+    game.set("auto_save_timer", 0.0)
+    game.call("_process", 1.0)
+    if not _expect(int(game.get("day")) == 2, "Crossing the evening clock boundary should advance the in-game day"): return
+    if not _expect(int(game.get("completed_days")) == 1, "A day rollover should increment completed-day statistics exactly once"): return
+    if not _expect(is_equal_approx(float(game.get("clock")), 6.0), "A new day should restart the clock at six in the morning"): return
+    if not _expect(int(game.get("animal_happiness")) == 47, "Skipping animal care should apply the daily happiness penalty at rollover"): return
+    if not _expect(not bool(game.get("animals_petted_today")), "Daily animal-care state should reset after rollover"): return
+    if not _expect(int(game.get("daily_earned")) == 0 and not bool(game.get("daily_reward_claimed")), "Daily earnings and reward-claim state should reset together"): return
+    if not _expect(int(game.get("daily_goal")) == 3500, "The next day's sales goal should increase by five hundred"): return
+    if not _expect(int(game.get("weather_state")) == 1, "Day rollover should select the deterministic weather for the new day"): return
+
     print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests plus greenhouse and daily-cycle regression tests plus menu-navigation and joystick tests passed.")
     quit(0)
 
