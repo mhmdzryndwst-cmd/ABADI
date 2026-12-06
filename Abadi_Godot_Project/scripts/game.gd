@@ -861,10 +861,22 @@ func _deliver_order() -> void:
 func _buy_building() -> void:
     var choices := [{"id":"greenhouse","name":"گلخانه","price":12000},{"id":"inn","name":"مسافرخانه","price":24000}]
     for item in choices:
-        if not buildings_owned.has(str(item["id"])):
-            if money < int(item["price"]): _say("برای ساخت %s به %d تومان نیاز داری." % [item["name"],item["price"]]); return
-            money -= int(item["price"]); buildings_owned.append(str(item["id"]))
-            _say("%s ساخته شد؛ این توسعه در ذخیره بازی ثبت شد." % item["name"]); return
+        var building_id := str(item["id"])
+        if not buildings_owned.has(building_id):
+            var price := int(item["price"])
+            if money < price:
+                _say("برای ساخت %s به %d تومان نیاز داری." % [item["name"],price])
+                return
+            var previous_money := money
+            money -= price
+            buildings_owned.append(building_id)
+            if _save_game_silent():
+                _say("%s ساخته شد و پیشرفتت ذخیره شد." % item["name"])
+            else:
+                money = previous_money
+                buildings_owned.erase(building_id)
+                _say("ذخیره ساخت ساختمان ناموفق بود؛ پولت برگشت.")
+            return
     _say("همه ساختمان‌های توسعه‌ای را ساخته‌ای.")
 
 func _smooth_fade(value: float) -> float:
@@ -1597,9 +1609,17 @@ func _purchase_shop_item(item: Dictionary) -> void:
     if money < cost:
         _say("برای خرید %s به %d تومان نیاز داری." % [item["name"], cost])
         return
-    money -= cost
     var item_id := str(item["id"])
-    match str(item["kind"]):
+    var item_kind := str(item["kind"])
+    var previous_money := money
+    var previous_seeds := seed_stock.duplicate(true)
+    var previous_seed_count := seeds
+    var previous_fertilizer := fertilizer
+    var previous_pesticide := pesticide
+    var previous_compost := compost
+    var previous_feed := feed
+    money -= cost
+    match item_kind:
         "seed":
             seed_stock[item_id] = int(seed_stock.get(item_id, 0)) + int(item["amount"])
             if item_id == "wheat": seeds = int(seed_stock[item_id])
@@ -1607,8 +1627,17 @@ func _purchase_shop_item(item: Dictionary) -> void:
         "pesticide": pesticide += int(item["amount"])
         "compost": compost += int(item["amount"])
         "feed": feed += int(item["amount"])
-    _say("%s خریدی؛ %d عدد به موجودی اضافه شد." % [item["name"], item["amount"]])
-    _save_game_silent()
+    if _save_game_silent():
+        _say("%s خریدی؛ %d عدد به موجودی اضافه شد." % [item["name"], item["amount"]])
+    else:
+        money = previous_money
+        seed_stock = previous_seeds
+        seeds = previous_seed_count
+        fertilizer = previous_fertilizer
+        pesticide = previous_pesticide
+        compost = previous_compost
+        feed = previous_feed
+        _say("ذخیره خرید ناموفق بود؛ پول و موجودی به حالت قبل برگشت.")
 
 func _shop_items() -> Array[Dictionary]:
     return [
@@ -2334,19 +2363,59 @@ func _buy_supplies() -> void:
     _say("برای خرید هر بذر یا وسیله، تصویر همان کالا را در فروشگاه لمس کن.")
 
 func _buy_animal() -> void:
-    if _near(player_pos,Vector2(-5,-4),3.0) and money>=250:
-        money-=250; chickens+=1; _say("یک مرغ خریدی؛ هر ۳۵ ثانیه تخم‌مرغ تولید می‌کند.")
-    elif _near(player_pos,Vector2(-5,-6),3.0) and money>=900:
-        money-=900; cows+=1; _say("یک گاو خریدی؛ هر ۳۵ ثانیه شیر تولید می‌کند.")
+    var animal_kind := ""
+    var price := 0
+    if _near(player_pos,Vector2(-5,-4),3.0):
+        animal_kind = "chicken"
+        price = 250
+    elif _near(player_pos,Vector2(-5,-6),3.0):
+        animal_kind = "cow"
+        price = 900
     else:
         _say("کنار مرغداری یا گاوداری باش و پول کافی داشته باش.")
+        return
+    if money < price:
+        _say("برای خرید این دام پول کافی نداری.")
+        return
+    var previous_money := money
+    money -= price
+    if animal_kind == "chicken":
+        chickens += 1
+    else:
+        cows += 1
+    if _save_game_silent():
+        if animal_kind == "chicken":
+            _say("یک مرغ خریدی؛ هر ۳۵ ثانیه تخم‌مرغ تولید می‌کند.")
+        else:
+            _say("یک گاو خریدی؛ هر ۳۵ ثانیه شیر تولید می‌کند.")
+    else:
+        money = previous_money
+        if animal_kind == "chicken":
+            chickens -= 1
+        else:
+            cows -= 1
+        _say("ذخیره خرید دام ناموفق بود؛ پولت برگشت.")
+
 
 func _buy_land() -> void:
-    if land_level>=2: _say("تمام زمین‌های قابل خرید را گرفته‌ای."); return
+    if land_level>=2:
+        _say("تمام زمین‌های قابل خرید را گرفته‌ای.")
+        return
     var price := 5000*(land_level+1)
-    if money<price: _say("برای توسعه زمین %d تومان لازم داری." % price); return
-    money-=price; land_level+=1; _make_farm()
-    _say("زمین جدید خریدی؛ قطعه‌های بیشتری باز شد.")
+    if money<price:
+        _say("برای توسعه زمین %d تومان لازم داری." % price)
+        return
+    var previous_money := money
+    money -= price
+    land_level += 1
+    _make_farm()
+    if _save_game_silent():
+        _say("زمین جدید خریدی؛ قطعه‌های بیشتری باز شد و پیشرفت ذخیره شد.")
+    else:
+        money = previous_money
+        land_level -= 1
+        _make_farm()
+        _say("ذخیره توسعه زمین ناموفق بود؛ پول و زمین به حالت قبل برگشت.")
 
 func _buy_next_vehicle() -> void:
     var next := -1

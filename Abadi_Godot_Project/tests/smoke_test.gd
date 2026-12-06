@@ -47,6 +47,11 @@ func _run_tests() -> void:
     game.call("_handle_panel_input", Vector2(400, 270))
     if not _expect(int((game.get("seed_stock") as Dictionary).get("wheat", 0)) == initial_wheat + 10, "Tapping the wheat card should buy ten wheat seeds"): return
     if not _expect(int(game.get("money")) == 1080, "Wheat seed purchase should charge the displayed price"): return
+    var seed_purchase_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(seed_purchase_file != null, "Shop purchase should create a save file"): return
+    var seed_purchase_save = JSON.parse_string(seed_purchase_file.get_as_text())
+    seed_purchase_file.close()
+    if not _expect(int(seed_purchase_save["seed_stock"]["wheat"]) == initial_wheat + 10 and int(seed_purchase_save["money"]) == 1080, "Purchased seeds and payment should persist together"): return
 
     game.call("_handle_panel_input", Vector2(625, 568))
     if not _expect(bool(game.get("shop_services_view")), "Shop services tab should open"): return
@@ -167,6 +172,33 @@ func _run_tests() -> void:
     var vehicle_profiles: Array[Dictionary] = game.get("vehicles")
     if not _expect(int(vehicle_profiles[0]["capacity"]) == 18 and int(vehicle_profiles[2]["capacity"]) == 42 and int(vehicle_profiles[4]["capacity"]) == 55, "Pickup families must retain their distinct payload capacities"): return
     if not _expect(float(vehicle_profiles[3]["speed"]) > float(vehicle_profiles[0]["speed"]), "Hilux should retain a higher base speed than the classic Pikan pickup"): return
+
+    # Building, animal and land purchases must persist their payment and unlock together.
+    game.set("money", 50000)
+    game.set("buildings_owned", [])
+    game.call("_buy_building")
+    var building_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var building_save = JSON.parse_string(building_file.get_as_text())
+    building_file.close()
+    if not _expect((building_save["buildings_owned"] as Array).has("greenhouse") and int(building_save["money"]) == 38000, "Greenhouse purchase and payment should persist together"): return
+
+    game.set("player_pos", Vector2(-5, -4))
+    game.set("money", 5000)
+    game.set("chickens", 0)
+    game.call("_buy_animal")
+    var animal_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var animal_save = JSON.parse_string(animal_file.get_as_text())
+    animal_file.close()
+    if not _expect(int(animal_save["chickens"]) == 1 and int(animal_save["money"]) == 4750, "Chicken purchase and payment should persist together"): return
+
+    game.set("land_level", 0)
+    game.set("money", 10000)
+    game.call("_buy_land")
+    var land_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    var land_save = JSON.parse_string(land_file.get_as_text())
+    land_file.close()
+    if not _expect(int(land_save["land_level"]) == 1 and int(land_save["money"]) == 5000, "Land expansion and payment should persist together"): return
+    if not _expect((game.get("crop_cells") as Array).size() == 20, "First land expansion should unlock the larger field grid"): return
 
     # Vehicle purchases, switching, refueling, repairs and upgrades must persist atomically.
     game.set("money", 1000000)
