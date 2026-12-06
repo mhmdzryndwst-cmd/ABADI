@@ -70,3 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --quit-after 8
+      - name: Interaction tests without APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/godot/Godot_v4.3-stable_linux.x86_64" --headless --path Abadi_Godot_Project --script res://tests/smoke_test.gd
