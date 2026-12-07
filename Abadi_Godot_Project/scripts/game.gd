@@ -1054,8 +1054,12 @@ func _draw_tree(world_pos: Vector2, scale: float = 1.0, tint: Color = Color.WHIT
     var p := _world_point(world_pos)
     var sway := roundf(sin(anim_time * 0.7 + world_pos.x * 1.9 + world_pos.y) * 1.0) if settings_quality >= 2 else 0.0
     var pixel := 6.0 * scale
-    var shadow := Rect2(p + Vector2(-24, 2) * scale, Vector2(48, 12) * scale)
-    draw_rect(shadow, Color("#354b32", 0.28), true)
+    # Long, offset ground shadow changes subtly with the sun's position.
+    var sun_phase := clampf(clock / 24.0, 0.0, 1.0)
+    var shadow_offset := Vector2(10.0 + sun_phase * 15.0, 4.0)
+    var shadow := Rect2(p + Vector2(-24, 2) * scale + shadow_offset, Vector2(54, 13) * scale)
+    draw_rect(shadow, Color("#263b2b", 0.30), true)
+    draw_rect(Rect2(shadow.position + Vector2(7, 2) * scale, shadow.size * Vector2(0.72, 0.58)), Color("#263b2b", 0.12), true)
     # Trunk and roots use hard-edged pixel blocks.
     draw_rect(Rect2(p + Vector2(-6, -34) * scale, Vector2(12, 39) * scale), Color("#69452f"), true)
     draw_rect(Rect2(p + Vector2(-3, -30) * scale, Vector2(3, 29) * scale), Color("#9a6942"), true)
@@ -1118,7 +1122,10 @@ func _draw_world() -> void:
             _draw_ground_tile(Vector2i(3, 0), _world_point(Vector2(pond_x, pond_y)))
     for ripple in range(3):
         var water_point := _world_point(Vector2(-9.0 + float(ripple) * 0.55, 5.0))
-        draw_line(water_point + Vector2(-7, 0), water_point + Vector2(7, 0), Color(0.72, 0.88, 0.88, 0.42), 1.5)
+        var ripple_width := 5.0 + 4.0 * absf(sin(anim_time * 1.4 + float(ripple) * 1.7))
+        var ripple_alpha := 0.24 + 0.18 * absf(sin(anim_time * 1.1 + float(ripple)))
+        draw_line(water_point + Vector2(-ripple_width, 0), water_point + Vector2(ripple_width, 0), Color(0.72, 0.91, 0.91, ripple_alpha), 1.5, true)
+        draw_rect(Rect2(water_point + Vector2(-2, -3), Vector2(3, 2)), Color(0.86, 0.96, 0.91, ripple_alpha * 0.75), true)
     _draw_atlas_sprite(Vector2i(4, 3), _world_point(Vector2(-9, 5)) + Vector2(0, -4), Vector2(120, 74))
     # Pond edge dressing: stepped reeds, lily pads and shoreline stones.
     for reed_index in range(5):
@@ -1304,7 +1311,8 @@ func _draw_buildings() -> void:
     _draw_barn(_world_point(Vector2(7, -3)), Color("#627d8b"), "بازار")
 
 func _draw_house(p: Vector2) -> void:
-    draw_rect(Rect2(p + Vector2(-62, 42), Vector2(124, 17)), Color("#34462f", 0.26), true)
+    draw_rect(Rect2(p + Vector2(-66, 43), Vector2(140, 20)), Color("#263b2b", 0.30), true)
+    draw_rect(Rect2(p + Vector2(-48, 55), Vector2(104, 7)), Color("#263b2b", 0.16), true)
     _draw_atlas_sprite(Vector2i(2, 1), p + Vector2(0, -7), Vector2(142, 142))
     # Warm windows, timber framing and a small chimney give the home a lived-in look.
     draw_rect(Rect2(p + Vector2(-39, -28), Vector2(20, 19)), Color("#654632"), true)
@@ -1321,7 +1329,8 @@ func _draw_house(p: Vector2) -> void:
     draw_rect(Rect2(p + Vector2(-48, 34), Vector2(96, 4)), Color("#d0a56b"), true)
 
 func _draw_shed(p: Vector2) -> void:
-    draw_rect(Rect2(p + Vector2(-49, 35), Vector2(98, 14)), Color("#35432f", 0.25), true)
+    draw_rect(Rect2(p + Vector2(-53, 36), Vector2(108, 17)), Color("#263b2b", 0.30), true)
+    draw_rect(Rect2(p + Vector2(-39, 47), Vector2(82, 6)), Color("#263b2b", 0.15), true)
     _draw_atlas_sprite(Vector2i(4, 1), p + Vector2(0, -5), Vector2(112, 112))
     draw_rect(Rect2(p + Vector2(-14, -5), Vector2(28, 43)), Color("#63442f"), true)
     draw_rect(Rect2(p + Vector2(-10, -1), Vector2(20, 39)), Color("#a8794e"), true)
@@ -1341,7 +1350,8 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
         sprite_cell = Vector2i(4, 1)
     elif label == "مسافرخانه":
         sprite_cell = Vector2i(2, 1)
-    draw_rect(Rect2(p + Vector2(-53, 38), Vector2(106, 15)), Color("#34452f", 0.25), true)
+    draw_rect(Rect2(p + Vector2(-58, 39), Vector2(118, 18)), Color("#263b2b", 0.30), true)
+    draw_rect(Rect2(p + Vector2(-42, 51), Vector2(86, 7)), Color("#263b2b", 0.15), true)
     _draw_atlas_sprite(sprite_cell, p + Vector2(0, -6), Vector2(112, 112), tint)
     draw_rect(Rect2(p + Vector2(-35, -26), Vector2(70, 5)), tint.lightened(0.25), true)
     draw_rect(Rect2(p + Vector2(-11, 1), Vector2(22, 38)), Color("#594332"), true)
