@@ -484,13 +484,15 @@ func _draw_day_night_overlay() -> void:
         draw_circle(house_point + Vector2(0, -26), 25.0, Color(1.0, 0.72, 0.34, night * 0.12))
         draw_circle(house_point + Vector2(0, -26), 9.0, Color(1.0, 0.82, 0.52, night * 0.24))
         if night > 0.35:
-            for i in range(18):
+            var star_count := 6 if settings_quality == 0 else (12 if settings_quality == 1 else 18)
+            for i in range(star_count):
                 var sx := fposmod(float(i) * 137.0 + float(i % 4) * 29.0, view.x)
                 var sy := fposmod(float(i) * 83.0 + float(i % 5) * 17.0, view.y * 0.72)
                 var twinkle := 0.35 + 0.65 * absf(sin(anim_time * 1.7 + float(i)))
                 draw_rect(Rect2(Vector2(sx, sy), Vector2(2, 2)), Color(0.98, 0.87, 0.62, night * twinkle * 0.72), true)
             # Fireflies drift in small, independent arcs above the grass.
-            for i in range(9):
+            var firefly_count := 3 if settings_quality == 0 else (6 if settings_quality == 1 else 9)
+            for i in range(firefly_count):
                 var fx := fposmod(float(i) * 151.0 + sin(anim_time * 0.8 + float(i)) * 25.0, view.x)
                 var fy := fposmod(float(i) * 97.0 + cos(anim_time * 0.65 + float(i) * 1.7) * 20.0, view.y)
                 var glow := 0.35 + 0.65 * absf(sin(anim_time * 2.2 + float(i)))
@@ -1338,6 +1340,20 @@ func _draw_house(p: Vector2) -> void:
     draw_rect(Rect2(p + Vector2(36, -68), Vector2(13, 27)), Color("#8a5a3d"), true)
     draw_rect(Rect2(p + Vector2(33, -72), Vector2(19, 5)), Color("#604333"), true)
     draw_rect(Rect2(p + Vector2(-48, 34), Vector2(96, 4)), Color("#d0a56b"), true)
+    # Roof edge pixels, timber joints and flower boxes give the home a crafted finish.
+    draw_line(p + Vector2(-54, -39), p + Vector2(0, -72), Color("#e0b77a"), 3.0, false)
+    draw_line(p + Vector2(0, -72), p + Vector2(55, -39), Color("#e0b77a"), 3.0, false)
+    for tile_row in range(3):
+        var roof_y := -57.0 + float(tile_row) * 8.0
+        for tile_col in range(5):
+            var roof_x := -35.0 + float(tile_col) * 17.0 + float(tile_row % 2) * 4.0
+            draw_rect(Rect2(p + Vector2(roof_x, roof_y), Vector2(7, 3)), Color("#9b6549", 0.72), true)
+    draw_rect(Rect2(p + Vector2(-40, -7), Vector2(22, 3)), Color("#80563b"), true)
+    draw_rect(Rect2(p + Vector2(21, -7), Vector2(22, 3)), Color("#80563b"), true)
+    draw_rect(Rect2(p + Vector2(-38, -4), Vector2(18, 3)), Color("#6c9a55"), true)
+    draw_rect(Rect2(p + Vector2(23, -4), Vector2(18, 3)), Color("#6c9a55"), true)
+    draw_rect(Rect2(p + Vector2(-14, 39), Vector2(30, 7)), Color("#b88a56"), true)
+    draw_rect(Rect2(p + Vector2(-11, 40), Vector2(24, 2)), Color("#d9b477"), true)
 
 func _draw_shed(p: Vector2) -> void:
     draw_rect(Rect2(p + Vector2(-53, 36), Vector2(108, 17)), Color("#263b2b", 0.30), true)
@@ -1349,6 +1365,12 @@ func _draw_shed(p: Vector2) -> void:
     draw_line(p + Vector2(8, 3), p + Vector2(-8, 35), Color("#6a472f"), 3.0, false)
     draw_rect(Rect2(p + Vector2(-42, -23), Vector2(17, 15)), Color("#5d4635"), true)
     draw_rect(Rect2(p + Vector2(-39, -20), Vector2(11, 9)), Color("#d5b66e"), true)
+    # Stacked crates and a small barrel make the storage yard feel occupied.
+    draw_rect(Rect2(p + Vector2(24, 24), Vector2(17, 15)), Color("#8b633e"), true)
+    draw_rect(Rect2(p + Vector2(27, 27), Vector2(11, 2)), Color("#c59b61"), true)
+    draw_rect(Rect2(p + Vector2(27, 33), Vector2(11, 2)), Color("#c59b61"), true)
+    draw_rect(Rect2(p + Vector2(-42, 25), Vector2(13, 16)), Color("#77563b"), true)
+    draw_rect(Rect2(p + Vector2(-39, 28), Vector2(7, 2)), Color("#bd9259"), true)
     _text("انبار", p + Vector2(-32, 58), 13, Color.WHITE)
 
 func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
@@ -1371,6 +1393,15 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
     draw_rect(Rect2(p + Vector2(29, -17), Vector2(13, 13)), Color("#e7c879"), true)
     draw_rect(Rect2(p + Vector2(-45, -20), Vector2(19, 3)), Color("#6a5039"), true)
     draw_rect(Rect2(p + Vector2(26, -20), Vector2(19, 3)), Color("#6a5039"), true)
+    # Ridge cap, roof seams and a hanging sign unify the village architecture.
+    draw_line(p + Vector2(-48, -32), p + Vector2(0, -58), tint.lightened(0.38), 3.0, false)
+    draw_line(p + Vector2(0, -58), p + Vector2(49, -32), tint.lightened(0.38), 3.0, false)
+    for seam in range(4):
+        var seam_x := -30.0 + float(seam) * 20.0
+        draw_line(p + Vector2(seam_x, -28), p + Vector2(seam_x + 3.0, -8), tint.darkened(0.18), 1.0, false)
+    draw_rect(Rect2(p + Vector2(-4, -42), Vector2(8, 12)), Color("#6a5039"), true)
+    draw_rect(Rect2(p + Vector2(-20, -45), Vector2(40, 13)), Color("#f0d79c"), true)
+    draw_rect(Rect2(p + Vector2(-17, -42), Vector2(34, 7)), Color("#9a6942"), true)
     _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
 
 func _draw_road() -> void:
@@ -1481,6 +1512,13 @@ func _draw_truck() -> void:
         draw_line(Vector2(side * (width * 0.5 - 4), front_y + cab_length * 0.52), Vector2(side * (width * 0.5 - 1), front_y + cab_length * 0.52), Color("#d7d2bd"), 1.3)
         draw_line(Vector2(side * (width * 0.5 - 3), front_y + cab_length * 0.84), Vector2(side * (width * 0.5 - 3), bed_end_y - 5), Color("#222b29"), 2.0)
     # Distinct front fascia, side glass and trim for each pickup family.
+    # Bed ribs, rear lamps and a tiny plate sharpen the utility-truck silhouette.
+    for rib in range(3):
+        var rib_y := cab_back_y + 8.0 + float(rib) * maxf(5.0, (bed_length - 17.0) / 3.0)
+        draw_line(Vector2(-width * 0.5 + 6, rib_y), Vector2(width * 0.5 - 6, rib_y), light.darkened(0.24), 1.0, false)
+    draw_rect(Rect2(Vector2(-width * 0.5 + 2, bed_end_y - 4), Vector2(5, 4)), Color("#d85b49"), true)
+    draw_rect(Rect2(Vector2(width * 0.5 - 7, bed_end_y - 4), Vector2(5, 4)), Color("#d85b49"), true)
+    draw_rect(Rect2(Vector2(-5, bed_end_y - 4), Vector2(10, 4)), Color("#e5d6b7"), true)
     var grille_width := width * 0.34
     if vehicle_index == 4:
         grille_width = width * 0.52
@@ -1676,7 +1714,8 @@ func _draw_decor() -> void:
         draw_rect(Rect2(fp + Vector2(2, -7), Vector2(4, 4)), petal, true)
         draw_rect(Rect2(fp + Vector2(-1, -4), Vector2(3, 3)), Color("#9b7041"), true)
     # Low shrubs use chunky stepped silhouettes and a two-tone leaf palette.
-    for bush_index in range(4):
+    var bush_count := 2 if settings_quality == 0 else 4
+    for bush_index in range(bush_count):
         var bp := _world_point(Vector2(8.0 + float(bush_index) * 0.65, 1.0)) + Vector2(0, -5)
         draw_rect(Rect2(bp + Vector2(-13, -8), Vector2(26, 13)), Color("#3e693b"), true)
         draw_rect(Rect2(bp + Vector2(-9, -13), Vector2(18, 8)), Color("#5d8a48"), true)
