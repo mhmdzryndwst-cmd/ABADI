@@ -138,7 +138,7 @@ var settings_quality := 2 # 0 low, 1 medium, 2 high
 var settings_ui_scale := 1.0
 var auto_save_timer := 0.0
 var save_revision := 1
-var save_schema_version := 13
+var save_schema_version := 14
 var achievement_toast_title := ""
 var achievement_toast_time := 0.0
 var achievement_toast_queue: Array[String] = []
@@ -152,6 +152,8 @@ var sleeping := false
 var sleep_timer := 0.0
 var warehouse_level := 1
 var warehouse_stock: Dictionary = {"wheat":0, "corn":0, "pumpkin":0, "turnip":0}
+var warehouse_batches: Dictionary = {"wheat":[], "corn":[], "pumpkin":[], "turnip":[]}
+const WAREHOUSE_SHELF_LIFE := {"wheat":35, "corn":21, "pumpkin":42, "turnip":12}
 var house_enter_rect := Rect2(635, 285, 250, 58)
 var house_upgrade_rect := Rect2(365, 285, 250, 58)
 var warehouse_upgrade_rect := Rect2(365, 525, 250, 42)
@@ -431,6 +433,7 @@ func _process(delta: float) -> void:
         if season_changed:
             _on_season_changed()
         _advance_crop_health()
+        _advance_warehouse_spoilage()
 
     var move := Vector2.ZERO
     if gameplay_controls_enabled:
@@ -2439,6 +2442,22 @@ func _draw_game_panel() -> void:
                 var cid := str(crop_catalog[i]["id"])
                 var yy := 290.0 + float(i) * 62.0
                 _text_left(str(crop_catalog[i]["name"]) + " | کوله %d | انبار %d" % [int(harvest_stock.get(cid, 0)), int(warehouse_stock.get(cid, 0))], Vector2(365, yy), 13, Color("#fff0c8"), 250)
+                var expiry_info := _warehouse_expiry_info(cid)
+                var expiry_text := "بدون موجودی در انبار"
+                var expiry_color := Color("#9eae9d")
+                if not expiry_info.is_empty():
+                    var days_left := int(expiry_info["days_left"])
+                    var expiry_day := int(expiry_info["expiry_day"])
+                    if days_left <= 1:
+                        expiry_text = ("فردا خراب می‌شود! انقضا: روز %d" % expiry_day) if days_left == 1 else ("در حال فساد! انقضا: روز %d" % expiry_day)
+                        expiry_color = Color("#ff7770")
+                    elif days_left <= 3:
+                        expiry_text = "رو به فساد؛ %d روز تا انقضا (روز %d)" % [days_left, expiry_day]
+                        expiry_color = Color("#f0b45e")
+                    else:
+                        expiry_text = "تازه؛ %d روز مانده | انقضا: روز %d" % [days_left, expiry_day]
+                        expiry_color = Color("#a9d69a")
+                _text_left(expiry_text, Vector2(365, yy + 19), 10, expiry_color, 260)
                 _hud_button(Rect2(635, yy - 26, 125, 38), "ذخیره", Color("#526c43"))
                 _hud_button(Rect2(770, yy - 26, 125, 38), "برداشت", Color("#405b70"))
             _hud_button(warehouse_upgrade_rect, "افزایش ظرفیت: ۸۰۰۰ سکه", Color("#66513a"))
@@ -3732,7 +3751,7 @@ func _save_game_silent() -> bool:
         "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"house_level":house_level,"warehouse_level":warehouse_level,"warehouse_stock":warehouse_stock,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"house_level":house_level,"warehouse_level":warehouse_level,"warehouse_stock":warehouse_stock,"warehouse_batches":warehouse_batches,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"sheep":sheep,"eggs":eggs,"milk":milk,"wool":wool,
@@ -3763,7 +3782,7 @@ func _save_game() -> void:
         "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"house_level":house_level,"warehouse_level":warehouse_level,"warehouse_stock":warehouse_stock,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"house_level":house_level,"warehouse_level":warehouse_level,"warehouse_stock":warehouse_stock,"warehouse_batches":warehouse_batches,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
@@ -3818,6 +3837,7 @@ func _load_game() -> void:
     for stored in crop_catalog:
         var stored_id := str(stored["id"])
         warehouse_stock[stored_id] = maxi(0, int(warehouse_stock.get(stored_id, 0)))
+    _load_warehouse_batches(parsed.get("warehouse_batches", {}))
     seeds=maxi(0,int(parsed.get("seeds",seeds)))
     harvest=maxi(0,int(parsed.get("harvest",harvest))); fuel=maxf(0.0,float(parsed.get("fuel",fuel)))
     day=maxi(1,int(parsed.get("day",day))); clock=clampf(float(parsed.get("clock",clock)),6.0,20.0)
@@ -3974,6 +3994,98 @@ func _draw_iran_flag() -> void:
     draw_string(ui_font, p + Vector2(10, 25), "الله", HORIZONTAL_ALIGNMENT_CENTER, 30, _ui_font_size(14), Color("#d52b35"))
 
 
+func _warehouse_shelf_life(cid: String) -> int:
+    return int(WAREHOUSE_SHELF_LIFE.get(cid, 21))
+
+func _load_warehouse_batches(raw_batches: Variant) -> void:
+    warehouse_batches = {"wheat":[], "corn":[], "pumpkin":[], "turnip":[]}
+    var source: Dictionary = _safe_loaded_dictionary(raw_batches, {})
+    for crop in crop_catalog:
+        var cid := str(crop["id"])
+        var raw_list: Array = _safe_loaded_array(source.get(cid, []))
+        for raw_batch in raw_list:
+            if typeof(raw_batch) != TYPE_DICTIONARY:
+                continue
+            var amount := maxi(0, int(raw_batch.get("amount", 0)))
+            if amount <= 0:
+                continue
+            var stored_day := maxi(1, int(raw_batch.get("stored_day", day)))
+            var expiry_day := int(raw_batch.get("expiry_day", stored_day + _warehouse_shelf_life(cid)))
+            if expiry_day <= stored_day:
+                expiry_day = stored_day + _warehouse_shelf_life(cid)
+            (warehouse_batches[cid] as Array).append({
+                "amount":amount, "stored_day":stored_day, "expiry_day":expiry_day,
+                "warned_3":bool(raw_batch.get("warned_3", false)),
+                "warned_1":bool(raw_batch.get("warned_1", false))
+            })
+        var batch_total := _warehouse_batch_total(cid)
+        if batch_total < int(warehouse_stock.get(cid, 0)):
+            (warehouse_batches[cid] as Array).append({
+                "amount":int(warehouse_stock[cid]) - batch_total, "stored_day":day,
+                "expiry_day":day + _warehouse_shelf_life(cid), "warned_3":false, "warned_1":false
+            })
+        elif batch_total > int(warehouse_stock.get(cid, 0)):
+            warehouse_stock[cid] = batch_total
+
+func _warehouse_batch_total(cid: String) -> int:
+    var total := 0
+    for batch in _safe_loaded_array(warehouse_batches.get(cid, [])):
+        if typeof(batch) == TYPE_DICTIONARY:
+            total += maxi(0, int(batch.get("amount", 0)))
+    return total
+
+func _warehouse_expiry_info(cid: String) -> Dictionary:
+    var earliest: Dictionary = {}
+    for batch in _safe_loaded_array(warehouse_batches.get(cid, [])):
+        if typeof(batch) != TYPE_DICTIONARY or int(batch.get("amount", 0)) <= 0:
+            continue
+        if earliest.is_empty() or int(batch.get("expiry_day", 0)) < int(earliest.get("expiry_day", 0)):
+            earliest = batch
+    if earliest.is_empty():
+        return {}
+    return {
+        "expiry_day":int(earliest.get("expiry_day", day)),
+        "days_left":maxi(0, int(earliest.get("expiry_day", day)) - day),
+        "amount":int(earliest.get("amount", 0))
+    }
+
+func _advance_warehouse_spoilage() -> void:
+    var changed := false
+    var spoiled_summary: Array[String] = []
+    for crop in crop_catalog:
+        var cid := str(crop["id"])
+        var batches: Array = _safe_loaded_array(warehouse_batches.get(cid, []))
+        var kept: Array[Dictionary] = []
+        var spoiled := 0
+        for raw_batch in batches:
+            if typeof(raw_batch) != TYPE_DICTIONARY:
+                continue
+            var batch: Dictionary = raw_batch.duplicate(true)
+            var remaining := int(batch.get("expiry_day", day)) - day
+            if remaining <= 0:
+                spoiled += maxi(0, int(batch.get("amount", 0)))
+                changed = true
+                continue
+            if remaining <= 3 and not bool(batch.get("warned_3", false)):
+                batch["warned_3"] = true
+                changed = true
+                if remaining > 1:
+                    _say("هشدار انبار: %s؛ %d روز دیگر خراب می‌شود." % [str(crop["name"]), remaining])
+            if remaining == 1 and not bool(batch.get("warned_1", false)):
+                batch["warned_1"] = true
+                changed = true
+                _say("هشدار فوری: فقط یک روز تا خراب‌شدن %s مانده!" % str(crop["name"]))
+            kept.append(batch)
+        warehouse_batches[cid] = kept
+        if spoiled > 0:
+            warehouse_stock[cid] = maxi(0, int(warehouse_stock.get(cid, 0)) - spoiled)
+            spoiled_summary.append("%d %s" % [spoiled, str(crop["name"])])
+    if not spoiled_summary.is_empty():
+        _say("محصولات فاسد از انبار دور ریخته شدند: %s" % "، ".join(spoiled_summary))
+        changed = true
+    if changed:
+        _save_game_silent()
+
 func _warehouse_total() -> int:
     var total := 0
     for crop in crop_catalog:
@@ -4028,12 +4140,15 @@ func _warehouse_deposit(cid: String) -> void:
     if amount <= 0:
         _say("محصولی برای ذخیره نداری یا انبار پر است.")
         return
+    var old_batches: Array = (warehouse_batches.get(cid, []) as Array).duplicate(true)
     harvest_stock[cid] = int(harvest_stock[cid]) - amount
     warehouse_stock[cid] = int(warehouse_stock.get(cid, 0)) + amount
+    (warehouse_batches[cid] as Array).append({"amount":amount,"stored_day":day,"expiry_day":day + _warehouse_shelf_life(cid),"warned_3":false,"warned_1":false})
     harvest = maxi(0, harvest - amount)
     if not _save_game_silent():
         harvest_stock[cid] = int(harvest_stock[cid]) + amount
         warehouse_stock[cid] = int(warehouse_stock[cid]) - amount
+        warehouse_batches[cid] = old_batches
         harvest += amount
         _say("ذخیره‌سازی ناموفق بود؛ موجودی برگشت.")
     else:
@@ -4044,11 +4159,14 @@ func _warehouse_withdraw(cid: String) -> void:
     if amount <= 0:
         _say("از این محصول در انبار موجود نیست.")
         return
+    var old_batches: Array = (warehouse_batches.get(cid, []) as Array).duplicate(true)
     warehouse_stock[cid] = 0
+    warehouse_batches[cid] = []
     harvest_stock[cid] = int(harvest_stock.get(cid, 0)) + amount
     harvest += amount
     if not _save_game_silent():
         warehouse_stock[cid] = amount
+        warehouse_batches[cid] = old_batches
         harvest_stock[cid] = int(harvest_stock[cid]) - amount
         harvest = maxi(0, harvest - amount)
         _say("برداشت از انبار ذخیره نشد؛ موجودی برگشت.")
@@ -4085,6 +4203,7 @@ func _finish_sleep() -> void:
         animal_happiness = maxi(20, animal_happiness - 8)
     animals_petted_today = false
     _advance_crop_health()
+    _advance_warehouse_spoilage()
     _produce_animal_goods()
     house_inside = false
     house_tv_on = false
