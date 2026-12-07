@@ -1458,6 +1458,19 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
                 draw_rect(Rect2(p + Vector2(stall_x + float(awning_stripe) * 15, -3), Vector2(7, 9)), Color("#f0d7a1"), true)
             draw_rect(Rect2(p + Vector2(stall_x + 7, 10), Vector2(12, 8)), Color("#e0b34e"), true)
             draw_rect(Rect2(p + Vector2(stall_x + 25, 10), Vector2(12, 8)), Color("#7da65a"), true)
+            # Distinct produce crates and bright pixel fruit make the market read as a working bazaar.
+            draw_rect(Rect2(p + Vector2(stall_x + 4, 17), Vector2(20, 10)), Color("#765039"), true)
+            draw_rect(Rect2(p + Vector2(stall_x + 26, 17), Vector2(22, 10)), Color("#765039"), true)
+            draw_line(p + Vector2(stall_x + 5, 20), p + Vector2(stall_x + 23, 20), Color("#c59a61"), 1.0, false)
+            draw_line(p + Vector2(stall_x + 27, 20), p + Vector2(stall_x + 47, 20), Color("#c59a61"), 1.0, false)
+            for fruit in range(4):
+                var fruit_x := stall_x + 8.0 + float(fruit) * 9.0
+                var fruit_color := Color("#d95b43") if (fruit + stall_index) % 2 == 0 else Color("#e8c34f")
+                draw_circle(p + Vector2(fruit_x, 12.0 - float(fruit % 2) * 2.0), 3.2, fruit_color)
+                draw_rect(Rect2(p + Vector2(fruit_x - 1, 7), Vector2(2, 3)), Color("#557d43"), true)
+            draw_rect(Rect2(p + Vector2(stall_x + 3, -9), Vector2(3, 5)), Color("#f4dfaa"), true)
+            draw_rect(Rect2(p + Vector2(stall_x + 52, -9), Vector2(3, 5)), Color("#f4dfaa"), true)
+        draw_rect(Rect2(p + Vector2(-88, 30), Vector2(176, 3)), Color("#d9bd83"), true)
         _text("بازار محصولات و دام", p + Vector2(-62, 76), 13, Color("#fff0c8"))
     else:
         _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
@@ -1854,6 +1867,14 @@ func _draw_livestock_pen(world_position: Vector2, wood_color: Color, sign_text: 
     draw_line(pen + Vector2(-46, 11), pen + Vector2(46, 11), wood_color.darkened(0.15), 3.0, false)
     draw_rect(Rect2(pen + Vector2(34, 18), Vector2(22, 10)), Color("#806247"), true)
     draw_rect(Rect2(pen + Vector2(37, 19), Vector2(16, 6)), Color("#70b7c0"), true)
+    # Bedding, feed rack and water trough give every enclosure a functional farm identity.
+    draw_rect(Rect2(pen + Vector2(-39, 5), Vector2(30, 8)), Color("#b99a61", 0.72), true)
+    for straw in range(5):
+        var straw_x := pen.x - 36.0 + float(straw) * 6.0
+        draw_line(Vector2(straw_x, pen.y + 8), Vector2(straw_x + 4, pen.y + 3), Color("#e4c879"), 1.4, false)
+    draw_rect(Rect2(pen + Vector2(20, 4), Vector2(23, 13)), Color("#75513a"), true)
+    draw_rect(Rect2(pen + Vector2(22, 2), Vector2(19, 5)), Color("#b58a54"), true)
+    draw_rect(Rect2(pen + Vector2(22, 8), Vector2(19, 6)), Color("#7b9d58"), true)
     draw_rect(Rect2(pen + Vector2(-31, -31), Vector2(62, 16)), Color("#5b402c"), true)
     draw_rect(Rect2(pen + Vector2(-29, -29), Vector2(58, 12)), Color("#d4b16e"), false, 1.0)
     _text(sign_text, pen + Vector2(-26, -20), 10, Color("#fff0c8"))
