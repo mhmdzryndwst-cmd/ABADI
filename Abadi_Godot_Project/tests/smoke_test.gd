@@ -41,8 +41,12 @@ func _run_tests() -> void:
     if not _expect(int(game.get("active_panel")) == 0, "Selecting a seed should close the backpack"): return
     if not _expect(str(game.get("selected_tool")) == "plant", "Selecting a seed should ready direct planting"): return
 
-    game.call("_handle_game_pointer", Vector2(895, 659))
-    if not _expect(int(game.get("active_panel")) == 2, "Village tab should switch to shop"): return
+    game.set("player_pos", Vector2(0, 0))
+    game.call("_handle_game_pointer", Vector2(1170, 658))
+    if not _expect(int(game.get("active_panel")) == 0, "Shop must not open from the distant village button position"): return
+    game.set("player_pos", Vector2(11, -10))
+    game.call("_handle_game_pointer", Vector2(1170, 658))
+    if not _expect(int(game.get("active_panel")) == 2, "Approaching the shop and using the action button should open it"): return
     if not _expect(game.get("item_icons") != null, "Illustrated item icon atlas should load"): return
     var initial_wheat := int((game.get("seed_stock") as Dictionary).get("wheat", 0))
     game.call("_handle_panel_input", Vector2(400, 270))
