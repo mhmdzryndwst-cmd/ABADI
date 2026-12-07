@@ -745,6 +745,7 @@ func _start_new_game() -> void:
     house_fade = 0.0
     warehouse_level = 1
     warehouse_stock = {"wheat":0,"corn":0,"pumpkin":0,"turnip":0}
+    warehouse_batches = {"wheat":[],"corn":[],"pumpkin":[],"turnip":[]}
     money = 1200
     diamonds = 0
     outfit_index = 0
@@ -2438,28 +2439,42 @@ func _draw_game_panel() -> void:
         GamePanel.WAREHOUSE:
             _text_left("محصولات را نگه دار و در فصل‌های گران‌تر بفروش.", Vector2(365, 220), 14, Color("#d8d0bc"), 540)
             _text_left("ظرفیت: %d / %d" % [_warehouse_total(), warehouse_level * 100], Vector2(365, 245), 15, Color("#f0dba9"), 520)
+            _text_left("ماندگاری از زمان ذخیره: گندم ۳۵، ذرت ۲۱، کدو ۴۲، شلغم ۱۲ روز", Vector2(365, 266), 10, Color("#e8d5a9"), 550)
+            _text_left("هر نوبت ذخیره‌سازی تاریخ جدا دارد؛ با برداشت محصول، فساد متوقف می‌شود.", Vector2(365, 282), 10, Color("#c7c0ad"), 550)
             for i in range(crop_catalog.size()):
                 var cid := str(crop_catalog[i]["id"])
-                var yy := 290.0 + float(i) * 62.0
+                var yy := 310.0 + float(i) * 54.0
                 _text_left(str(crop_catalog[i]["name"]) + " | کوله %d | انبار %d" % [int(harvest_stock.get(cid, 0)), int(warehouse_stock.get(cid, 0))], Vector2(365, yy), 13, Color("#fff0c8"), 250)
                 var expiry_info := _warehouse_expiry_info(cid)
                 var expiry_text := "بدون موجودی در انبار"
                 var expiry_color := Color("#9eae9d")
+                var freshness := 0.0
                 if not expiry_info.is_empty():
                     var days_left := int(expiry_info["days_left"])
                     var expiry_day := int(expiry_info["expiry_day"])
+                    freshness = float(expiry_info["freshness"])
+                    var oldest_amount := int(expiry_info["amount"])
+                    var batch_count := int(expiry_info["batch_count"])
+                    var batch_label := "نوبت قدیمی" if batch_count > 1 else "این نوبت"
                     if days_left <= 1:
-                        expiry_text = ("فردا خراب می‌شود! انقضا: روز %d" % expiry_day) if days_left == 1 else ("در حال فساد! انقضا: روز %d" % expiry_day)
+                        expiry_text = ("%s: فردا فاسد می‌شود! %d عدد؛ روز %d" % [batch_label, oldest_amount, expiry_day]) if days_left == 1 else ("%s: امروز فاسد می‌شود! %d عدد" % [batch_label, oldest_amount])
                         expiry_color = Color("#ff7770")
                     elif days_left <= 3:
-                        expiry_text = "رو به فساد؛ %d روز تا انقضا (روز %d)" % [days_left, expiry_day]
+                        expiry_text = "%s: فقط %d روز مانده؛ %d عدد" % [batch_label, days_left, oldest_amount]
                         expiry_color = Color("#f0b45e")
+                    elif days_left <= 7:
+                        expiry_text = "%s: %d روز تا فساد؛ %d عدد" % [batch_label, days_left, oldest_amount]
+                        expiry_color = Color("#e5c16e")
                     else:
-                        expiry_text = "تازه؛ %d روز مانده | انقضا: روز %d" % [days_left, expiry_day]
+                        expiry_text = "%s: سالم؛ %d روز مانده؛ %d عدد" % [batch_label, days_left, oldest_amount]
                         expiry_color = Color("#a9d69a")
-                _text_left(expiry_text, Vector2(365, yy + 19), 10, expiry_color, 260)
-                _hud_button(Rect2(635, yy - 26, 125, 38), "ذخیره", Color("#526c43"))
-                _hud_button(Rect2(770, yy - 26, 125, 38), "برداشت", Color("#405b70"))
+                _text_left(expiry_text, Vector2(365, yy + 18), 10, expiry_color, 260)
+                draw_rect(Rect2(365, yy + 25, 245, 5), Color("#423d32"), true)
+                if not expiry_info.is_empty():
+                    var bar_color := Color("#8abf75") if freshness > 0.35 else (Color("#e2ae58") if freshness > 0.12 else Color("#dc6d62"))
+                    draw_rect(Rect2(365, yy + 25, 245.0 * freshness, 5), bar_color, true)
+                _hud_button(Rect2(635, yy - 24, 125, 36), "ذخیره", Color("#526c43"))
+                _hud_button(Rect2(770, yy - 24, 125, 36), "برداشت", Color("#405b70"))
             _hud_button(warehouse_upgrade_rect, "افزایش ظرفیت: ۸۰۰۰ سکه", Color("#66513a"))
 
 func _inventory_items() -> Array[Dictionary]:
@@ -4015,6 +4030,7 @@ func _load_warehouse_batches(raw_batches: Variant) -> void:
                 expiry_day = stored_day + _warehouse_shelf_life(cid)
             (warehouse_batches[cid] as Array).append({
                 "amount":amount, "stored_day":stored_day, "expiry_day":expiry_day,
+                "warned_7":bool(raw_batch.get("warned_7", false)),
                 "warned_3":bool(raw_batch.get("warned_3", false)),
                 "warned_1":bool(raw_batch.get("warned_1", false))
             })
@@ -4022,7 +4038,7 @@ func _load_warehouse_batches(raw_batches: Variant) -> void:
         if batch_total < int(warehouse_stock.get(cid, 0)):
             (warehouse_batches[cid] as Array).append({
                 "amount":int(warehouse_stock[cid]) - batch_total, "stored_day":day,
-                "expiry_day":day + _warehouse_shelf_life(cid), "warned_3":false, "warned_1":false
+                "expiry_day":day + _warehouse_shelf_life(cid), "warned_7":false, "warned_3":false, "warned_1":false
             })
         elif batch_total > int(warehouse_stock.get(cid, 0)):
             warehouse_stock[cid] = batch_total
@@ -4036,22 +4052,30 @@ func _warehouse_batch_total(cid: String) -> int:
 
 func _warehouse_expiry_info(cid: String) -> Dictionary:
     var earliest: Dictionary = {}
+    var batch_count := 0
     for batch in _safe_loaded_array(warehouse_batches.get(cid, [])):
         if typeof(batch) != TYPE_DICTIONARY or int(batch.get("amount", 0)) <= 0:
             continue
+        batch_count += 1
         if earliest.is_empty() or int(batch.get("expiry_day", 0)) < int(earliest.get("expiry_day", 0)):
             earliest = batch
     if earliest.is_empty():
         return {}
+    var expiry_day := int(earliest.get("expiry_day", day))
+    var days_left := maxi(0, expiry_day - day)
+    var shelf_life := _warehouse_shelf_life(cid)
     return {
-        "expiry_day":int(earliest.get("expiry_day", day)),
-        "days_left":maxi(0, int(earliest.get("expiry_day", day)) - day),
-        "amount":int(earliest.get("amount", 0))
+        "expiry_day":expiry_day,
+        "days_left":days_left,
+        "amount":int(earliest.get("amount", 0)),
+        "batch_count":batch_count,
+        "freshness":clampf(float(days_left) / float(maxi(1, shelf_life)), 0.0, 1.0)
     }
 
 func _advance_warehouse_spoilage() -> void:
     var changed := false
     var spoiled_summary: Array[String] = []
+    var warning_summary: Array[String] = []
     for crop in crop_catalog:
         var cid := str(crop["id"])
         var batches: Array = _safe_loaded_array(warehouse_batches.get(cid, []))
@@ -4062,26 +4086,32 @@ func _advance_warehouse_spoilage() -> void:
                 continue
             var batch: Dictionary = raw_batch.duplicate(true)
             var remaining := int(batch.get("expiry_day", day)) - day
+            var amount := maxi(0, int(batch.get("amount", 0)))
             if remaining <= 0:
-                spoiled += maxi(0, int(batch.get("amount", 0)))
+                spoiled += amount
                 changed = true
                 continue
+            if remaining <= 7 and not bool(batch.get("warned_7", false)):
+                batch["warned_7"] = true
+                changed = true
+                warning_summary.append("%s: %d عدد، %d روز تا فساد" % [str(crop["name"]), amount, remaining])
             if remaining <= 3 and not bool(batch.get("warned_3", false)):
                 batch["warned_3"] = true
                 changed = true
-                if remaining > 1:
-                    _say("هشدار انبار: %s؛ %d روز دیگر خراب می‌شود." % [str(crop["name"]), remaining])
+                warning_summary.append("هشدار جدی %s: %d روز مانده" % [str(crop["name"]), remaining])
             if remaining == 1 and not bool(batch.get("warned_1", false)):
                 batch["warned_1"] = true
                 changed = true
-                _say("هشدار فوری: فقط یک روز تا خراب‌شدن %s مانده!" % str(crop["name"]))
+                warning_summary.append("فوری! %s فردا فاسد می‌شود" % str(crop["name"]))
             kept.append(batch)
         warehouse_batches[cid] = kept
         if spoiled > 0:
             warehouse_stock[cid] = maxi(0, int(warehouse_stock.get(cid, 0)) - spoiled)
             spoiled_summary.append("%d %s" % [spoiled, str(crop["name"])])
+    if not warning_summary.is_empty():
+        _say("هشدار انبار: " + " | ".join(warning_summary))
     if not spoiled_summary.is_empty():
-        _say("محصولات فاسد از انبار دور ریخته شدند: %s" % "، ".join(spoiled_summary))
+        _say("محصولات فاسد شدند و دور ریخته شدند: %s" % "، ".join(spoiled_summary))
         changed = true
     if changed:
         _save_game_silent()
@@ -4143,7 +4173,7 @@ func _warehouse_deposit(cid: String) -> void:
     var old_batches: Array = (warehouse_batches.get(cid, []) as Array).duplicate(true)
     harvest_stock[cid] = int(harvest_stock[cid]) - amount
     warehouse_stock[cid] = int(warehouse_stock.get(cid, 0)) + amount
-    (warehouse_batches[cid] as Array).append({"amount":amount,"stored_day":day,"expiry_day":day + _warehouse_shelf_life(cid),"warned_3":false,"warned_1":false})
+    (warehouse_batches[cid] as Array).append({"amount":amount,"stored_day":day,"expiry_day":day + _warehouse_shelf_life(cid),"warned_7":false,"warned_3":false,"warned_1":false})
     harvest = maxi(0, harvest - amount)
     if not _save_game_silent():
         harvest_stock[cid] = int(harvest_stock[cid]) + amount
