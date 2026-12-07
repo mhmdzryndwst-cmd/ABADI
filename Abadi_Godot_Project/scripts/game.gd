@@ -50,6 +50,7 @@ var vehicle_damage := 0.0
 var cargo := 0
 var carried_eggs := 0
 var carried_milk := 0
+var carried_wool := 0
 var land_level := 0
 var feed := 8
 var daily_goal := 3000
@@ -684,6 +685,7 @@ func _start_new_game() -> void:
     cargo = 0
     carried_eggs = 0
     carried_milk = 0
+    carried_wool = 0
     land_level = 0
     feed = 8
     chickens = 0
@@ -904,7 +906,7 @@ func _deliver_order() -> void:
     if order_index >= order_defs.size(): _say("همه سفارش‌های ویژه تکمیل شده‌اند."); return
     var order: Dictionary = order_defs[order_index]
     var kind := str(order["kind"])
-    var available := cargo if kind == "crop" else (carried_milk if kind == "milk" else carried_eggs)
+    var available := cargo if kind == "crop" else (carried_milk if kind == "milk" else (carried_wool if kind == "wool" else carried_eggs))
     var needed := int(order["target"])-order_progress
     var amount := mini(available,needed)
     if amount <= 0: _say("بار مناسب سفارش را همراه وانت بیاور."); return
@@ -915,6 +917,7 @@ func _deliver_order() -> void:
     var previous_cargo_stock := cargo_stock.duplicate(true)
     var previous_carried_milk := carried_milk
     var previous_carried_eggs := carried_eggs
+    var previous_carried_wool := carried_wool
     var previous_order_index := order_index
     var previous_order_progress := order_progress
     var previous_money := money
@@ -938,6 +941,8 @@ func _deliver_order() -> void:
         cargo -= amount
     elif kind == "milk":
         carried_milk -= amount
+    elif kind == "wool":
+        carried_wool -= amount
     else:
         carried_eggs -= amount
     order_progress += amount
@@ -954,6 +959,7 @@ func _deliver_order() -> void:
         cargo_stock = previous_cargo_stock
         carried_milk = previous_carried_milk
         carried_eggs = previous_carried_eggs
+        carried_wool = previous_carried_wool
         order_index = previous_order_index
         order_progress = previous_order_progress
         money = previous_money
@@ -1634,7 +1640,7 @@ func _draw_truck() -> void:
     draw_rect(Rect2(Vector2(width * 0.5 - 8, bed_end_y - 4), Vector2(5, 4)), Color("#c84c3f"))
     draw_rect(Rect2(Vector2(-width * 0.5 + 3, cab_back_y - 3), Vector2(4, 3)), Color("#e6c46b"))
     draw_rect(Rect2(Vector2(width * 0.5 - 7, cab_back_y - 3), Vector2(4, 3)), Color("#e6c46b"))
-    if cargo > 0 or carried_eggs > 0 or carried_milk > 0:
+    if cargo > 0 or carried_eggs > 0 or carried_milk > 0 or carried_wool > 0:
         draw_rect(Rect2(Vector2(-width * 0.5 + 6, cab_back_y + 10), Vector2(width - 12, 12)), Color("#d0a65e"))
         draw_line(Vector2(-width * 0.5 + 8, cab_back_y + 10), Vector2(width * 0.5 - 8, cab_back_y + 10), Color("#f1d59a"), 1.2)
     # Model-specific utility details: flat classic bed, Mazda bed ribs, Zamyad rails,
@@ -2184,7 +2190,7 @@ func _inventory_items() -> Array[Dictionary]:
     items.append_array([
         {"name":"تخم‌مرغ", "count":eggs, "kind":"egg", "id":"egg"},
         {"name":"شیر", "count":milk, "kind":"milk", "id":"milk"},
-        {"name":"پشم", "count":wool, "kind":"crop", "id":"wool"},
+        {"name":"پشم", "count":wool, "kind":"wool", "id":"wool"},
         {"name":"خوراک دام", "count":feed, "kind":"feed", "id":"feed"},
         {"name":"کود", "count":fertilizer, "kind":"fertilizer", "id":"fertilizer"},
         {"name":"سم دفع آفت", "count":pesticide, "kind":"pesticide", "id":"pesticide"},
@@ -2254,7 +2260,7 @@ func _draw_item_icon(item_id: String, kind: String, center: Vector2, size: Vecto
             "feed": icon_index = 7
             "egg": icon_index = 8
             "milk": icon_index = 9
-            "wool": icon_index = 10
+            "wool": icon_index = 12
             "crop": icon_index = 10
             "money": icon_index = 11
         var source := Rect2(Vector2((icon_index % 4) * 128, int(icon_index / 4) * 128), Vector2(128, 128))
@@ -2271,7 +2277,7 @@ func _draw_inventory_icon(kind: String, center: Vector2, tint: Color) -> void:
             draw_circle(center, 3, ink)
         "egg":
             draw_ellipse_safe(center, Vector2(9, 12), Color("#f2e7cb"))
-        "milk", "fertilizer", "pesticide", "compost", "feed":
+        "milk", "wool", "fertilizer", "pesticide", "compost", "feed":
             draw_rect(Rect2(center + Vector2(-9, -12), Vector2(18, 24)), tint)
         "crop":
             draw_line(center + Vector2(0, 12), center + Vector2(0, -12), ink, 3)
@@ -2781,7 +2787,7 @@ func _use_tool() -> void:
     elif _near(player_pos,Vector2(-5,-6),2.0):
         _collect_milk()
     elif _near(player_pos,Vector2(-9,-7),2.0):
-        _say("گوسفندها با خوراک کافی پشم تولید می‌کنند؛ پشم در کوله‌پشتی ثبت می‌شود.")
+        _collect_wool()
     else:
         _say("به زمین، مرغداری، گاوداری یا گوسفندداری نزدیک شو.")
 
@@ -2934,7 +2940,7 @@ func _load_cargo() -> void:
     if typed_harvest < 0 or typed_harvest != harvest or typed_cargo < 0 or typed_cargo != cargo:
         _say("موجودی انبار یا بار وانت با اطلاعات محصولات هم‌خوانی ندارد؛ بارگیری لغو شد.")
         return
-    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk
+    var room := _vehicle_capacity()-cargo-carried_eggs-carried_milk-carried_wool
     if room<=0:
         _say("ظرفیت وانت پر است.")
         return
@@ -2992,7 +2998,7 @@ func _try_sell() -> void:
     for crop in crop_catalog:
         var crop_id := str(crop["id"])
         crop_earned += _crop_market_value(crop_id, int(cargo_stock.get(crop_id, 0)))
-    var earned := crop_earned + carried_eggs * EGG_PRICE + carried_milk * MILK_PRICE
+    var earned := crop_earned + carried_eggs * EGG_PRICE + carried_milk * MILK_PRICE + carried_wool * 140
     if earned <= 0:
         _say("بار وانت خالی است.")
         return
@@ -3004,6 +3010,7 @@ func _try_sell() -> void:
     var previous_cargo_stock := cargo_stock.duplicate(true)
     var previous_carried_eggs := carried_eggs
     var previous_carried_milk := carried_milk
+    var previous_carried_wool := carried_wool
     var previous_mission_index := mission_index
     var previous_mission_progress := mission_progress
     var previous_tutorial_step := tutorial_step
@@ -3021,6 +3028,7 @@ func _try_sell() -> void:
         cargo_stock[str(crop["id"])] = 0
     carried_eggs = 0
     carried_milk = 0
+    carried_wool = 0
     _tutorial_event("sell")
 
     # A sale is one transaction: money, counters, mission/tutorial progress and
@@ -3034,6 +3042,7 @@ func _try_sell() -> void:
         cargo_stock = previous_cargo_stock
         carried_eggs = previous_carried_eggs
         carried_milk = previous_carried_milk
+        carried_wool = previous_carried_wool
         mission_index = previous_mission_index
         mission_progress = previous_mission_progress
         tutorial_step = previous_tutorial_step
@@ -3066,11 +3075,12 @@ func _claim_daily_reward() -> void:
 
 func _collect_animal_goods(kind: String) -> void:
     var is_eggs := kind == "eggs"
-    var available := eggs if is_eggs else milk
+    var available := eggs if is_eggs else (milk if kind == "milk" else wool)
+    var product_name := "تخم‌مرغ" if is_eggs else ("شیر" if kind == "milk" else "پشم")
     if available <= 0:
-        _say("فعلاً %s برای جمع‌آوری نیست." % ("تخم‌مرغی" if is_eggs else "شیری"))
+        _say("فعلاً %s برای جمع‌آوری نیست." % product_name)
         return
-    var room := _vehicle_capacity() - cargo - carried_eggs - carried_milk
+    var room := _vehicle_capacity() - cargo - carried_eggs - carried_milk - carried_wool
     if room <= 0:
         _say("ظرفیت وانت پر است.")
         return
@@ -3079,6 +3089,7 @@ func _collect_animal_goods(kind: String) -> void:
     var previous_milk := milk
     var previous_carried_eggs := carried_eggs
     var previous_carried_milk := carried_milk
+    var previous_carried_wool := carried_wool
     var previous_money := money
     var previous_reputation := reputation
     var previous_mission_index := mission_index
@@ -3086,17 +3097,21 @@ func _collect_animal_goods(kind: String) -> void:
     if is_eggs:
         eggs -= amount
         carried_eggs += amount
-    else:
+    elif kind == "milk":
         milk -= amount
         carried_milk += amount
+    else:
+        wool -= amount
+        carried_wool += amount
     _advance_mission("animal", amount, false)
     if _save_game_silent():
-        _say("%d %s جمع‌آوری و ذخیره شد." % [amount, "تخم‌مرغ" if is_eggs else "واحد شیر"])
+        _say("%d واحد %s جمع‌آوری و در وانت بارگیری شد." % [amount, product_name])
     else:
         eggs = previous_eggs
         milk = previous_milk
         carried_eggs = previous_carried_eggs
         carried_milk = previous_carried_milk
+        carried_wool = previous_carried_wool
         money = previous_money
         reputation = previous_reputation
         mission_index = previous_mission_index
@@ -3108,6 +3123,9 @@ func _collect_eggs() -> void:
 
 func _collect_milk() -> void:
     _collect_animal_goods("milk")
+
+func _collect_wool() -> void:
+    _collect_animal_goods("wool")
 
 
 func _buy_supplies() -> void:
@@ -3340,7 +3358,7 @@ func _save_game_silent() -> bool:
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"sheep":sheep,"eggs":eggs,"milk":milk,"wool":wool,
-        "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,
+        "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,"carried_wool":carried_wool,
         "land_level":land_level,"vehicle_index":vehicle_index,"owned_vehicles":owned_vehicles,
         "vehicle_damage":vehicle_damage,"feed":feed,"animal_happiness":animal_happiness,"animals_petted_today":animals_petted_today,"daily_goal":daily_goal,
         "daily_earned":daily_earned,"daily_reward_claimed":daily_reward_claimed,
@@ -3424,7 +3442,7 @@ func _load_game() -> void:
     chickens=maxi(0,int(parsed.get("chickens",0))); cows=maxi(0,int(parsed.get("cows",0))); sheep=maxi(0,int(parsed.get("sheep",0)))
     eggs=maxi(0,int(parsed.get("eggs",0))); milk=maxi(0,int(parsed.get("milk",0))); wool=maxi(0,int(parsed.get("wool",0)))
     cargo=maxi(0,int(parsed.get("cargo",0))); carried_eggs=maxi(0,int(parsed.get("carried_eggs",0)))
-    carried_milk=maxi(0,int(parsed.get("carried_milk",0))); land_level=clampi(int(parsed.get("land_level",0)),0,2)
+    carried_milk=maxi(0,int(parsed.get("carried_milk",0))); carried_wool=maxi(0,int(parsed.get("carried_wool",0))); land_level=clampi(int(parsed.get("land_level",0)),0,2)
     vehicle_index=_safe_vehicle_index(int(parsed.get("vehicle_index",0))); vehicle_damage=clampf(float(parsed.get("vehicle_damage",0.0)),0.0,100.0)
     feed=maxi(0,int(parsed.get("feed",feed))); animal_happiness=clampi(int(parsed.get("animal_happiness",55)),0,100); animals_petted_today=bool(parsed.get("animals_petted_today",false)); daily_goal=int(parsed.get("daily_goal",daily_goal))
     if daily_goal < 500:
