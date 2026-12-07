@@ -624,7 +624,7 @@ func _draw_menu_screen() -> void:
         _menu_button(menu_continue_rect, "ادامه بازی" if has_save else "هنوز ذخیره‌ای وجود ندارد", Color("#35483d" if has_save else "#252f2a"))
         _menu_button(menu_settings_rect, "تنظیمات", Color("#34483d"))
         _menu_button(menu_about_rect, "درباره بازی", Color("#34483d"))
-        _center_text("یک زندگی تازه، از دل زمین", Vector2(0, 575), 18, Color("#c9bd9e"))
+        _center_text("از یک زمین کوچک تا آبادی رؤیایی تو", Vector2(0, 575), 18, Color("#c9bd9e"))
     elif screen_state == ScreenState.SETTINGS:
         _center_text("تنظیمات بازی", Vector2(0, 175), 42, Color("#f5d994"))
         var quality_names := ["پایین", "متوسط", "بالا"]
@@ -1178,6 +1178,7 @@ func _draw_world() -> void:
     _draw_locked_land()
     _draw_farm_effects()
     _draw_buildings()
+    _draw_shop_building()
     _draw_farm_facilities()
     _draw_decor()
     _draw_traffic()
@@ -1537,7 +1538,7 @@ func _draw_truck() -> void:
             bed_length = 42.0
             width = 35.0
     draw_ellipse_safe(p + Vector2(0, 20), Vector2(39, 17), Color(0, 0, 0, 0.24))
-    draw_set_transform(p + Vector2(0, -7), truck_angle - 0.42, Vector2(1.38, 1.38))
+    draw_set_transform(p + Vector2(0, -7), truck_angle - 0.42, Vector2(1.62, 1.62))
     # Pixel-art wheels and chassis, drawn separately so each pickup has its own silhouette.
     var total := cab_length + bed_length
     var front_y := -total * 0.5
@@ -1708,6 +1709,23 @@ func _draw_truck() -> void:
         draw_line(Vector2(-width * 0.5 + 5, front_y + cab_length * 0.7), Vector2(-width * 0.5 + 11, front_y + cab_length * 0.78), Color(0.28, 0.20, 0.16, damage_alpha), 1.5)
         draw_line(Vector2(width * 0.5 - 8, bed_end_y - 13), Vector2(width * 0.5 - 3, bed_end_y - 8), Color(0.28, 0.20, 0.16, damage_alpha), 1.5)
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_shop_building() -> void:
+    # A dedicated village general store placed away from the starter farm.
+    var p := _world_point(Vector2(11, -10))
+    draw_ellipse_safe(p + Vector2(0, 34), Vector2(76, 19), Color(0, 0, 0, 0.22))
+    draw_rect(Rect2(p + Vector2(-49, -42), Vector2(98, 76)), Color("#8c6847"), true)
+    draw_rect(Rect2(p + Vector2(-43, -36), Vector2(86, 66)), Color("#c49a62"), true)
+    draw_colored_polygon(PackedVector2Array([p + Vector2(-58, -37), p + Vector2(0, -82), p + Vector2(58, -37)]), Color("#713f32"))
+    draw_colored_polygon(PackedVector2Array([p + Vector2(-50, -39), p + Vector2(0, -76), p + Vector2(50, -39)]), Color("#a65c43"))
+    draw_rect(Rect2(p + Vector2(-18, -4), Vector2(36, 40)), Color("#4d3529"), true)
+    draw_rect(Rect2(p + Vector2(-13, 1), Vector2(26, 34)), Color("#a8794e"), true)
+    draw_rect(Rect2(p + Vector2(-37, -22), Vector2(19, 20)), Color("#9fc5c8"), true)
+    draw_rect(Rect2(p + Vector2(18, -22), Vector2(19, 20)), Color("#9fc5c8"), true)
+    draw_rect(Rect2(p + Vector2(-34, -67), Vector2(68, 17)), Color("#49372b"), true)
+    draw_rect(Rect2(p + Vector2(-32, -65), Vector2(64, 13)), Color("#d6b66e"), false, 1.0)
+    _text("بقالی آبادی", p + Vector2(-28, -55), 11, Color("#fff0c8"))
 
 func _draw_farm_facilities() -> void:
     # Small practical details make the farm feel worked-in without cluttering the starter fields.
@@ -2085,45 +2103,45 @@ func _draw_player() -> void:
 
 
 func _draw_hud() -> void:
-    draw_rect(Rect2(18, 18, 430, 104), Color(0.035, 0.075, 0.06, 0.88), true)
-    draw_rect(Rect2(18, 18, 430, 104), Color("#c7a45e"), false, 1.4)
-    _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 49), 19, Color("#f5dfaa"), 390)
-    _text_left("ساعت %02d:00" % int(clock), Vector2(36, 70), 15, Color("#d9c9a7"), 390)
-    _text_left("دارایی: %d   بذر گندم: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE, 390)
-    _text_left("هوا: %s   مرغ: %d   گاو: %d   گوسفند: %d" % [_weather_name(), chickens, cows, sheep], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
-    _hud_button(pause_button_rect, "توقف", Color("#594532"))
-    if message_time > 0.0:
-        var message_rect := Rect2(455, 18, 690, 66)
-        draw_rect(message_rect.grow(4), Color("#30271d", 0.72), true)
-        draw_rect(message_rect, Color("#172820", 0.96), true)
-        draw_rect(message_rect, Color("#d8b66d"), false, 2.0)
-        draw_rect(message_rect.grow(-5), Color("#8d7046", 0.72), false, 1.0)
-        draw_line(message_rect.position + Vector2(12, 9), message_rect.position + Vector2(message_rect.size.x - 12, 9), Color("#f1d89d", 0.25), 1.0)
-        _text_left(message, Vector2(475, 58), 17, Color("#fff5df"), 650)
-    if daily_earned >= daily_goal and not daily_reward_claimed:
-        _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
-    if not tutorial_completed and tutorial_step < TUTORIAL_STEPS.size():
-        var tutorial_card := Rect2(825, 170, 420, 88)
-        draw_rect(tutorial_card.grow(3), Color("#201b16", 0.82), true)
-        draw_rect(tutorial_card, Color("#213a2d", 0.96), true)
-        draw_rect(tutorial_card, Color("#d8b66d"), false, 2.0)
-        _text_left("راهنمای شروع  •  %d از %d" % [tutorial_step + 1, TUTORIAL_STEPS.size()], Vector2(842, 197), 15, Color("#f1d89c"), 380)
-        _text_left(str(TUTORIAL_STEPS[tutorial_step]["text"]), Vector2(842, 230), 14, Color("#fff5df"), 380)
-        draw_rect(Rect2(842, 241, 380, 5), Color("#4b5943"), true)
-        draw_rect(Rect2(842, 241, 380.0 * float(tutorial_step) / float(TUTORIAL_STEPS.size()), 5), Color("#d8b66d"), true)
-    if chickens + cows + sheep > 0:
-        _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(470, 135), 15, Color("#c4e7a4"), 250)
+    # Compact, readable top strip: date and a dedicated clock block.
+    draw_rect(Rect2(18, 18, 455, 112), Color(0.035, 0.075, 0.06, 0.92), true)
+    draw_rect(Rect2(18, 18, 455, 112), Color("#c7a45e"), false, 1.5)
+    _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 48), 19, Color("#f5dfaa"), 330)
+    draw_rect(Rect2(350, 29, 105, 45), Color("#263d30"), true)
+    draw_rect(Rect2(350, 29, 105, 45), Color("#d8b66d"), false, 1.2)
+    _text_left("%02d:00" % int(clock), Vector2(360, 61), 25, Color("#fff0c8"), 88)
+    _text_left("دارایی  %d   •   بذر  %d   •   محصول  %d" % [money, seeds, harvest], Vector2(36, 83), 16, Color.WHITE, 410)
+    _text_left("هوا  %s   •   مرغ %d   گاو %d   گوسفند %d" % [_weather_name(), chickens, cows, sheep], Vector2(36, 111), 14, Color("#d5e5cf"), 410)
+    _hud_button(pause_button_rect, "تنظیمات", Color("#594532"))
     var farm_info := _farm_status()
-    draw_rect(Rect2(470, 174, 340, 66), Color(0.035, 0.075, 0.06, 0.78), true)
-    draw_rect(Rect2(470, 174, 340, 66), Color(0.78, 0.65, 0.39, 0.42), false, 1.0)
-    _text_left("وضعیت مزرعه", Vector2(484, 197), 14, Color("#f0d99f"), 300)
-    _text_left("رسیده: %d   درحال‌رشد: %d   مرطوب: %d" % [farm_info["ready"], farm_info["growing"], farm_info["moist"]], Vector2(484, 220), 14, Color("#e5ead7"), 310)
-    if int(farm_info["poor_soil"]) > 0:
-        _text_left("خاک ضعیف: %d قطعه؛ کمپوست فراموش نشود" % int(farm_info["poor_soil"]), Vector2(470, 260), 13, Color("#e8bf83"), 330)
+    # Tutorial and farm status sit together directly below the date/time strip.
+    var status_rect := Rect2(490, 18, 330, 112)
+    draw_rect(status_rect, Color(0.035, 0.075, 0.06, 0.90), true)
+    draw_rect(status_rect, Color("#c7a45e", 0.78), false, 1.2)
+    _text_left("وضعیت مزرعه", Vector2(506, 44), 16, Color("#f0d99f"), 295)
+    _text_left("رسیده %d   •   درحال‌رشد %d   •   مرطوب %d" % [farm_info["ready"], farm_info["growing"], farm_info["moist"]], Vector2(506, 70), 14, Color("#e5ead7"), 295)
+    _text_left("خاک ضعیف: %d قطعه" % int(farm_info["poor_soil"]), Vector2(506, 98), 13, Color("#e8bf83") if int(farm_info["poor_soil"]) > 0 else Color("#b8c8b3"), 295)
+    if not tutorial_completed and tutorial_step < TUTORIAL_STEPS.size():
+        var tutorial_card := Rect2(835, 18, 390, 112)
+        draw_rect(tutorial_card, Color("#213a2d", 0.94), true)
+        draw_rect(tutorial_card, Color("#d8b66d"), false, 1.5)
+        _text_left("راهنمای بازی  •  %d از %d" % [tutorial_step + 1, TUTORIAL_STEPS.size()], Vector2(852, 45), 15, Color("#f1d89c"), 355)
+        _text_left(str(TUTORIAL_STEPS[tutorial_step]["text"]), Vector2(852, 77), 14, Color("#fff5df"), 355)
+        draw_rect(Rect2(852, 103, 350, 5), Color("#4b5943"), true)
+        draw_rect(Rect2(852, 103, 350.0 * float(tutorial_step) / float(TUTORIAL_STEPS.size()), 5), Color("#d8b66d"), true)
+    if message_time > 0.0:
+        var message_rect := Rect2(490, 142, 735, 48)
+        draw_rect(message_rect, Color("#172820", 0.94), true)
+        draw_rect(message_rect, Color("#d8b66d", 0.85), false, 1.2)
+        _text_left(message, Vector2(508, 172), 15, Color("#fff5df"), 700)
+    if daily_earned >= daily_goal and not daily_reward_claimed:
+        _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(490, 207), 14, Color("#c4e7a4"), 650)
+    if chickens + cows + sheep > 0:
+        _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(490, 229), 14, Color("#c4e7a4"), 250)
     if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
-        _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(470, 160), 15, Color("#f4df9a"), 650)
+        _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
-        _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(470, 135), 15, Color("#f4df9a"), 650)
+        _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(490, 252), 14, Color("#f4df9a"), 650)
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
 
@@ -2679,8 +2697,7 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
 func _draw_touch_controls() -> void:
     if active_panel != GamePanel.NONE:
         _hud_button(bag_button_rect, "کوله‌پشتی", Color("#465b48"), active_panel == GamePanel.INVENTORY)
-        _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"), active_panel == GamePanel.SHOP)
-        return
+            return
     draw_circle(joystick_center, 59, Color(0.035, 0.07, 0.06, 0.42))
     draw_circle(joystick_center, 48, Color(0.74, 0.82, 0.68, 0.12))
     draw_circle(joystick_center + touch_move * 30.0, 23, Color(0.92, 0.93, 0.82, 0.78))
@@ -2697,7 +2714,6 @@ func _draw_touch_controls() -> void:
     draw_rect(seed_slot, Color("#d8b66d", 0.95), false, 2.0)
     _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center() + Vector2(0, -4), Vector2(34, 34))
     _text_left("×%d" % int(seed_stock.get(str(crop_catalog[selected_crop]["id"]), 0)), Vector2(702, 679), 12, Color("#fff0c8"), 56)
-    _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
     if in_vehicle or player_pos.distance_to(truck_pos) <= 5.0:
         var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
         _hud_button(vehicle_toggle_rect, vehicle_prompt, Color("#4b5961"), true)
@@ -2792,7 +2808,6 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_V: _buy_next_vehicle()
             KEY_F: _refuel()
             KEY_R: _repair_vehicle()
-            KEY_G: active_panel = GamePanel.SHOP; shop_services_view = false
             KEY_H: show_help = not show_help; achievements_visible = false
             KEY_M: active_panel = GamePanel.MAP if active_panel != GamePanel.MAP else GamePanel.NONE
             KEY_U: _upgrade_vehicle()
@@ -2823,9 +2838,6 @@ func _handle_game_pointer(pos: Vector2) -> void:
         _save_game_silent()
     elif bag_button_rect.has_point(pos):
         active_panel = GamePanel.INVENTORY
-    elif village_button_rect.has_point(pos):
-        active_panel = GamePanel.SHOP
-        shop_services_view = false
     elif journal_button_rect.has_point(pos):
         active_panel = GamePanel.JOURNAL
     elif world_map_button_rect.has_point(pos):
@@ -2850,7 +2862,11 @@ func _handle_game_pointer(pos: Vector2) -> void:
     elif action_button_rect.has_point(pos) and not in_vehicle and player_pos.distance_to(truck_pos) <= 5.0:
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
-        if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
+        if not in_vehicle and _near(player_pos, Vector2(11, -10), 2.8):
+            active_panel = GamePanel.SHOP
+            shop_services_view = false
+            shop_animal_view = false
+        elif not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
             _care_for_animals()
         elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
             _talk_to_villager()
