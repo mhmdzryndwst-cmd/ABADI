@@ -447,22 +447,50 @@ func _draw() -> void:
     _draw_touch_controls()
 
 func _draw_day_night_overlay() -> void:
-    var darkness := 0.0
-    if clock < 8.0:
-        darkness = clampf((8.0 - clock) / 2.0, 0.0, 1.0) * 0.28
-    elif clock > 17.0:
-        darkness = clampf((clock - 17.0) / 3.0, 0.0, 1.0) * 0.46
-    if darkness <= 0.01:
-        return
-    draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.025, 0.055, 0.13, darkness), true)
-    var house_point := _world_point(Vector2(-4, -2))
-    draw_circle(house_point + Vector2(0, -26), 28.0, Color(1.0, 0.72, 0.34, darkness * 0.16))
-    draw_circle(house_point + Vector2(0, -26), 11.0, Color(1.0, 0.78, 0.46, darkness * 0.28))
-    if darkness > 0.18:
-        for i in range(10):
-            var fx := fposmod(float(i) * 137.0 + anim_time * (9.0 + float(i % 3) * 2.0), get_viewport_rect().size.x)
-            var fy := fposmod(float(i) * 83.0 + sin(anim_time * 1.3 + float(i)) * 20.0, get_viewport_rect().size.y)
-            draw_circle(Vector2(fx, fy), 1.5, Color(0.95, 0.82, 0.48, darkness * 0.75))
+    # Full-scene color grading follows the clock, with a warm dawn and cool night.
+    var view := get_viewport_rect().size
+    var dawn := clampf(1.0 - absf(clock - 6.5) / 2.2, 0.0, 1.0)
+    var dusk := clampf(1.0 - absf(clock - 18.0) / 2.8, 0.0, 1.0)
+    var night := 0.0
+    if clock < 5.5:
+        night = clampf((5.5 - clock) / 2.0, 0.0, 1.0)
+    elif clock > 19.0:
+        night = clampf((clock - 19.0) / 2.5, 0.0, 1.0)
+    if dawn > 0.01:
+        draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 0.68, 0.36, dawn * 0.075), true)
+    if dusk > 0.01:
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.94, 0.43, 0.22, dusk * 0.11), true)
+    # Subtle sun shafts and a soft halo add depth without obscuring pixel art.
+    if night < 0.35 and weather_state == 0:
+        var sun_x := view.x * (0.18 + clampf(clock / 24.0, 0.0, 1.0) * 0.64)
+        var sun_y := view.y * (0.16 + 0.08 * sin(clock / 24.0 * TAU))
+        var sun_alpha := 0.045 * (1.0 - night)
+        draw_circle(Vector2(sun_x, sun_y), 92.0, Color(1.0, 0.88, 0.58, sun_alpha * 0.22))
+        draw_circle(Vector2(sun_x, sun_y), 48.0, Color(1.0, 0.91, 0.68, sun_alpha * 0.28))
+        for ray in range(5):
+            var start := Vector2(sun_x - 120.0 + float(ray) * 18.0, sun_y + 20.0)
+            var finish := start + Vector2(-95.0 + float(ray) * 48.0, view.y * 0.9)
+            draw_line(start, finish, Color(1.0, 0.87, 0.61, sun_alpha * 0.16), 18.0, true)
+    if night > 0.01:
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.025, 0.055, 0.13, night * 0.38), true)
+        var house_point := _world_point(Vector2(-4, -2))
+        # Warm windows and doorway glow create a welcoming village at night.
+        draw_circle(house_point + Vector2(0, -20), 54.0, Color(1.0, 0.66, 0.28, night * 0.055))
+        draw_circle(house_point + Vector2(0, -26), 25.0, Color(1.0, 0.72, 0.34, night * 0.12))
+        draw_circle(house_point + Vector2(0, -26), 9.0, Color(1.0, 0.82, 0.52, night * 0.24))
+        if night > 0.35:
+            for i in range(18):
+                var sx := fposmod(float(i) * 137.0 + float(i % 4) * 29.0, view.x)
+                var sy := fposmod(float(i) * 83.0 + float(i % 5) * 17.0, view.y * 0.72)
+                var twinkle := 0.35 + 0.65 * absf(sin(anim_time * 1.7 + float(i)))
+                draw_rect(Rect2(Vector2(sx, sy), Vector2(2, 2)), Color(0.98, 0.87, 0.62, night * twinkle * 0.72), true)
+            # Fireflies drift in small, independent arcs above the grass.
+            for i in range(9):
+                var fx := fposmod(float(i) * 151.0 + sin(anim_time * 0.8 + float(i)) * 25.0, view.x)
+                var fy := fposmod(float(i) * 97.0 + cos(anim_time * 0.65 + float(i) * 1.7) * 20.0, view.y)
+                var glow := 0.35 + 0.65 * absf(sin(anim_time * 2.2 + float(i)))
+                draw_circle(Vector2(fx, fy), 5.0, Color(0.91, 0.89, 0.43, night * glow * 0.10))
+                draw_rect(Rect2(Vector2(fx - 1, fy - 1), Vector2(3, 3)), Color(1.0, 0.96, 0.57, night * glow * 0.8), true)
 
 func _draw_cinematic_intro() -> void:
     var size := get_viewport_rect().size
@@ -2288,14 +2316,31 @@ func _set_daily_weather() -> void:
 func _draw_weather_effects() -> void:
     var view := get_viewport_rect().size
     if weather_state == 1:
-        draw_rect(Rect2(Vector2.ZERO, view), Color(0.08,0.10,0.13,0.10), true)
+        # Overcast air: a gentle cool haze and drifting cloud-shadow bands.
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.08, 0.10, 0.13, 0.10), true)
+        for band in range(3):
+            var x := fposmod(float(band) * 430.0 + anim_time * 12.0, view.x + 500.0) - 250.0
+            draw_rect(Rect2(Vector2(x, 80.0 + float(band) * 145.0), Vector2(220, 48)), Color(0.16, 0.20, 0.19, 0.025), true)
     elif weather_state == 2:
-        draw_rect(Rect2(Vector2.ZERO, view), Color(0.05,0.09,0.14,0.12), true)
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.05, 0.09, 0.14, 0.12), true)
         var count := 18 if settings_quality == 0 else (32 if settings_quality == 1 else 48)
         for i in range(count):
-            var x := fposmod(float(i)*137.0 + anim_time*210.0, view.x)
-            var y := fposmod(float(i)*83.0 + anim_time*330.0, view.y)
-            draw_line(Vector2(x,y), Vector2(x-8,y+18), Color(0.66,0.79,0.91,0.42), 1.2)
+            var x := fposmod(float(i) * 137.0 + anim_time * 210.0, view.x)
+            var y := fposmod(float(i) * 83.0 + anim_time * 330.0, view.y)
+            draw_line(Vector2(x, y), Vector2(x - 8, y + 18), Color(0.66, 0.79, 0.91, 0.42), 1.2, true)
+        # Tiny splash pixels make rainfall feel connected to the ground.
+        for i in range(10):
+            var sx := fposmod(float(i) * 173.0 + anim_time * 95.0, view.x)
+            var sy := fposmod(float(i) * 109.0 + anim_time * 170.0, view.y)
+            draw_line(Vector2(sx - 3, sy), Vector2(sx + 3, sy), Color(0.72, 0.86, 0.91, 0.25), 1.0, true)
+    # Ambient drifting pollen / leaves keep clear-weather scenes from feeling static.
+    elif settings_quality >= 1:
+        var count := 5 if settings_quality == 1 else 9
+        for i in range(count):
+            var px := fposmod(float(i) * 181.0 + anim_time * (8.0 + float(i % 3) * 2.0), view.x)
+            var py := fposmod(float(i) * 113.0 + sin(anim_time * 0.9 + float(i)) * 24.0, view.y)
+            var leaf_color := Color("#d9c477", 0.28) if i % 2 == 0 else Color("#b6c982", 0.24)
+            draw_rect(Rect2(Vector2(px, py), Vector2(3, 2)), leaf_color, true)
 
 func _achievement_progress(index: int) -> int:
     var item: Dictionary = achievement_defs[index]
