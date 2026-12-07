@@ -176,7 +176,7 @@ var menu_about_rect := Rect2(650, 460, 190, 58)
 var menu_back_rect := Rect2(440, 570, 400, 56)
 var gender_male_rect := Rect2(350, 330, 250, 90)
 var gender_female_rect := Rect2(680, 330, 250, 90)
-var clothing_rect := Rect2(365, 510, 520, 36)
+var clothing_rect := Rect2(635, 510, 250, 36)
 var outfit_rects: Array[Rect2] = [Rect2(350, 270, 165, 130), Rect2(535, 270, 165, 130), Rect2(720, 270, 165, 130)]
 var setting_quality_rect := Rect2(340, 235, 600, 58)
 var setting_ui_rect := Rect2(340, 315, 600, 58)
@@ -217,7 +217,7 @@ var shop_vehicle_rect := Rect2(365, 375, 250, 62)
 var shop_order_rect := Rect2(635, 375, 250, 62)
 var shop_refuel_rect := Rect2(365, 450, 250, 62)
 var shop_repair_rect := Rect2(635, 450, 250, 55)
-var shop_upgrade_rect := Rect2(365, 510, 520, 36)
+var shop_upgrade_rect := Rect2(365, 510, 250, 36)
 var shop_back_to_items_rect := Rect2(365, 550, 520, 36)
 var shop_item_rects: Array[Rect2] = []
 var journal_reward_rect := Rect2(365, 465, 250, 55)
@@ -386,7 +386,9 @@ func _process(delta: float) -> void:
             reputation += 2
         market_price = clampi(CROP_SELL_PRICE + int(sin(float(day) * 1.7) * 35.0) + (day % 4) * 8, 75, 190)
         _set_daily_weather()
-        _say("روز تازه شروع شد؛ هوا %s، قیمت بازار %d و هدف فروش %d تومان است." % [_weather_name(), market_price, daily_goal])
+        if day > 1 and (day - 1) % 7 == 0:
+            diamonds += 1
+        _say("روز تازه شروع شد؛ هوا %s، قیمت بازار %d و هدف فروش %d سکه است." % [_weather_name(), market_price, daily_goal])
         if season_changed:
             _on_season_changed()
         _advance_crop_health()
@@ -892,7 +894,7 @@ func _typed_crop_stock_total(stock: Dictionary) -> int:
 
 func _vehicle_transaction_snapshot() -> Dictionary:
     return {
-        "money":money, "fuel":fuel, "vehicle_damage":vehicle_damage,
+        "money":money, "diamonds":diamonds, "fuel":fuel, "vehicle_damage":vehicle_damage,
         "vehicle_index":vehicle_index, "owned_vehicles":owned_vehicles.duplicate(),
         "vehicle_engine_level":vehicle_engine_level,
         "vehicle_capacity_level":vehicle_capacity_level,
@@ -905,6 +907,7 @@ func _finish_vehicle_transaction(snapshot: Dictionary, success_message: String) 
         _say(success_message)
         return true
     money = int(snapshot["money"])
+    diamonds = int(snapshot.get("diamonds", diamonds))
     fuel = float(snapshot["fuel"])
     vehicle_damage = float(snapshot["vehicle_damage"])
     vehicle_index = int(snapshot["vehicle_index"])
@@ -1060,6 +1063,9 @@ func _draw_ground_tile(cell: Vector2i, center: Vector2) -> void:
     var source := Rect2(Vector2(cell) * float(ATLAS_CELL) + Vector2(0, 13), Vector2(ATLAS_CELL, 33))
     var target := Rect2(center - Vector2(TILE_W * 0.5, TILE_H * 0.5), Vector2(TILE_W, TILE_H))
     draw_texture_rect_region(world_atlas, target, source, Color.WHITE, false)
+    if snow_cover > 0.01 and _season_index() == 3:
+        var snow_points := PackedVector2Array([center + Vector2(0, -TILE_H * 0.5), center + Vector2(TILE_W * 0.5, 0), center + Vector2(0, TILE_H * 0.5), center + Vector2(-TILE_W * 0.5, 0)])
+        draw_colored_polygon(snow_points, Color(0.83, 0.91, 0.96, 0.10 + snow_cover * 0.38))
 
 func _draw_environment_details() -> void:
     # Deterministic pixel-art ground dressing; quality controls density only.
@@ -1216,7 +1222,6 @@ func _draw_world() -> void:
     _draw_truck()
     _draw_player()
     _draw_weather_effects()
-    _draw_snow_ground_cover()
     _draw_season_effects()
     _draw_day_night_overlay()
 
@@ -1765,20 +1770,6 @@ func _draw_studio_billboard() -> void:
     draw_rect(Rect2(p + Vector2(-53, -39), Vector2(106, 40)), Color("#d9b66d"), false, 2.0)
     _text("ZARIN STUDIO", p + Vector2(-43, -15), 13, Color("#ffe4a0"))
     draw_line(p + Vector2(-4, 8), p + Vector2(-4, 56), Color("#7d6244"), 5.0)
-
-
-func _draw_snow_ground_cover() -> void:
-    if snow_cover <= 0.01:
-        return
-    var view := get_viewport_rect().size
-    var snow_alpha := 0.10 + snow_cover * 0.38
-    for y in range(-10, 11):
-        for x in range(-14, 15):
-            var tile_center := _world_point(Vector2(x, y))
-            if tile_center.x < -90 or tile_center.x > view.x + 90 or tile_center.y < -60 or tile_center.y > view.y + 60:
-                continue
-            var points := PackedVector2Array([tile_center + Vector2(0, -TILE_H * 0.5), tile_center + Vector2(TILE_W * 0.5, 0), tile_center + Vector2(0, TILE_H * 0.5), tile_center + Vector2(-TILE_W * 0.5, 0)])
-            draw_colored_polygon(points, Color(0.83, 0.91, 0.96, snow_alpha))
 
 
 func _purchase_outfit(index: int) -> void:
@@ -2731,15 +2722,18 @@ func _check_achievements() -> void:
         var item: Dictionary = achievement_defs[i]
         if _achievement_progress(i) >= int(item["target"]):
             var previous_money := money
+            var previous_diamonds := diamonds
             var previous_reputation := reputation
             achievement_claimed[i] = true
             money += int(item["reward"])
+            diamonds += 1
             reputation += 1
             if _save_game_silent():
                 _say("دستاورد «%s» باز شد؛ %d تومان جایزه گرفتی!" % [item["title"], item["reward"]])
             else:
                 achievement_claimed[i] = false
                 money = previous_money
+                diamonds = previous_diamonds
                 reputation = previous_reputation
                 _say("ذخیره جایزه دستاورد ناموفق بود؛ جایزه ثبت نشد.")
             break
@@ -2780,6 +2774,7 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     var previous_money := money
     var previous_reputation := reputation
     money += int(m["reward"])
+    diamonds += 1
     reputation += 5
     mission_index += 1
     mission_progress = 0
@@ -2790,6 +2785,7 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
         _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
     else:
         money = previous_money
+        diamonds = maxi(0, diamonds - 1)
         reputation = previous_reputation
         mission_index -= 1
         mission_progress = previous_progress
