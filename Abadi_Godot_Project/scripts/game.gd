@@ -980,6 +980,53 @@ func _draw_ground_tile(cell: Vector2i, center: Vector2) -> void:
     var target := Rect2(center - Vector2(TILE_W * 0.5, TILE_H * 0.5), Vector2(TILE_W, TILE_H))
     draw_texture_rect_region(world_atlas, target, source, Color.WHITE, false)
 
+func _draw_environment_details() -> void:
+    # Deterministic ground dressing: grass tufts, pebbles and tiny wildflowers.
+    # Density follows the graphics preset and does not alter gameplay or save data.
+    var stride := 2 if settings_quality == 0 else 1
+    for y in range(-9, 10, stride):
+        for x in range(-13, 14, stride):
+            if (x >= -3 and x <= 5 and y >= -2 and y <= 2):
+                continue
+            var seed := abs(x * 37 + y * 71 + x * y * 11)
+            var p := _world_point(Vector2(x, y))
+            if seed % 4 == 0:
+                var tuft := p + Vector2(float(seed % 19) - 9.0, 7.0 + float(seed % 5))
+                var grass_color := Color("#91ad67") if seed % 8 == 0 else Color("#668d50")
+                for blade in range(3):
+                    var bx := float(blade - 1) * 3.0
+                    draw_line(tuft + Vector2(bx, 0), tuft + Vector2(bx + float(blade - 1) * 2.0, -5.0 - float((seed + blade) % 4)), grass_color, 1.5, true)
+            elif seed % 7 == 0:
+                var stone := p + Vector2(float(seed % 23) - 11.0, 8.0)
+                draw_circle(stone, 2.2 + float(seed % 3) * 0.6, Color("#8d927b"))
+                draw_circle(stone + Vector2(-0.7, -0.8), 0.8, Color("#c0bda0", 0.8))
+            elif seed % 11 == 0:
+                var flower := p + Vector2(float(seed % 17) - 8.0, 4.0)
+                draw_line(flower, flower + Vector2(0, -5), Color("#63864a"), 1.2, true)
+                var petal := Color("#f0d58b") if seed % 2 == 0 else Color("#e8b8a7")
+                draw_circle(flower + Vector2(0, -6), 2.0, petal)
+                draw_circle(flower + Vector2(0, -6), 0.7, Color("#8b663c"))
+
+func _draw_tree(world_pos: Vector2, scale: float = 1.0, tint: Color = Color.WHITE) -> void:
+    var p := _world_point(world_pos)
+    var sway := sin(anim_time * 0.7 + world_pos.x * 1.9 + world_pos.y) * 1.4
+    draw_ellipse_safe(p + Vector2(0, 7), Vector2(30, 11) * scale, Color(0.08, 0.13, 0.08, 0.24))
+    draw_colored_polygon(PackedVector2Array([
+        p + Vector2(-6, 3) * scale, p + Vector2(6, 3) * scale,
+        p + Vector2(4, -39) * scale, p + Vector2(-3, -39) * scale
+    ]), Color("#725039"))
+    draw_line(p + Vector2(-2, -8) * scale, p + Vector2(-3, -35) * scale, Color("#a17a50", 0.8), 2.0 * scale, true)
+    var crown := p + Vector2(sway, -48 * scale)
+    var base_color := Color("#416b3e").lerp(tint, 0.18)
+    var mid_color := Color("#56834a").lerp(tint, 0.22)
+    var light_color := Color("#79a85c").lerp(tint, 0.25)
+    draw_circle(crown + Vector2(-13, 7) * scale, 22 * scale, base_color)
+    draw_circle(crown + Vector2(13, 6) * scale, 23 * scale, mid_color)
+    draw_circle(crown + Vector2(0, -9) * scale, 25 * scale, mid_color)
+    draw_circle(crown + Vector2(-8, -15) * scale, 14 * scale, light_color)
+    draw_circle(crown + Vector2(12, -5) * scale, 12 * scale, base_color.lightened(0.12))
+    draw_arc(crown + Vector2(-8, -15) * scale, 12 * scale, 3.5, 5.8, 12, Color(0.86, 0.91, 0.65, 0.34), 1.5 * scale, true)
+
 func _draw_world() -> void:
     draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color("#719b62"))
     # A continuous isometric ground made from original hand-authored pixel-art tiles.
@@ -988,6 +1035,7 @@ func _draw_world() -> void:
             var p := _world_point(Vector2(x, y))
             var variant := Vector2i(0, 0) if (x * 7 + y * 3) % 5 != 0 else Vector2i(1, 0)
             _draw_ground_tile(variant, p)
+    _draw_environment_details()
     # A small pond and wooden crossing give the farm a recognizable landmark.
     for pond_y in range(4, 7):
         for pond_x in range(-10, -7):
@@ -1421,7 +1469,15 @@ func _farm_status() -> Dictionary:
     return {"ready":ready, "growing":growing, "moist":moist, "poor_soil":poor_soil}
 
 func _draw_decor() -> void:
-    # Keep the first farm deliberately open: no trees, bushes or orchard props.
+    # A varied tree line frames the farm and gives the village a richer sense of scale.
+    _draw_tree(Vector2(-11, -7), 1.18, Color("#a5bd77"))
+    _draw_tree(Vector2(-8, -8), 0.92, Color("#b2c987"))
+    _draw_tree(Vector2(10, -8), 1.12, Color("#9ebd78"))
+    _draw_tree(Vector2(12, -4), 0.98, Color("#b4c47d"))
+    _draw_tree(Vector2(-12, 2), 1.05, Color("#a8c27d"))
+    _draw_tree(Vector2(-10, 7), 1.2, Color("#91b36e"))
+    _draw_tree(Vector2(10, 7), 1.16, Color("#a6c27b"))
+    _draw_tree(Vector2(13, 3), 0.9, Color("#b7c987"))
     # A few low fence posts frame the growing plots without cluttering the view.
     for x in range(-2, 4):
         var post := _world_point(Vector2(x, -2))
