@@ -3335,8 +3335,8 @@ func _load_cargo() -> void:
 func _crop_market_value(crop_id: String, quantity: int) -> int:
     var crop: Dictionary = _crop_data(crop_id)
     var base_price := int(crop["price"])
-    var seasonal_factor := [0.85, 1.0, 1.18, 1.55][_season_index()]
-    var scarcity_factor := 1.12 if not crop["seasons"].has(_season_index()) else 1.0
+    var seasonal_factor: float = [0.85, 1.0, 1.18, 1.55][_season_index()]
+    var scarcity_factor: float = 1.12 if not crop["seasons"].has(_season_index()) else 1.0
     return maxi(0, int(round(float(base_price * quantity * market_price) / float(CROP_SELL_PRICE) * seasonal_factor * scarcity_factor)))
 
 func _try_sell() -> void:
