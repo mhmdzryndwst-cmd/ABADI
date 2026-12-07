@@ -422,7 +422,7 @@ func _run_tests() -> void:
     game.set("cargo_stock", {"wheat":10, "corn":5, "pumpkin":0, "turnip":0})
     game.call("_deliver_order")
     var crop_delivery_stock: Dictionary = game.get("cargo_stock")
-    if not _expect(int(game.get("cargo")) == 8 and int(crop_delivery_stock["wheat"]) == 0 and int(crop_delivery_stock["corn"]) == 5, "Crop delivery should consume only the requested amount and preserve the remaining typed cargo"): return
+    if not _expect(int(game.get("cargo")) == 3 and int(crop_delivery_stock["wheat"]) == 0 and int(crop_delivery_stock["corn"]) == 3, "Crop delivery should consume the 12 units requested by the current order and preserve the remaining typed cargo"): return
 
     # Egg orders use their own carried stock and retain partial progress.
     game.set("carried_eggs", 4)
