@@ -120,7 +120,7 @@ var intro_time := 0.0
 var intro_prompt_visible := false
 
 # Main flow and future online-ready architecture (server is intentionally not connected yet).
-enum ScreenState { MAIN_MENU, CHARACTER_SELECT, PLAYING, SETTINGS, ABOUT, PAUSED }
+enum ScreenState { MAIN_MENU, PLAYING, SETTINGS, ABOUT, PAUSED, CHARACTER_SELECT }
 enum GamePanel { NONE, INVENTORY, SHOP, JOURNAL, MAP }
 var active_panel: int = GamePanel.NONE
 var screen_state: int = ScreenState.MAIN_MENU
