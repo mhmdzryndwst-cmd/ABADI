@@ -1403,9 +1403,12 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
         sprite_cell = Vector2i(4, 1)
     elif label == "مسافرخانه":
         sprite_cell = Vector2i(2, 1)
-    draw_rect(Rect2(p + Vector2(-58, 39), Vector2(118, 18)), Color("#263b2b", 0.30), true)
+    var market_extra := 1.25 if label == "بازار" else 1.0
+    draw_rect(Rect2(p + Vector2(-58 * market_extra, 39), Vector2(118 * market_extra, 18)), Color("#263b2b", 0.30), true)
     draw_rect(Rect2(p + Vector2(-42, 51), Vector2(86, 7)), Color("#263b2b", 0.15), true)
-    _draw_atlas_sprite(sprite_cell, p + Vector2(0, -6), Vector2(112, 112), tint)
+    var market_scale := 1.32 if label == "بازار" else 1.0
+    var building_size := Vector2(112, 112) * market_scale
+    _draw_atlas_sprite(sprite_cell, p + Vector2(0, -6), building_size, tint)
     draw_rect(Rect2(p + Vector2(-35, -26), Vector2(70, 5)), tint.lightened(0.25), true)
     draw_rect(Rect2(p + Vector2(-11, 1), Vector2(22, 38)), Color("#594332"), true)
     draw_rect(Rect2(p + Vector2(-7, 5), Vector2(14, 30)), Color("#bd9560"), true)
