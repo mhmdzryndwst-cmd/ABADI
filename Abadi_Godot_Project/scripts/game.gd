@@ -456,6 +456,11 @@ func _draw_day_night_overlay() -> void:
         night = clampf((5.5 - clock) / 2.0, 0.0, 1.0)
     elif clock > 19.0:
         night = clampf((clock - 19.0) / 2.5, 0.0, 1.0)
+    var vignette := 0.055 + night * 0.045
+    draw_rect(Rect2(Vector2.ZERO, Vector2(view.x, 18)), Color(0.025, 0.045, 0.035, vignette), true)
+    draw_rect(Rect2(Vector2(0, view.y - 22), Vector2(view.x, 22)), Color(0.025, 0.045, 0.035, vignette), true)
+    draw_rect(Rect2(Vector2.ZERO, Vector2(18, view.y)), Color(0.025, 0.045, 0.035, vignette), true)
+    draw_rect(Rect2(Vector2(view.x - 18, 0), Vector2(18, view.y)), Color(0.025, 0.045, 0.035, vignette), true)
     if dawn > 0.01:
         draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 0.68, 0.36, dawn * 0.075), true)
     if dusk > 0.01:
@@ -1017,6 +1022,12 @@ func _draw_environment_details() -> void:
                 continue
             var seed: int = absi(x * 37 + y * 71 + x * y * 11)
             var p := _world_point(Vector2(x, y))
+            if seed % 3 == 0:
+                var grain := p + Vector2(float(seed % 27) - 13.0, 12.0 + float(seed % 7))
+                var grain_color := Color("#6f8950", 0.34) if seed % 2 == 0 else Color("#a2ad68", 0.28)
+                draw_rect(Rect2(grain, Vector2(3, 2)), grain_color, true)
+                if seed % 9 == 0:
+                    draw_rect(Rect2(grain + Vector2(4, -2), Vector2(2, 2)), Color("#c2b27a", 0.26), true)
             if seed % 4 == 0:
                 # Small stepped grass tufts with alternating greens.
                 var tuft := p + Vector2(float(seed % 19) - 9.0, 7.0 + float(seed % 5))
@@ -1614,6 +1625,19 @@ func _farm_status() -> Dictionary:
     return {"ready":ready, "growing":growing, "moist":moist, "poor_soil":poor_soil}
 
 func _draw_decor() -> void:
+    var horizon := _world_point(Vector2(0, -9)) + Vector2(0, -28)
+    draw_rect(Rect2(Vector2(0, horizon.y + 35), Vector2(get_viewport_rect().size.x, 120)), Color("#8fae72", 0.12), true)
+    for ridge in range(5):
+        var rx := float(ridge) * 270.0 - 120.0
+        var ry := horizon.y + float((ridge * 17) % 29)
+        draw_rect(Rect2(Vector2(rx, ry), Vector2(190, 42)), Color("#6f9866", 0.16), true)
+        draw_rect(Rect2(Vector2(rx + 28, ry - 15), Vector2(128, 18)), Color("#a7bd7d", 0.12), true)
+    for village in range(4):
+        var vx := 90.0 + float(village) * 285.0
+        var vy := horizon.y + 24.0 + float((village * 11) % 18)
+        draw_rect(Rect2(Vector2(vx, vy), Vector2(48, 34)), Color("#b99568", 0.26), true)
+        draw_colored_polygon(PackedVector2Array([Vector2(vx - 5, vy + 2), Vector2(vx + 24, vy - 18), Vector2(vx + 54, vy + 2)]), Color("#8d5947", 0.30))
+        draw_rect(Rect2(Vector2(vx + 19, vy + 15), Vector2(10, 19)), Color("#594b3b", 0.25), true)
     # Layered tree line, bushes and a small flower border frame the farm.
     _draw_tree(Vector2(-11, -7), 1.18, Color("#a5bd77"))
     _draw_tree(Vector2(-8, -8), 0.92, Color("#b2c987"))
@@ -1694,6 +1718,8 @@ func _draw_animals() -> void:
         draw_rect(Rect2(p + Vector2(14, -16 + peck), Vector2(4, 4)), Color("#d35c48"), true)
         draw_rect(Rect2(p + Vector2(19, -8 + peck), Vector2(6, 4)), Color("#e4a449"), true)
         draw_rect(Rect2(p + Vector2(16, -10 + peck), Vector2(2, 2)), Color("#342d27"), true)
+        var wing_flutter := roundf(maxf(0.0, sin(anim_time * 7.0 + float(i) * 1.8)) * 3.0) if settings_quality >= 1 else 0.0
+        draw_rect(Rect2(p + Vector2(-12, -wing_flutter), Vector2(10, 7)), Color("#cdbb98"), true)
         draw_rect(Rect2(p + Vector2(-13, -1), Vector2(7, 3)), Color("#fff9e8"), true)
     for i in range(cows):
         var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -5.3 + float(i / 3) * 0.5))
@@ -1708,8 +1734,9 @@ func _draw_animals() -> void:
             var lx := -20.0 + float(leg) * 13.0
             draw_rect(Rect2(p + Vector2(lx, 13), Vector2(7, 17)), Color("#f0eee3"), true)
             draw_rect(Rect2(p + Vector2(lx - 1, 28), Vector2(9, 5)), Color("#594b43"), true)
+        var breath := roundf(sin(anim_time * 1.6 + float(i) * 1.4) * 1.2) if settings_quality >= 1 else 0.0
         # Broad white body with large irregular dark patches.
-        draw_rect(Rect2(p + Vector2(-27, -10), Vector2(53, 29)), Color("#f3efe3"), true)
+        draw_rect(Rect2(p + Vector2(-27, -10 - breath), Vector2(53, 29 + breath)), Color("#f3efe3"), true)
         draw_rect(Rect2(p + Vector2(-20, -14), Vector2(39, 6)), Color("#fffaf0"), true)
         draw_rect(Rect2(p + Vector2(-22, -7), Vector2(13, 12)), Color("#4c4540"), true)
         draw_rect(Rect2(p + Vector2(5, -11), Vector2(13, 14)), Color("#4c4540"), true)
@@ -1737,6 +1764,9 @@ func _draw_villager() -> void:
     draw_rect(Rect2(p + Vector2(3, 12 - step), Vector2(8, 15)), Color("#39465a"), true)
     draw_rect(Rect2(p + Vector2(-12, 24 + step), Vector2(10, 5)), Color("#4b3428"), true)
     draw_rect(Rect2(p + Vector2(2, 24 - step), Vector2(10, 5)), Color("#4b3428"), true)
+    var arm_swing := roundf(sin(villager_anim * 5.0 + 1.2) * 2.0)
+    draw_rect(Rect2(p + Vector2(-20, 2 + bob - arm_swing), Vector2(7, 15)), Color("#b98562"), true)
+    draw_rect(Rect2(p + Vector2(13, 2 + bob + arm_swing), Vector2(7, 15)), Color("#b98562"), true)
     draw_rect(Rect2(p + Vector2(-17, -2 + bob), Vector2(34, 24)), Color("#536d4c"), true)
     draw_rect(Rect2(p + Vector2(-14, 1 + bob), Vector2(28, 17)), Color("#6f8955"), true)
     draw_rect(Rect2(p + Vector2(-19, 1 + bob), Vector2(7, 17)), Color("#b98562"), true)
@@ -1862,6 +1892,9 @@ func _draw_player() -> void:
     var leg_left := roundf(phase * 3.0) if moving else 0.0
     var leg_right := -leg_left
     draw_rect(Rect2(p + Vector2(-20, 25), Vector2(40, 7)), Color("#263528", 0.24), true)
+    var arm_swing := roundf(phase * 2.5) if moving else roundf(sin(anim_time * 1.5) * 0.7)
+    draw_rect(Rect2(p + Vector2(-19, bob - arm_swing), Vector2(7, 16)), Color("#bd8651"), true)
+    draw_rect(Rect2(p + Vector2(12, bob + arm_swing), Vector2(7, 16)), Color("#bd8651"), true)
     # Boots and animated trouser legs.
     draw_rect(Rect2(p + Vector2(-11, 13 + leg_left), Vector2(8, 15)), Color("#34485a"), true)
     draw_rect(Rect2(p + Vector2(3, 13 + leg_right), Vector2(8, 15)), Color("#34485a"), true)
