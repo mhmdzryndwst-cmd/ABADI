@@ -958,7 +958,7 @@ func _run_tests() -> void:
     game.set("eggs", 2)
     game.set("in_vehicle", true)
     game.call("_collect_eggs")
-    if not _expect(int(game.get("carried_eggs")) == 1 and int(game.get("eggs")) == 1, "Animal collection must respect the remaining vehicle cargo capacity"): return
+    if not _expect(int(game.get("carried_eggs")) == 1 and int(game.get("eggs")) == 1, "Animal collection must respect remaining cargo; carried=" + str(game.get("carried_eggs")) + ", eggs=" + str(game.get("eggs")) + ", cargo=" + str(game.get("cargo")) + ", capacity=" + str(game.call("_vehicle_capacity")) + ", in_vehicle=" + str(game.get("in_vehicle"))): return
     game.call("_collect_eggs")
     if not _expect(int(game.get("carried_eggs")) == 1 and int(game.get("eggs")) == 1, "A full vehicle must reject additional animal products without consuming them"): return
     game.set("in_vehicle", false)
