@@ -1287,6 +1287,22 @@ func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: 
                 draw_rect(Rect2(base + Vector2(-8, -8), Vector2(16, 12)), Color("#d7c4d9"), true)
                 draw_rect(Rect2(base + Vector2(-5, -11), Vector2(10, 5)), Color("#f2e7ef"), true)
                 draw_rect(Rect2(base + Vector2(-3, 3), Vector2(6, 6)), Color("#b7a0bd"), true)
+    # Extra curved foliage breaks up the block silhouettes and adds depth as crops mature.
+    if stage >= 1:
+        match crop_id:
+            "corn":
+                _draw_crop_leaf(base + Vector2(-2 + sway, -height * 0.34), PI + 0.35, 22.0 + growth_ratio * 5.0, leaf_mid)
+                _draw_crop_leaf(base + Vector2(3 + sway, -height * 0.48), -0.28, 24.0 + growth_ratio * 5.0, leaf_light)
+            "pumpkin":
+                _draw_crop_leaf(base + Vector2(-1 + sway, -height * 0.38), PI + 0.18, 22.0 + growth_ratio * 7.0, leaf_mid)
+                _draw_crop_leaf(base + Vector2(2 + sway, -height * 0.42), -0.20, 23.0 + growth_ratio * 7.0, leaf_light)
+            "turnip":
+                _draw_crop_leaf(base + Vector2(sway, -height * 0.52), PI + 0.55, 18.0 + growth_ratio * 5.0, leaf_mid)
+                _draw_crop_leaf(base + Vector2(sway, -height * 0.62), -0.55, 19.0 + growth_ratio * 5.0, leaf_light)
+            "wheat":
+                for stalk in range(3):
+                    var grain_x := float(stalk - 1) * 7.0 + sway
+                    draw_rect(Rect2(base + Vector2(grain_x - 2, -height - 5), Vector2(4, 7)), Color("#f2d47b") if stage >= 2 else leaf_light, true)
     if stage >= 3:
         var glint := Color("#f6d77d", 0.72 + 0.2 * sin(anim_time * 2.8 + base.x * 0.02))
         draw_rect(Rect2(base + Vector2(-15 + sway, -7), Vector2(3, 3)), glint, true)
