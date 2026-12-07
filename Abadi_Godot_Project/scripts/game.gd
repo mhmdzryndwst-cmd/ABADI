@@ -180,7 +180,7 @@ var tool_water_rect := Rect2(416, 626, 50, 58)
 var tool_harvest_rect := Rect2(472, 626, 50, 58)
 var tool_fertilize_rect := Rect2(528, 626, 50, 58)
 var tool_spray_rect := Rect2(584, 626, 50, 58)
-var tool_compost_rect := Rect2(-500, -500, 1, 1)
+var tool_compost_rect := Rect2(640, 626, 50, 58)
 var tool_crop_rect := Rect2(-500, -500, 1, 1)
 var quick_order_rect := Rect2(700, 630, 105, 58)
 var quick_upgrade_rect := Rect2(815, 630, 85, 58)
@@ -2624,12 +2624,13 @@ func _draw_touch_controls() -> void:
     _draw_tool_slot(tool_harvest_rect, "harvest", "برداشت")
     _draw_tool_slot(tool_fertilize_rect, "fertilize", "کود")
     _draw_tool_slot(tool_spray_rect, "spray", "سم")
-    var seed_slot := Rect2(644, 626, 64, 58)
+    _draw_tool_slot(tool_compost_rect, "compost", "کمپوست")
+    var seed_slot := Rect2(700, 626, 60, 58)
     draw_rect(seed_slot.grow(2), Color("#17251d", 0.95), true)
     draw_rect(seed_slot, Color("#263b30", 0.98), true)
     draw_rect(seed_slot, Color("#d8b66d", 0.95), false, 2.0)
     _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center() + Vector2(0, -4), Vector2(34, 34))
-    _text_left("×%d" % int(seed_stock.get(str(crop_catalog[selected_crop]["id"]), 0)), Vector2(646, 679), 12, Color("#fff0c8"), 58)
+    _text_left("×%d" % int(seed_stock.get(str(crop_catalog[selected_crop]["id"]), 0)), Vector2(702, 679), 12, Color("#fff0c8"), 56)
     _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
     if in_vehicle or player_pos.distance_to(truck_pos) <= 3.2:
         var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
@@ -2670,6 +2671,10 @@ func _draw_tool_icon(tool_id: String, center: Vector2) -> void:
             draw_line(center + Vector2(0, -4), center + Vector2(7, -13), metal, 3.0)
             draw_line(center + Vector2(7, -13), center + Vector2(15, -13), metal, 2.0)
             draw_circle(center + Vector2(15, -13), 2, Color("#9bd8e8"))
+        "compost":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(-10, -8), center + Vector2(10, -8), center + Vector2(8, 12), center + Vector2(-8, 12)]), Color("#9a7045"))
+            draw_line(center + Vector2(-8, -8), center + Vector2(8, -8), Color("#e1c17a"), 3.0)
+            draw_colored_polygon(PackedVector2Array([center + Vector2(0, -16), center + Vector2(-7, -8), center + Vector2(0, -5), center + Vector2(7, -8)]), Color("#83b86b"))
 
 func _text(s: String, p: Vector2, size: int, color: Color) -> void:
     draw_string(ui_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,_ui_font_size(size),color)
@@ -2759,6 +2764,8 @@ func _handle_game_pointer(pos: Vector2) -> void:
         active_panel = GamePanel.JOURNAL
     elif world_map_button_rect.has_point(pos):
         active_panel = GamePanel.MAP
+    elif tool_plant_rect.has_point(pos):
+        selected_tool = "plant"
     elif tool_water_rect.has_point(pos):
         selected_tool = "water"
     elif tool_harvest_rect.has_point(pos):
