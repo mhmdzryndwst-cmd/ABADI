@@ -952,6 +952,7 @@ func _run_tests() -> void:
 
     game.set("vehicle_index", 0)
     game.set("owned_vehicles", [0])
+    game.set("vehicle_capacity_level", 0)
     game.set("cargo", 17)
     game.set("carried_eggs", 0)
     game.set("carried_milk", 0)
