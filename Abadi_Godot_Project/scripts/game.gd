@@ -2682,7 +2682,7 @@ func _draw_touch_controls() -> void:
     _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center() + Vector2(0, -4), Vector2(34, 34))
     _text_left("×%d" % int(seed_stock.get(str(crop_catalog[selected_crop]["id"]), 0)), Vector2(702, 679), 12, Color("#fff0c8"), 56)
     _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
-    if in_vehicle or player_pos.distance_to(truck_pos) <= 3.2:
+    if in_vehicle or player_pos.distance_to(truck_pos) <= 5.0:
         var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
         _hud_button(vehicle_toggle_rect, vehicle_prompt, Color("#4b5961"), true)
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
@@ -2826,7 +2826,12 @@ func _handle_game_pointer(pos: Vector2) -> void:
         selected_tool = "spray"
     elif tool_compost_rect.has_point(pos):
         selected_tool = "compost"
-    elif vehicle_toggle_rect.has_point(pos) and (in_vehicle or player_pos.distance_to(truck_pos) <= 3.2):
+    elif vehicle_toggle_rect.has_point(pos) and (in_vehicle or player_pos.distance_to(truck_pos) <= 5.0):
+        _toggle_vehicle()
+    elif (in_vehicle or player_pos.distance_to(truck_pos) <= 5.0) and pos.distance_to(_world_point(truck_pos)) <= 92.0:
+        # The truck itself is also a large, forgiving touch target on mobile.
+        _toggle_vehicle()
+    elif action_button_rect.has_point(pos) and not in_vehicle and player_pos.distance_to(truck_pos) <= 5.0:
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
         if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
@@ -3361,11 +3366,12 @@ func _toggle_vehicle() -> void:
         truck_speed = 0.0
         _save_game_silent()
         _say("از وانت پیاده شدی.")
-    elif player_pos.distance_to(truck_pos) <= 3.2:
+    elif player_pos.distance_to(truck_pos) <= 5.0:
         player_pos = truck_pos
         truck_speed = 0.0
         in_vehicle = true
         _save_game_silent()
+        queue_redraw()
         _say("سوار وانت شدی؛ حالا با دسته حرکت کن.")
     else:
         _say("برای سوار شدن به وانت نزدیک شو.")
