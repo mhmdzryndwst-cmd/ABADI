@@ -1974,7 +1974,7 @@ func _talk_to_villager() -> void:
         line = "به تو اعتماد دارم؛ اگر همین‌طور ادامه بدهی، این روستا روزی به یک آبادی بزرگ تبدیل می‌شود."
     elif weather_state == 2:
         line = "باران نعمت خداست؛ امروز زمین‌هایت بدون آب‌پاش هم سیراب می‌شوند."
-    elif chickens + cows == 0:
+    elif chickens + cows + sheep == 0:
         line = "اگر خواستی دامداری راه بیندازی، اول خوراک دام کافی تهیه کن."
     elif money < 2500:
         line = "فعلاً خرج اضافه نکن؛ فروش منظم محصول، سرمایه مزرعه را زیاد می‌کند."
@@ -2533,7 +2533,7 @@ func _achievement_progress(index: int) -> int:
     match str(item["kind"]):
         "harvest": return lifetime_harvested
         "sales": return lifetime_sales
-        "animals": return chickens + cows
+        "animals": return chickens + cows + sheep
         "vehicles": return owned_vehicles.size()
         "reputation": return reputation
         "buildings": return buildings_owned.size()
