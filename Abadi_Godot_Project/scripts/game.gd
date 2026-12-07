@@ -981,31 +981,45 @@ func _draw_ground_tile(cell: Vector2i, center: Vector2) -> void:
     draw_texture_rect_region(world_atlas, target, source, Color.WHITE, false)
 
 func _draw_environment_details() -> void:
-    # Deterministic ground dressing: grass tufts, pebbles and tiny wildflowers.
-    # Density follows the graphics preset and does not alter gameplay or save data.
+    # Deterministic pixel-art ground dressing; quality controls density only.
     var stride := 2 if settings_quality == 0 else 1
     for y in range(-9, 10, stride):
         for x in range(-13, 14, stride):
-            if (x >= -3 and x <= 5 and y >= -2 and y <= 2):
+            if x >= -3 and x <= 5 and y >= -2 and y <= 2:
                 continue
             var seed: int = absi(x * 37 + y * 71 + x * y * 11)
             var p := _world_point(Vector2(x, y))
             if seed % 4 == 0:
+                # Small stepped grass tufts with alternating greens.
                 var tuft := p + Vector2(float(seed % 19) - 9.0, 7.0 + float(seed % 5))
-                var grass_color := Color("#91ad67") if seed % 8 == 0 else Color("#668d50")
-                for blade in range(3):
-                    var bx := float(blade - 1) * 3.0
-                    draw_line(tuft + Vector2(bx, 0), tuft + Vector2(bx + float(blade - 1) * 2.0, -5.0 - float((seed + blade) % 4)), grass_color, 1.5, true)
+                var green := Color("#668d50") if seed % 8 == 0 else Color("#7d9e59")
+                draw_rect(Rect2(tuft + Vector2(-4, -2), Vector2(3, 5)), green, true)
+                draw_rect(Rect2(tuft + Vector2(0, -6 - float(seed % 3)), Vector2(3, 8)), Color("#91ad67"), true)
+                draw_rect(Rect2(tuft + Vector2(4, -3), Vector2(3, 6)), green.darkened(0.08), true)
+                if seed % 3 == 0:
+                    draw_rect(Rect2(tuft + Vector2(-1, -8), Vector2(2, 3)), Color("#b0c77b"), true)
             elif seed % 7 == 0:
+                # Flat stone pixels with a single highlight, not soft circles.
                 var stone := p + Vector2(float(seed % 23) - 11.0, 8.0)
-                draw_circle(stone, 2.2 + float(seed % 3) * 0.6, Color("#8d927b"))
-                draw_circle(stone + Vector2(-0.7, -0.8), 0.8, Color("#c0bda0", 0.8))
+                draw_rect(Rect2(stone + Vector2(-4, -1), Vector2(9, 4)), Color("#777f6d"), true)
+                draw_rect(Rect2(stone + Vector2(-2, -3), Vector2(5, 2)), Color("#a5aa8e"), true)
+                draw_rect(Rect2(stone + Vector2(3, 1), Vector2(3, 2)), Color("#626d5f"), true)
             elif seed % 11 == 0:
+                # Tiny four-pixel wildflowers with a contrasting center.
                 var flower := p + Vector2(float(seed % 17) - 8.0, 4.0)
-                draw_line(flower, flower + Vector2(0, -5), Color("#63864a"), 1.2, true)
+                draw_rect(Rect2(flower + Vector2(-1, -7), Vector2(3, 5)), Color("#63864a"), true)
                 var petal := Color("#f0d58b") if seed % 2 == 0 else Color("#e8b8a7")
-                draw_circle(flower + Vector2(0, -6), 2.0, petal)
-                draw_circle(flower + Vector2(0, -6), 0.7, Color("#8b663c"))
+                draw_rect(Rect2(flower + Vector2(-4, -11), Vector2(3, 3)), petal, true)
+                draw_rect(Rect2(flower + Vector2(1, -11), Vector2(3, 3)), petal, true)
+                draw_rect(Rect2(flower + Vector2(-1, -13), Vector2(3, 3)), petal.lightened(0.08), true)
+                draw_rect(Rect2(flower + Vector2(-1, -9), Vector2(3, 3)), Color("#8b663c"), true)
+            elif seed % 13 == 0:
+                # Scattered dry leaves add seasonal ground texture.
+                var leaf := p + Vector2(float(seed % 15) - 7.0, 9.0)
+                var leaf_color := Color("#b78b50") if seed % 2 == 0 else Color("#8b9b54")
+                draw_rect(Rect2(leaf, Vector2(5, 2)), leaf_color, true)
+                draw_rect(Rect2(leaf + Vector2(2, -2), Vector2(2, 2)), leaf_color.lightened(0.12), true)
+
 
 func _draw_tree(world_pos: Vector2, scale: float = 1.0, tint: Color = Color.WHITE) -> void:
     # Original chunky pixel-art tree: stepped silhouette, limited palette and crisp clusters.
