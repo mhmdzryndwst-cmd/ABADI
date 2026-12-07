@@ -73,6 +73,14 @@ var villager_target := Vector2(7.0, -3.0)
 var villager_anim := 0.0
 var villager_friendship := 0
 var villager_last_chat_day := -1
+var village_npcs: Array[Dictionary] = [
+    {"name":"مریم", "position":Vector2(11.0, -10.0), "target":Vector2(11.0, -10.0), "season":-1, "color":Color("#a95f72"), "phase":0.4},
+    {"name":"علی", "position":Vector2(1.0, 1.0), "target":Vector2(1.0, 1.0), "season":1, "color":Color("#4f7896"), "phase":1.7}
+]
+var engine_audio_player: AudioStreamPlayer
+var engine_audio_playback: AudioStreamGeneratorPlayback
+var engine_audio_phase := 0.0
+const ENGINE_AUDIO_RATE := 22050.0
 var mission_defs: Array[Dictionary] = [
     {"title":"اولین برداشت", "desc":"۱۲ واحد محصول برداشت کن", "target":12, "reward":900, "kind":"harvest"},
     {"title":"تاجر روستا", "desc":"۳۰۰۰ سکه از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
@@ -258,6 +266,7 @@ func _ready() -> void:
     title_font = load("res://assets/fonts/NotoNastaliqUrdu-Bold.ttf")
     world_atlas = load("res://assets/generated/abadi_world_atlas.png") as Texture2D
     item_icons = load("res://assets/generated/abadi_item_icons.svg") as Texture2D
+    _setup_engine_audio()
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     _make_farm()
     _load_settings()
@@ -345,6 +354,7 @@ func _tutorial_event(event_id: String) -> void:
 
 func _process(delta: float) -> void:
     anim_time += delta
+    _update_engine_audio()
     var previous_toast_time := achievement_toast_time
     achievement_toast_time = maxf(0.0, achievement_toast_time - delta)
     if previous_toast_time > 0.0 and achievement_toast_time <= 0.0 and not achievement_toast_queue.is_empty():
@@ -398,6 +408,7 @@ func _process(delta: float) -> void:
     else:
         villager_target = Vector2(-4.0, -2.0) # home before night
     villager_pos = villager_pos.move_toward(villager_target, delta * 0.72)
+    _update_village_npcs(delta)
     if clock >= 20.0:
         clock = 6.0
         var previous_season := _season_index()
@@ -1258,6 +1269,7 @@ func _draw_world() -> void:
     _draw_traffic()
     _draw_animals()
     _draw_villager()
+    _draw_extra_villagers()
     _draw_truck()
     _draw_player()
     _draw_weather_effects()
@@ -3959,11 +3971,7 @@ func _draw_iran_flag() -> void:
         var flag_color := Color("#239b56") if band == 0 else (Color.WHITE if band == 1 else Color("#da3333"))
         draw_colored_polygon(points, flag_color)
     # Small pixel-scale rendering of the official central emblem.
-    draw_circle(p + Vector2(25, 18), 4.0, Color("#d52b35"))
-    draw_line(p + Vector2(25, 12), p + Vector2(25, 24), Color("#d52b35"), 2.0)
-    draw_line(p + Vector2(20, 18), p + Vector2(30, 18), Color("#d52b35"), 2.0)
-    draw_line(p + Vector2(21, 13), p + Vector2(29, 23), Color("#d52b35"), 1.0)
-    draw_line(p + Vector2(29, 13), p + Vector2(21, 23), Color("#d52b35"), 1.0)
+    draw_string(ui_font, p + Vector2(10, 25), "الله", HORIZONTAL_ALIGNMENT_CENTER, 30, _ui_font_size(14), Color("#d52b35"))
 
 
 func _warehouse_total() -> int:
@@ -4117,6 +4125,8 @@ func _draw_house_interior() -> void:
         _text_left("Z", Vector2(305 + z_phase * 18.0, 205 - z_phase * 22.0), 22, Color("#f4e3b2"))
         _text_left("z", Vector2(330 + z_phase * 15.0, 190 - z_phase * 18.0), 16, Color("#f4e3b2"))
         _text_left("در حال خواب...", Vector2(210, 355), 18, Color("#684b32"), 250)
+        var sleep_darkness := clampf((sleep_timer - 0.75) / 1.05, 0.0, 0.78)
+        draw_rect(Rect2(Vector2.ZERO, view), Color(0.015, 0.025, 0.02, sleep_darkness), true)
     else:
         _hud_button(house_exit_rect, "خروج", Color("#68483a"))
         _hud_button(house_tv_rect, "خاموش کردن تلویزیون" if house_tv_on else "روشن کردن تلویزیون", Color("#405b70"))
@@ -4133,3 +4143,65 @@ func _show_next_achievement_toast() -> void:
         return
     achievement_toast_title = achievement_toast_queue.pop_front()
     achievement_toast_time = 3.2
+
+
+func _setup_engine_audio() -> void:
+    var generator := AudioStreamGenerator.new()
+    generator.mix_rate = ENGINE_AUDIO_RATE
+    generator.buffer_length = 0.18
+    engine_audio_player = AudioStreamPlayer.new()
+    engine_audio_player.stream = generator
+    engine_audio_player.volume_db = -10.0
+    add_child(engine_audio_player)
+    engine_audio_player.play()
+    engine_audio_playback = engine_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+func _update_engine_audio() -> void:
+    if engine_audio_player == null:
+        return
+    if engine_audio_playback == null:
+        engine_audio_playback = engine_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+    if engine_audio_playback == null:
+        return
+    var frames_available := engine_audio_playback.get_frames_available()
+    var frequency := 48.0 + absf(truck_speed) * 22.0
+    var volume := 0.0
+    if in_vehicle and fuel > 0.0:
+        volume = 0.035 + minf(absf(truck_speed) * 0.018, 0.075)
+    while frames_available > 0:
+        engine_audio_phase = fposmod(engine_audio_phase + TAU * frequency / ENGINE_AUDIO_RATE, TAU)
+        var motor_wave := sin(engine_audio_phase) * 0.72 + sin(engine_audio_phase * 2.0) * 0.20 + sin(engine_audio_phase * 3.0) * 0.08
+        var sample := motor_wave * volume
+        engine_audio_playback.push_frame(Vector2(sample, sample))
+        frames_available -= 1
+
+func _update_village_npcs(delta: float) -> void:
+    for npc_index in range(village_npcs.size()):
+        var npc: Dictionary = village_npcs[npc_index]
+        var npc_season := int(npc.get("season", -1))
+        if npc_season >= 0 and npc_season != _season_index():
+            continue
+        var schedule_target := Vector2(11.0, -10.0) if clock < 10.0 else (Vector2(1.0, 1.0) if clock < 15.0 else Vector2(-4.0, -2.0))
+        var offset := Vector2(float(npc_index) * 0.8, float(npc_index) * 0.45)
+        var current_position: Vector2 = npc["position"]
+        npc["target"] = schedule_target + offset
+        npc["position"] = current_position.move_toward(schedule_target + offset, delta * 0.55)
+        npc["phase"] = float(npc.get("phase", 0.0)) + delta
+
+func _draw_extra_villagers() -> void:
+    for npc in village_npcs:
+        var npc_season := int(npc.get("season", -1))
+        if npc_season >= 0 and npc_season != _season_index():
+            continue
+        var npc_position: Vector2 = npc["position"]
+        var p := _world_point(npc_position)
+        var phase := float(npc.get("phase", 0.0))
+        var bob := sin(anim_time * 3.0 + phase) * 1.5
+        var clothing: Color = npc["color"]
+        draw_ellipse_safe(p + Vector2(0, 18), Vector2(13, 6), Color(0, 0, 0, 0.22))
+        draw_rect(Rect2(p + Vector2(-7, -3 + bob), Vector2(14, 19)), clothing, true)
+        draw_rect(Rect2(p + Vector2(-5, 0 + bob), Vector2(10, 12)), clothing.lightened(0.16), true)
+        draw_circle(p + Vector2(0, -11 + bob), 7.0, Color("#d6a078"))
+        draw_rect(Rect2(p + Vector2(-7, -19 + bob), Vector2(14, 4)), Color("#473b32"), true)
+        draw_line(p + Vector2(-4, 15 + bob), p + Vector2(-5, 22 + bob), Color("#463b31"), 3.0)
+        draw_line(p + Vector2(4, 15 + bob), p + Vector2(5, 22 + bob), Color("#463b31"), 3.0)
