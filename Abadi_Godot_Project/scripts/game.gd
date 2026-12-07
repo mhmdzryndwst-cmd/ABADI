@@ -133,12 +133,15 @@ var save_revision := 1
 var save_schema_version := 13
 var achievement_toast_title := ""
 var achievement_toast_time := 0.0
+var achievement_toast_queue: Array[String] = []
 var last_save_time := ""
 var buildings_owned: Array[String] = []
 var house_level := 1
 var house_inside := false
 var house_tv_on := false
 var house_fade := 0.0
+var sleeping := false
+var sleep_timer := 0.0
 var warehouse_level := 1
 var warehouse_stock: Dictionary = {"wheat":0, "corn":0, "pumpkin":0, "turnip":0}
 var house_enter_rect := Rect2(635, 285, 250, 58)
@@ -342,7 +345,10 @@ func _tutorial_event(event_id: String) -> void:
 
 func _process(delta: float) -> void:
     anim_time += delta
+    var previous_toast_time := achievement_toast_time
     achievement_toast_time = maxf(0.0, achievement_toast_time - delta)
+    if previous_toast_time > 0.0 and achievement_toast_time <= 0.0 and not achievement_toast_queue.is_empty():
+        _show_next_achievement_toast()
     house_fade = maxf(0.0, house_fade - delta * 2.0)
     animal_bob = sin(anim_time * 3.2) * 2.0
     villager_anim += delta
@@ -366,6 +372,12 @@ func _process(delta: float) -> void:
     # Main menu / title / standalone settings screens still keep the simulation idle.
     var continue_world_time := screen_state == ScreenState.PLAYING or screen_state == ScreenState.PAUSED or (screen_state == ScreenState.SETTINGS and settings_return_state == ScreenState.PAUSED)
     if not continue_world_time:
+        queue_redraw()
+        return
+    if sleeping:
+        sleep_timer += delta
+        if sleep_timer >= 1.8:
+            _finish_sleep()
         queue_redraw()
         return
     if _season_index() == 3:
@@ -2824,8 +2836,7 @@ func _check_achievements() -> void:
             diamonds += 1
             reputation += 1
             if _save_game_silent():
-                achievement_toast_title = str(item["title"])
-                achievement_toast_time = 3.2
+                _queue_achievement_toast(str(item["title"]))
                 _say("دستاورد «%s» باز شد؛ %d سکه جایزه گرفتی!" % [item["title"], item["reward"]])
             else:
                 achievement_claimed[i] = false
@@ -3028,6 +3039,8 @@ func _handle_game_pointer(pos: Vector2) -> void:
         _handle_panel_input(pos)
         return
     if house_inside:
+        if sleeping:
+            return
         if house_exit_rect.has_point(pos):
             house_inside = false
             house_fade = 1.0
@@ -4035,8 +4048,18 @@ func _warehouse_withdraw(cid: String) -> void:
         _say("%d محصول از انبار خارج شد." % amount)
 
 func _sleep_until_morning() -> void:
-    if not house_inside:
+    if not house_inside or sleeping:
         return
+    sleeping = true
+    sleep_timer = 0.0
+    house_tv_on = false
+    _say("شب بخیر... شخصیتت در حال استراحت است.")
+
+func _finish_sleep() -> void:
+    if not sleeping:
+        return
+    sleeping = false
+    sleep_timer = 0.0
     var old_season := _season_index()
     day += 1
     completed_days += 1
@@ -4086,6 +4109,27 @@ func _draw_house_interior() -> void:
         draw_rect(Rect2(920, 370, 170, 100), Color("#c5a77d"), true)
         _text_left("اتاق اضافه", Vector2(950, 405), 16, Color("#684b32"), 150)
     _text_left("خانه آبادی • سطح %d" % house_level, Vector2(105, 105), 25, Color("#fff0c8"), 420)
-    _hud_button(house_exit_rect, "خروج", Color("#68483a"))
-    _hud_button(house_tv_rect, "خاموش کردن تلویزیون" if house_tv_on else "روشن کردن تلویزیون", Color("#405b70"))
-    _hud_button(house_sleep_rect, "خوابیدن", Color("#526c43"))
+    if sleeping:
+        draw_ellipse_safe(Vector2(245, 242), Vector2(38, 13), Color("#263d4b"))
+        draw_circle(Vector2(282, 236), 13, Color("#d5a276"))
+        draw_rect(Rect2(264, 242, 14, 5), Color("#d5a276"), true)
+        var z_phase := fposmod(sleep_timer * 1.6, 1.0)
+        _text_left("Z", Vector2(305 + z_phase * 18.0, 205 - z_phase * 22.0), 22, Color("#f4e3b2"))
+        _text_left("z", Vector2(330 + z_phase * 15.0, 190 - z_phase * 18.0), 16, Color("#f4e3b2"))
+        _text_left("در حال خواب...", Vector2(210, 355), 18, Color("#684b32"), 250)
+    else:
+        _hud_button(house_exit_rect, "خروج", Color("#68483a"))
+        _hud_button(house_tv_rect, "خاموش کردن تلویزیون" if house_tv_on else "روشن کردن تلویزیون", Color("#405b70"))
+        _hud_button(house_sleep_rect, "خوابیدن", Color("#526c43"))
+
+
+func _queue_achievement_toast(title: String) -> void:
+    achievement_toast_queue.append(title)
+    if achievement_toast_time <= 0.0:
+        _show_next_achievement_toast()
+
+func _show_next_achievement_toast() -> void:
+    if achievement_toast_queue.is_empty():
+        return
+    achievement_toast_title = achievement_toast_queue.pop_front()
+    achievement_toast_time = 3.2
