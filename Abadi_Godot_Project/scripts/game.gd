@@ -1431,7 +1431,7 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
     draw_rect(Rect2(p + Vector2(-4, -42), Vector2(8, 12)), Color("#6a5039"), true)
     draw_rect(Rect2(p + Vector2(-20, -45), Vector2(40, 13)), Color("#f0d79c"), true)
     draw_rect(Rect2(p + Vector2(-17, -42), Vector2(34, 7)), Color("#9a6942"), true)
-        if label == "بازار":
+    if label == "بازار":
         draw_rect(Rect2(p + Vector2(-96, 38), Vector2(192, 22)), Color("#76563a"), true)
         draw_rect(Rect2(p + Vector2(-91, 41), Vector2(182, 3)), Color("#d2b16d"), true)
         for stall_index in range(2):
