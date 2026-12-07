@@ -372,7 +372,7 @@ func _process(delta: float) -> void:
         snow_cover = clampf(snow_cover + delta * (0.012 if weather_state == 2 else 0.004), 0.0, 1.0)
     else:
         snow_cover = maxf(0.0, snow_cover - delta * 0.012)
-    var gameplay_controls_enabled := screen_state == ScreenState.PLAYING
+    var gameplay_controls_enabled := screen_state == ScreenState.PLAYING and not house_inside
     _check_achievements()
     auto_save_timer += delta
     if auto_save_timer >= 45.0:
@@ -614,7 +614,7 @@ func _draw_cinematic_intro() -> void:
         draw_line(Vector2(center.x-line_w, line_y), Vector2(center.x-34, line_y-5), Color(0.82,0.63,0.31,fade*0.9), 2.0)
         draw_line(Vector2(center.x+34, line_y-5), Vector2(center.x+line_w, line_y), Color(0.82,0.63,0.31,fade*0.9), 2.0)
         draw_circle(center, 3.0, Color(1.0,0.83,0.48,fade))
-        draw_string(ui_font, Vector2(0, center.y+145), "زندگی، زمین، تلاش و رؤیای یک آبادی", HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(22), Color(0.91,0.86,0.73,fade*0.9))
+        draw_string(ui_font, Vector2(0, center.y+145), "اینجا زندگی با طلوع خورشید آغاز می‌شود", HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(22), Color(0.91,0.86,0.73,fade*0.9))
         if intro_prompt_visible:
             var pulse := 0.55 + 0.35 * sin(anim_time * 3.0)
             draw_string(ui_font, Vector2(0, size.y-72), "برای ورود به آبادی لمس کن", HORIZONTAL_ALIGNMENT_CENTER, size.x, _ui_font_size(20), Color(1.0,0.86,0.56,pulse))
@@ -713,6 +713,12 @@ func _start_new_game() -> void:
     # Reset all gameplay state so a new farm never inherits progress from
     # the previous save (including animal care timers and transient UI state).
     player_pos = Vector2.ZERO
+    house_level = 1
+    house_inside = false
+    house_tv_on = false
+    house_fade = 0.0
+    warehouse_level = 1
+    warehouse_stock = {"wheat":0,"corn":0,"pumpkin":0,"turnip":0}
     money = 1200
     diamonds = 0
     outfit_index = 0
@@ -1464,6 +1470,16 @@ func _draw_house(p: Vector2) -> void:
     draw_rect(Rect2(p + Vector2(23, -4), Vector2(18, 3)), Color("#6c9a55"), true)
     draw_rect(Rect2(p + Vector2(-14, 39), Vector2(30, 7)), Color("#b88a56"), true)
     draw_rect(Rect2(p + Vector2(-11, 40), Vector2(24, 2)), Color("#d9b477"), true)
+
+    if house_level >= 2:
+        draw_rect(Rect2(p + Vector2(48, 5), Vector2(48, 34)), Color("#9b6549"), true)
+        draw_rect(Rect2(p + Vector2(53, 10), Vector2(38, 24)), Color("#d0a56b"), true)
+        draw_rect(Rect2(p + Vector2(61, 13), Vector2(22, 18)), Color("#f0c879"), true)
+    if house_level >= 3:
+        draw_colored_polygon(PackedVector2Array([p + Vector2(-42, -58), p + Vector2(0, -91), p + Vector2(43, -58)]), Color("#704735"))
+        draw_rect(Rect2(p + Vector2(-29, -59), Vector2(58, 38)), Color("#b17b51"), true)
+        draw_rect(Rect2(p + Vector2(-20, -50), Vector2(15, 15)), Color("#e8bd70"), true)
+        draw_rect(Rect2(p + Vector2(7, -50), Vector2(15, 15)), Color("#e8bd70"), true)
 
 func _draw_shed(p: Vector2) -> void:
     draw_rect(Rect2(p + Vector2(-53, 36), Vector2(108, 17)), Color("#263b2b", 0.30), true)
@@ -2236,7 +2252,13 @@ func _draw_hud() -> void:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(490, 207), 14, Color("#c4e7a4"), 650)
     if chickens + cows + sheep > 0:
         _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(490, 229), 14, Color("#c4e7a4"), 250)
-    if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
+    if not in_vehicle and house_inside:
+        _text_left("داخل خانه هستی؛ خروج، تلویزیون یا خوابیدن را انتخاب کن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
+    elif not in_vehicle and _near(player_pos, Vector2(-4, -2), 2.8):
+        _text_left("کنار خانه هستی؛ برای ورود یا ارتقا «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
+    elif not in_vehicle and house_level >= 3 and _near(player_pos, Vector2(3, -2), 2.5):
+        _text_left("کنار انبار هستی؛ برای ذخیره محصولات «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
+    elif not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
         _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
         _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(490, 252), 14, Color("#f4df9a"), 650)
