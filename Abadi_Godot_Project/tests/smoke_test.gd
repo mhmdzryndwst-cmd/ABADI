@@ -758,7 +758,9 @@ func _run_tests() -> void:
     if not _expect(not bool(game.call("_produce_animal_goods")) and int(game.get("feed")) == 1 and int(game.get("eggs")) == 0, "Failed animal production save must restore feed and produced goods"): return
     game.set("selected_tool", "plant")
     game.set("selected_crop", 0)
-    game.set("crop_stage", [0] + (game.get("crop_stage") as Array).slice(1))
+    var reset_crop_stages: Array[int] = (game.get("crop_stage") as Array[int]).duplicate()
+    reset_crop_stages[0] = 0
+    game.set("crop_stage", reset_crop_stages)
     game.set("seed_stock", {"wheat":1,"corn":0,"pumpkin":0,"turnip":0})
     game.set("seeds", 1)
     game.call("_apply_tool", 0)
