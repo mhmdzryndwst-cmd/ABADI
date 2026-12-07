@@ -1812,6 +1812,9 @@ func _draw_animals() -> void:
         draw_rect(Rect2(p + Vector2(9, -17 + peck), Vector2(4, 5)), Color("#bd5142"), true)
         draw_rect(Rect2(p + Vector2(19, -8 + peck), Vector2(6, 4)), Color("#e4a449"), true)
         draw_rect(Rect2(p + Vector2(16, -10 + peck), Vector2(2, 2)), Color("#342d27"), true)
+        draw_rect(Rect2(p + Vector2(-12, -1), Vector2(10, 3)), Color("#fffaf0"), true)
+        draw_rect(Rect2(p + Vector2(-4, 5), Vector2(9, 3)), Color("#cbb993"), true)
+        draw_circle(p + Vector2(24, -10 + peck), 1.2, Color("#fff7df"))
     for i in range(sheep):
         var p := _world_point(Vector2(-9.0 + float(i % 3) * 0.55, -6.8 + float(i / 3) * 0.45))
         p.y += roundf(animal_bob * 0.25)
@@ -1854,6 +1857,10 @@ func _draw_animals() -> void:
         draw_rect(Rect2(p + Vector2(35, -8), Vector2(3, 3)), Color("#34302b"), true)
         draw_rect(Rect2(p + Vector2(20, -16), Vector2(5, 5)), Color("#d7c8a9"), true)
         draw_rect(Rect2(p + Vector2(31, -15), Vector2(5, 4)), Color("#d7c8a9"), true)
+        draw_line(p + Vector2(22, -13), p + Vector2(17, -20), Color("#e7dfc9"), 3.0, false)
+        draw_line(p + Vector2(31, -13), p + Vector2(37, -20), Color("#e7dfc9"), 3.0, false)
+        draw_circle(p + Vector2(34, 1), 1.6, Color("#76544a"))
+        draw_rect(Rect2(p + Vector2(-22, 27), Vector2(9, 3)), Color("#bcb7a9"), true)
 
 
 func _draw_livestock_pen(world_position: Vector2, wood_color: Color, sign_text: String) -> void:
