@@ -1218,6 +1218,9 @@ func _run_tests() -> void:
     game.set("day", 22)
     var winter_price := int(game.call("_crop_market_value", "wheat", 1))
     if not _expect(winter_price > spring_price, "Stored wheat should have a higher market value in winter than spring"): return
+    if not _expect((game.get("village_npcs") as Array).size() >= 2, "The village should include additional scheduled NPCs"): return
+    var engine_player := game.get("engine_audio_player") as AudioStreamPlayer
+    if not _expect(engine_player != null and engine_player.stream is AudioStreamGenerator, "The pickup should have a procedural engine audio stream"): return
     game.set("day", 21)
     game.set("clock", 15.0)
     game.set("house_inside", true)
