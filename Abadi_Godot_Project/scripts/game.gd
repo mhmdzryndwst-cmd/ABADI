@@ -1905,31 +1905,29 @@ func _allocate_animal_feed(available_feed: int) -> Dictionary:
     if animal_total <= 0 or available_feed <= 0:
         return {"chickens":0, "cows":0, "sheep":0}
     var ration_total := mini(available_feed, animal_total)
-    var chicken_fed := 0
-    var cow_fed := 0
-    var sheep_fed := 0
-    for ration_index in range(ration_total):
-        var best_ratio := 2.0
-        var best_kind := ""
-        if chickens > chicken_fed:
-            var chicken_ratio := float(chicken_fed) / float(chickens)
-            if chicken_ratio < best_ratio:
-                best_ratio = chicken_ratio
-                best_kind = "chicken"
-        if cows > cow_fed:
-            var cow_ratio := float(cow_fed) / float(cows)
-            if cow_ratio < best_ratio:
-                best_ratio = cow_ratio
-                best_kind = "cow"
-        if sheep > sheep_fed:
-            var sheep_ratio := float(sheep_fed) / float(sheep)
-            if sheep_ratio < best_ratio:
-                best_kind = "sheep"
-        match best_kind:
-            "chicken": chicken_fed += 1
-            "cow": cow_fed += 1
-            "sheep": sheep_fed += 1
-    return {"chickens":chicken_fed, "cows":cow_fed, "sheep":sheep_fed}
+    var animal_counts: Array[int] = [chickens, cows, sheep]
+    var fed_counts: Array[int] = [0, 0, 0]
+    var remainders: Array[float] = [0.0, 0.0, 0.0]
+    var allocated := 0
+    for i in range(3):
+        var exact_share := float(ration_total * animal_counts[i]) / float(animal_total)
+        fed_counts[i] = mini(animal_counts[i], int(floor(exact_share)))
+        remainders[i] = exact_share - float(fed_counts[i])
+        allocated += fed_counts[i]
+    var remaining := ration_total - allocated
+    while remaining > 0:
+        var best_index := -1
+        var best_remainder := -1.0
+        for i in range(3):
+            if fed_counts[i] < animal_counts[i] and remainders[i] > best_remainder:
+                best_remainder = remainders[i]
+                best_index = i
+        if best_index < 0:
+            break
+        fed_counts[best_index] += 1
+        remainders[best_index] = -1.0
+        remaining -= 1
+    return {"chickens":fed_counts[0], "cows":fed_counts[1], "sheep":fed_counts[2]}
 
 func _care_for_animals() -> void:
     if chickens + cows + sheep <= 0:
