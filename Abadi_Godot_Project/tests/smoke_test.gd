@@ -425,6 +425,8 @@ func _run_tests() -> void:
     if not _expect(int(game.get("cargo")) == 3 and int(crop_delivery_stock["wheat"]) == 0 and int(crop_delivery_stock["corn"]) == 3, "Crop delivery should consume the 12 units requested by the current order and preserve the remaining typed cargo"): return
 
     # Egg orders use their own carried stock and retain partial progress.
+    game.set("order_index", 2)
+    game.set("order_progress", 0)
     game.set("carried_eggs", 4)
     game.call("_deliver_order")
     if not _expect(int(game.get("order_index")) == 2 and int(game.get("order_progress")) == 4 and int(game.get("carried_eggs")) == 0, "Partial egg delivery should update only egg order progress"): return
