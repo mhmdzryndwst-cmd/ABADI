@@ -603,7 +603,7 @@ func _run_tests() -> void:
     game.set("settings_quality", 0)
     game.set("settings_ui_scale", 0.9)
     game.call("_load_settings")
-    if not _expect(int(game.get("settings_quality")) == 1, "Graphics quality should persist in the settings file"): return
+    if not _expect(int(game.get("settings_quality")) == 1, "Graphics quality should persist in the settings file; got: " + str(game.get("settings_quality")) + "; file: " + (FileAccess.get_file_as_string("user://abadi_settings.json") if FileAccess.file_exists("user://abadi_settings.json") else "<missing>")): return
     if not _expect(is_equal_approx(float(game.get("settings_ui_scale")), 1.2), "UI scale should persist in the settings file"): return
     var invalid_settings := FileAccess.open("user://abadi_settings.json", FileAccess.WRITE)
     if not _expect(invalid_settings != null, "Test should be able to write numeric boundary settings"): return
