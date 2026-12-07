@@ -1157,6 +1157,7 @@ func _draw_world() -> void:
         draw_rect(Rect2(shore + Vector2(-3, -3), Vector2(5, 2)), Color("#b1b59a"), true)
     _draw_road()
     _draw_farm()
+    _draw_locked_land()
     _draw_farm_effects()
     _draw_buildings()
     _draw_farm_facilities()
@@ -1169,6 +1170,23 @@ func _draw_world() -> void:
     _draw_weather_effects()
     _draw_season_effects()
     _draw_day_night_overlay()
+
+func _draw_locked_land() -> void:
+    # Two purchasable parcels sit directly beside the starter fields.
+    var parcels: Array[Vector2i] = [Vector2i(2, 0), Vector2i(3, 1)]
+    for parcel_index in range(land_level, parcels.size()):
+        var p := _world_point(Vector2(parcels[parcel_index]))
+        _diamond(p, Color("#6c7650", 0.88), Color("#e0c47c", 0.95))
+        draw_line(p + Vector2(-38, 0), p + Vector2(38, 0), Color("#c4ad73", 0.8), 2.0, true)
+        draw_line(p + Vector2(0, -18), p + Vector2(0, 18), Color("#c4ad73", 0.8), 2.0, true)
+        draw_rect(Rect2(p + Vector2(-12, -18), Vector2(24, 20)), Color("#3d3428"), true)
+        draw_rect(Rect2(p + Vector2(-9, -15), Vector2(18, 14)), Color("#d2b56e"), false, 2.0)
+        draw_rect(Rect2(p + Vector2(-7, -13), Vector2(14, 11)), Color("#6c7650"), true)
+        draw_line(p + Vector2(-4, -7), p + Vector2(-4, -2), Color("#f3dfaa"), 2.0)
+        draw_line(p + Vector2(4, -7), p + Vector2(4, -2), Color("#f3dfaa"), 2.0)
+        draw_arc(p + Vector2(0, -11), 6.0, PI, TAU, 12, Color("#f3dfaa"), 2.0, true)
+        _text("زمین قفل", p + Vector2(-28, 29), 11, Color("#fff0c8"))
+        _text("%d تومان" % (5000 * (parcel_index + 1)), p + Vector2(-36, 43), 10, Color("#f3d58c"))
 
 func _draw_farm() -> void:
     for i in range(crop_cells.size()):
@@ -1722,51 +1740,32 @@ func _draw_decor() -> void:
         draw_rect(Rect2(bp + Vector2(-5, -15), Vector2(7, 4)), Color("#8eb65c"), true)
 
 func _draw_animals() -> void:
-    # Wooden pen, trough and individually drawn livestock in crisp pixel clusters.
-    if chickens > 0 or cows > 0:
-        var pen := _world_point(Vector2(-5.1, -4.1))
-        draw_rect(Rect2(pen + Vector2(-48, 14), Vector2(96, 7)), Color("#59442f", 0.22), true)
-        for side in range(5):
-            var fx := pen.x - 42.0 + float(side) * 21.0
-            draw_rect(Rect2(Vector2(fx, pen.y - 5), Vector2(4, 25)), Color("#805b3d"), true)
-            draw_rect(Rect2(Vector2(fx - 2, pen.y - 8), Vector2(8, 4)), Color("#c19a64"), true)
-        draw_line(pen + Vector2(-40, 2), pen + Vector2(40, 2), Color("#b58a58"), 4.0, false)
-        draw_line(pen + Vector2(-40, 10), pen + Vector2(40, 10), Color("#8d6746"), 3.0, false)
-        draw_rect(Rect2(pen + Vector2(39, 17), Vector2(22, 9)), Color("#806247"), true)
-        draw_rect(Rect2(pen + Vector2(42, 18), Vector2(16, 5)), Color("#70b7c0"), true)
+    # Separate pens keep poultry and cattle visually distinct.
+    if chickens > 0:
+        _draw_livestock_pen(Vector2(-5.0, -4.0), Color("#b58a58"), "مرغداری")
+    if cows > 0:
+        _draw_livestock_pen(Vector2(-5.0, -6.8), Color("#9c7951"), "گاوداری")
     for i in range(chickens):
         var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
         var bob := roundf(animal_bob * (0.5 + float(i % 3) * 0.2))
         p.y += bob
         var peck := roundf(sin(anim_time * 4.0 + float(i)) * 1.5)
         draw_rect(Rect2(p + Vector2(-17, 15), Vector2(34, 6)), Color("#2c3928", 0.22), true)
-        # Feet and tiny toes.
         draw_rect(Rect2(p + Vector2(-7, 9), Vector2(3, 8)), Color("#c77b3f"), true)
         draw_rect(Rect2(p + Vector2(5, 9), Vector2(3, 8)), Color("#c77b3f"), true)
-        draw_line(p + Vector2(-10, 16), p + Vector2(-2, 16), Color("#d28a48"), 2.0)
-        draw_line(p + Vector2(3, 16), p + Vector2(11, 16), Color("#d28a48"), 2.0)
-        # Rounded body, wing patch and tail in stepped pixels.
         draw_rect(Rect2(p + Vector2(-14, -3), Vector2(28, 17)), Color("#f0e5c7"), true)
         draw_rect(Rect2(p + Vector2(-10, -7), Vector2(20, 6)), Color("#fff4d8"), true)
         draw_rect(Rect2(p + Vector2(-12, 3), Vector2(12, 8)), Color("#d9c8a4"), true)
-        draw_rect(Rect2(p + Vector2(7, -1), Vector2(9, 6)), Color("#e6d5b3"), true)
-        draw_rect(Rect2(p + Vector2(-17, 0), Vector2(5, 5)), Color("#fff0d0"), true)
-        # Head, comb, beak and bright eye.
         draw_rect(Rect2(p + Vector2(7, -13 + peck), Vector2(13, 13)), Color("#f3e8ce"), true)
         draw_rect(Rect2(p + Vector2(9, -17 + peck), Vector2(4, 5)), Color("#bd5142"), true)
-        draw_rect(Rect2(p + Vector2(14, -16 + peck), Vector2(4, 4)), Color("#d35c48"), true)
         draw_rect(Rect2(p + Vector2(19, -8 + peck), Vector2(6, 4)), Color("#e4a449"), true)
         draw_rect(Rect2(p + Vector2(16, -10 + peck), Vector2(2, 2)), Color("#342d27"), true)
-        var wing_flutter := roundf(maxf(0.0, sin(anim_time * 7.0 + float(i) * 1.8)) * 3.0) if settings_quality >= 1 else 0.0
-        draw_rect(Rect2(p + Vector2(-12, -wing_flutter), Vector2(10, 7)), Color("#cdbb98"), true)
-        draw_rect(Rect2(p + Vector2(-13, -1), Vector2(7, 3)), Color("#fff9e8"), true)
     for i in range(cows):
-        var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -5.3 + float(i / 3) * 0.5))
+        var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -6.8 + float(i / 3) * 0.5))
         var bob := roundf(animal_bob * 0.35)
         p.y += bob
         var tail_sway := roundf(sin(anim_time * 2.0 + float(i)) * 3.0)
         draw_rect(Rect2(p + Vector2(-29, 22), Vector2(58, 8)), Color("#2c3928", 0.22), true)
-        # Tail, legs and hooves.
         draw_rect(Rect2(p + Vector2(-26, -1 + tail_sway), Vector2(4, 24)), Color("#eee9dc"), true)
         draw_rect(Rect2(p + Vector2(-27, 18 + tail_sway), Vector2(5, 7)), Color("#55453b"), true)
         for leg in range(4):
@@ -1774,23 +1773,33 @@ func _draw_animals() -> void:
             draw_rect(Rect2(p + Vector2(lx, 13), Vector2(7, 17)), Color("#f0eee3"), true)
             draw_rect(Rect2(p + Vector2(lx - 1, 28), Vector2(9, 5)), Color("#594b43"), true)
         var breath := roundf(sin(anim_time * 1.6 + float(i) * 1.4) * 1.2) if settings_quality >= 1 else 0.0
-        # Broad white body with large irregular dark patches.
         draw_rect(Rect2(p + Vector2(-27, -10 - breath), Vector2(53, 29 + breath)), Color("#f3efe3"), true)
         draw_rect(Rect2(p + Vector2(-20, -14), Vector2(39, 6)), Color("#fffaf0"), true)
         draw_rect(Rect2(p + Vector2(-22, -7), Vector2(13, 12)), Color("#4c4540"), true)
         draw_rect(Rect2(p + Vector2(5, -11), Vector2(13, 14)), Color("#4c4540"), true)
         draw_rect(Rect2(p + Vector2(-5, 7), Vector2(12, 8)), Color("#4c4540"), true)
-        draw_rect(Rect2(p + Vector2(-25, 3), Vector2(7, 9)), Color("#d9d4c7"), true)
-        # Neck, head, muzzle, horns and eye.
         draw_rect(Rect2(p + Vector2(18, -12), Vector2(15, 20)), Color("#f1ede2"), true)
         draw_rect(Rect2(p + Vector2(24, -6), Vector2(14, 14)), Color("#f0e7d8"), true)
         draw_rect(Rect2(p + Vector2(27, 2), Vector2(13, 9)), Color("#d69a91"), true)
-        draw_rect(Rect2(p + Vector2(29, 4), Vector2(3, 2)), Color("#f7c0ad"), true)
         draw_rect(Rect2(p + Vector2(35, -8), Vector2(3, 3)), Color("#34302b"), true)
         draw_rect(Rect2(p + Vector2(20, -16), Vector2(5, 5)), Color("#d7c8a9"), true)
         draw_rect(Rect2(p + Vector2(31, -15), Vector2(5, 4)), Color("#d7c8a9"), true)
-        draw_rect(Rect2(p + Vector2(21, -19), Vector2(3, 5)), Color("#e7d9bb"), true)
-        draw_rect(Rect2(p + Vector2(33, -18), Vector2(3, 5)), Color("#e7d9bb"), true)
+
+
+func _draw_livestock_pen(world_position: Vector2, wood_color: Color, sign_text: String) -> void:
+    var pen := _world_point(world_position)
+    draw_rect(Rect2(pen + Vector2(-52, 18), Vector2(104, 7)), Color("#59442f", 0.22), true)
+    for side in range(6):
+        var fx := pen.x - 46.0 + float(side) * 18.0
+        draw_rect(Rect2(Vector2(fx, pen.y - 7), Vector2(4, 29)), wood_color.darkened(0.12), true)
+        draw_rect(Rect2(Vector2(fx - 2, pen.y - 10), Vector2(8, 4)), wood_color.lightened(0.18), true)
+    draw_line(pen + Vector2(-46, 1), pen + Vector2(46, 1), wood_color, 4.0, false)
+    draw_line(pen + Vector2(-46, 11), pen + Vector2(46, 11), wood_color.darkened(0.15), 3.0, false)
+    draw_rect(Rect2(pen + Vector2(34, 18), Vector2(22, 10)), Color("#806247"), true)
+    draw_rect(Rect2(pen + Vector2(37, 19), Vector2(16, 6)), Color("#70b7c0"), true)
+    draw_rect(Rect2(pen + Vector2(-31, -31), Vector2(62, 16)), Color("#5b402c"), true)
+    draw_rect(Rect2(pen + Vector2(-29, -29), Vector2(58, 12)), Color("#d4b16e"), false, 1.0)
+    _text(sign_text, pen + Vector2(-26, -20), 10, Color("#fff0c8"))
 
 
 func _draw_villager() -> void:
@@ -2546,7 +2555,11 @@ func _draw_touch_controls() -> void:
     _hud_button(bag_button_rect, "کوله‌پشتی", Color("#465b48"))
     _hud_button(tool_water_rect, "آبیاری", Color("#405b70"), selected_tool == "water")
     _hud_button(tool_harvest_rect, "برداشت", Color("#80633d"), selected_tool == "harvest")
-    _text_left("بذر: " + str(crop_catalog[selected_crop]["name"]), Vector2(590, 665), 15, Color("#fff0c8"), 150)
+    var seed_slot := Rect2(580, 626, 54, 54)
+    draw_rect(seed_slot, Color("#263b30", 0.96), true)
+    draw_rect(seed_slot, Color("#d8b66d", 0.95), false, 2.0)
+    _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center(), Vector2(42, 42))
+    _text_left(str(crop_catalog[selected_crop]["name"]), Vector2(640, 660), 14, Color("#fff0c8"), 110)
     _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
     if in_vehicle or player_pos.distance_to(truck_pos) <= 3.2:
         var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
@@ -2678,6 +2691,11 @@ func _update_joystick(pos: Vector2) -> void:
 func _use_tool_at(screen_pos: Vector2) -> void:
     var world := screen_pos-camera_offset
     var approx := Vector2i(roundi((world.x/TILE_W)+(world.y/TILE_H)),roundi((world.y/TILE_H)-(world.x/TILE_W)))
+    var parcels: Array[Vector2i] = [Vector2i(2, 0), Vector2i(3, 1)]
+    for parcel_index in range(land_level, parcels.size()):
+        if Vector2(parcels[parcel_index] - approx).length() < 0.8:
+            _buy_land()
+            return
     var best := -1
     var best_dist := 999.0
     for i in range(crop_cells.size()):
