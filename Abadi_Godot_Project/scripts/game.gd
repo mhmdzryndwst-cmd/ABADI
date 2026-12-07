@@ -75,7 +75,7 @@ var villager_friendship := 0
 var villager_last_chat_day := -1
 var mission_defs: Array[Dictionary] = [
     {"title":"اولین برداشت", "desc":"۱۲ واحد محصول برداشت کن", "target":12, "reward":900, "kind":"harvest"},
-    {"title":"تاجر روستا", "desc":"۳۰۰۰ تومان از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
+    {"title":"تاجر روستا", "desc":"۳۰۰۰ سکه از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
     {"title":"دامدار نمونه", "desc":"۵ محصول دامی جمع‌آوری کن", "target":5, "reward":1100, "kind":"animal"},
     {"title":"راننده حرفه‌ای", "desc":"با وانت به بازار برو و محصول بفروش", "target":1, "reward":1800, "kind":"delivery"}
 ]
@@ -150,7 +150,7 @@ var achievement_claimed: Array[bool] = [false, false, false, false, false, false
 var achievement_button_rect := Rect2(278, 305, 120, 42)
 var achievement_defs: Array[Dictionary] = [
     {"title":"دانه امید", "desc":"۳۰ محصول برداشت کن", "reward":500, "kind":"harvest", "target":30},
-    {"title":"اولین معامله", "desc":"۵۰۰۰ تومان فروش ثبت کن", "reward":700, "kind":"sales", "target":5000},
+    {"title":"اولین معامله", "desc":"۵۰۰۰ سکه فروش ثبت کن", "reward":700, "kind":"sales", "target":5000},
     {"title":"دامدار کوچک", "desc":"۳ حیوان پرورش بده", "reward":600, "kind":"animals", "target":3},
     {"title":"ناوگان روستا", "desc":"۳ خودروی متفاوت بخر", "reward":1200, "kind":"vehicles", "target":3},
     {"title":"آشنای آبادی", "desc":"اعتبار روستا را به ۳۰ برسان", "reward":900, "kind":"reputation", "target":30},
@@ -925,7 +925,7 @@ func _upgrade_vehicle() -> void:
     var total_level := vehicle_engine_level + vehicle_capacity_level + vehicle_fuel_level
     if total_level >= 6: _say("ارتقای بیشتری برای این خودرو وجود ندارد."); return
     var cost := 1800 + total_level * 1200
-    if money < cost: _say("برای ارتقا %d تومان نیاز داری." % cost); return
+    if money < cost: _say("برای ارتقا %d سکه نیاز داری." % cost); return
     var previous := _vehicle_transaction_snapshot()
     money -= cost
     var result_message := ""
@@ -1009,7 +1009,7 @@ func _deliver_order() -> void:
         return
 
     if completed_order:
-        _say("سفارش %s تحویل شد؛ %d تومان پاداش گرفتی." % [order["name"],order["reward"]])
+        _say("سفارش %s تحویل شد؛ %d سکه پاداش گرفتی." % [order["name"],order["reward"]])
     else:
         _say("%d واحد از سفارش تحویل شد و ذخیره شد." % amount)
 
@@ -1020,7 +1020,7 @@ func _buy_building() -> void:
         if not buildings_owned.has(building_id):
             var price := int(item["price"])
             if money < price:
-                _say("برای ساخت %s به %d تومان نیاز داری." % [item["name"],price])
+                _say("برای ساخت %s به %d سکه نیاز داری." % [item["name"],price])
                 return
             var previous_money := money
             money -= price
@@ -1240,7 +1240,7 @@ func _draw_locked_land() -> void:
         draw_line(p + Vector2(4, -7), p + Vector2(4, -2), Color("#f3dfaa"), 2.0)
         draw_arc(p + Vector2(0, -11), 6.0, PI, TAU, 12, Color("#f3dfaa"), 2.0, true)
         _text("زمین قفل", p + Vector2(-28, 29), 11, Color("#fff0c8"))
-        _text("%d تومان" % (5000 * (parcel_index + 1)), p + Vector2(-36, 43), 10, Color("#f3d58c"))
+        _text("%d سکه" % (5000 * (parcel_index + 1)), p + Vector2(-36, 43), 10, Color("#f3d58c"))
 
 func _draw_farm() -> void:
     for i in range(crop_cells.size()):
@@ -2269,9 +2269,9 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_back_to_items_rect, "بازگشت به خدمات فروشگاه", Color("#526c43"))
             elif shop_animal_view:
                 _text_left("دام موردنظرت را انتخاب کن؛ خرید از همین‌جا انجام می‌شود.", Vector2(365, 225), 14, Color("#d8d0bc"), 540)
-                _hud_button(shop_chicken_rect, "🐔 مرغ\n۲۵۰ تومان", Color("#526c43"))
-                _hud_button(shop_cow_rect, "🐄 گاو\n۹۰۰ تومان", Color("#526c43"))
-                _hud_button(shop_sheep_rect, "🐑 گوسفند\n۶۵۰ تومان", Color("#526c43"))
+                _hud_button(shop_chicken_rect, "🐔 مرغ\n۲۵۰ سکه", Color("#526c43"))
+                _hud_button(shop_cow_rect, "🐄 گاو\n۹۰۰ سکه", Color("#526c43"))
+                _hud_button(shop_sheep_rect, "🐑 گوسفند\n۶۵۰ سکه", Color("#526c43"))
                 _text_left("مرغ تخم‌مرغ، گاو شیر و گوسفند پشم تولید می‌کند؛ خوراک دام فراموش نشود.", Vector2(365, 475), 13, Color("#f0dba9"), 540)
                 _hud_button(shop_back_to_items_rect, "بازگشت به خدمات فروشگاه", Color("#526c43"))
             elif not shop_services_view:
@@ -2287,7 +2287,7 @@ func _draw_game_panel() -> void:
                     draw_rect(Rect2(r.position + Vector2(6, 6), Vector2(72, 72)), Color("#d2b56e", 0.12), true)
                     _draw_item_icon(str(item["id"]), str(item["kind"]), r.position + Vector2(42, 42), Vector2(62, 62))
                     _text_left(str(item["name"]), r.position + Vector2(84, 31), 13, Color("#fff0c8"), 90)
-                    _text_left(str(item["amount"]) + " عدد  •  " + str(item["price"]) + " تومان", r.position + Vector2(84, 57), 11, Color("#d9c18a"), 92)
+                    _text_left(str(item["amount"]) + " عدد  •  " + str(item["price"]) + " سکه", r.position + Vector2(84, 57), 11, Color("#d9c18a"), 92)
                 _hud_button(shop_back_to_items_rect, "خدمات دیگر فروشگاه", Color("#526c43"))
             else:
                 _text_left("خدمات و توسعه‌های روستا", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
@@ -2296,6 +2296,13 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
                 _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
                 _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
+                var next_vehicle_index := -1
+                for vehicle_option in range(vehicles.size()):
+                    if not owned_vehicles.has(vehicle_option):
+                        next_vehicle_index = vehicle_option
+                        break
+                var vehicle_cost_label := "همه خودروها خریداری شده‌اند" if next_vehicle_index < 0 else ("هزینه: %d سکه + %d الماس" % [int(vehicles[next_vehicle_index]["price"]), int(vehicles[next_vehicle_index].get("diamonds", 0))])
+                _text_left(vehicle_cost_label, Vector2(640, 366), 12, Color("#f0d99f"), 240)
                 _hud_button(shop_vehicle_rect, "خرید خودروی بعدی", Color("#4b5961"))
                 _hud_button(shop_order_rect, "تحویل سفارش", Color("#66513a"))
                 _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
@@ -2366,7 +2373,7 @@ func _inventory_items() -> Array[Dictionary]:
 func _purchase_shop_item(item: Dictionary) -> void:
     var cost := int(item["price"])
     if money < cost:
-        _say("برای خرید %s به %d تومان نیاز داری." % [item["name"], cost])
+        _say("برای خرید %s به %d سکه نیاز داری." % [item["name"], cost])
         return
     var item_id := str(item["id"])
     var item_kind := str(item["kind"])
@@ -2729,7 +2736,7 @@ func _check_achievements() -> void:
             diamonds += 1
             reputation += 1
             if _save_game_silent():
-                _say("دستاورد «%s» باز شد؛ %d تومان جایزه گرفتی!" % [item["title"], item["reward"]])
+                _say("دستاورد «%s» باز شد؛ %d سکه جایزه گرفتی!" % [item["title"], item["reward"]])
             else:
                 achievement_claimed[i] = false
                 money = previous_money
@@ -2779,10 +2786,10 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     mission_index += 1
     mission_progress = 0
     if not persist:
-        _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
+        _say("ماموریت «%s» کامل شد؛ پاداش %d سکه!" % [m["title"],m["reward"]])
         return
     if _save_game_silent():
-        _say("ماموریت «%s» کامل شد؛ پاداش %d تومان!" % [m["title"],m["reward"]])
+        _say("ماموریت «%s» کامل شد؛ پاداش %d سکه!" % [m["title"],m["reward"]])
     else:
         money = previous_money
         diamonds = maxi(0, diamonds - 1)
@@ -3279,7 +3286,7 @@ func _try_sell() -> void:
         _say("ذخیره فروش ناموفق بود؛ پول و بار بدون تغییر باقی ماند.")
         return
 
-    _say("فروش انجام شد؛ %d تومان دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
+    _say("فروش انجام شد؛ %d سکه دریافت کردی. محصولات مختلف قیمت مخصوص خودشان را دارند." % earned)
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _say("هدف فروش روزانه تکمیل شد؛ با J پاداش را دریافت کن.")
 
@@ -3287,7 +3294,7 @@ func _claim_daily_reward() -> void:
     if daily_reward_claimed:
         _say("پاداش امروز را قبلاً گرفته‌ای.")
     elif daily_earned < daily_goal:
-        _say("برای پاداش باید %d تومان دیگر فروش داشته باشی." % (daily_goal-daily_earned))
+        _say("برای پاداش باید %d سکه دیگر فروش داشته باشی." % (daily_goal-daily_earned))
     else:
         var previous_money := money
         var previous_reputation := reputation
@@ -3295,7 +3302,7 @@ func _claim_daily_reward() -> void:
         money += 700
         reputation += 3
         if _save_game_silent():
-            _say("پاداش روزانه ۷۰۰ تومان و ۳ اعتبار دریافت شد!")
+            _say("پاداش روزانه ۷۰۰ سکه و ۳ اعتبار دریافت شد!")
         else:
             daily_reward_claimed = false
             money = previous_money
@@ -3416,7 +3423,7 @@ func _buy_land() -> void:
         return
     var price := 5000*(land_level+1)
     if money<price:
-        _say("برای توسعه زمین %d تومان لازم داری." % price)
+        _say("برای توسعه زمین %d سکه لازم داری." % price)
         return
     var previous_money := money
     money -= price
@@ -3474,7 +3481,7 @@ func _refuel() -> void:
     var previous := _vehicle_transaction_snapshot()
     money -= cost
     fuel = tank_capacity
-    _finish_vehicle_transaction(previous, "باک پر شد؛ %d تومان پرداخت کردی." % cost)
+    _finish_vehicle_transaction(previous, "باک پر شد؛ %d سکه پرداخت کردی." % cost)
 
 
 func _repair_vehicle() -> void:
