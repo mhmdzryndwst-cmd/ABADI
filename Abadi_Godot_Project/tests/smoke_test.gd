@@ -59,6 +59,9 @@ func _run_tests() -> void:
     game.call("_handle_panel_input", Vector2(921, 164))
     if not _expect(int(game.get("active_panel")) == 0, "Close button should dismiss the panel"): return
 
+    # Keep the NPC away from the animal-care interaction radius so this test
+    # exercises the dialogue branch deterministically, regardless of defaults.
+    game.set("villager_pos", Vector2(3.0, 3.0))
     game.set("player_pos", game.get("villager_pos"))
     game.call("_handle_game_pointer", Vector2(1170, 658))
     if not _expect(str(game.get("message")).begins_with("حاج رضا:"), "Action near NPC should start a dialogue"): return
