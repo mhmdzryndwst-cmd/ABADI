@@ -988,7 +988,7 @@ func _draw_environment_details() -> void:
         for x in range(-13, 14, stride):
             if (x >= -3 and x <= 5 and y >= -2 and y <= 2):
                 continue
-            var seed := abs(x * 37 + y * 71 + x * y * 11)
+            var seed: int = absi(x * 37 + y * 71 + x * y * 11)
             var p := _world_point(Vector2(x, y))
             if seed % 4 == 0:
                 var tuft := p + Vector2(float(seed % 19) - 9.0, 7.0 + float(seed % 5))
