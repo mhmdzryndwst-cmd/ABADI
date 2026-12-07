@@ -349,13 +349,13 @@ func _process(delta: float) -> void:
     # The in-game pause menu and its settings screen do not stop the farm clock.
     # Main menu / title / standalone settings screens still keep the simulation idle.
     var continue_world_time := screen_state == ScreenState.PLAYING or screen_state == ScreenState.PAUSED or (screen_state == ScreenState.SETTINGS and settings_return_state == ScreenState.PAUSED)
+    if not continue_world_time:
+        queue_redraw()
+        return
     if _season_index() == 3:
         snow_cover = clampf(snow_cover + delta * (0.012 if weather_state == 2 else 0.004), 0.0, 1.0)
     else:
         snow_cover = maxf(0.0, snow_cover - delta * 0.012)
-    if not continue_world_time:
-        queue_redraw()
-        return
     var gameplay_controls_enabled := screen_state == ScreenState.PLAYING
     _check_achievements()
     auto_save_timer += delta
@@ -2218,6 +2218,8 @@ func _draw_hud() -> void:
         _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
         _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(490, 252), 14, Color("#f4df9a"), 650)
+    elif not in_vehicle and _near(player_pos, Vector2(11, -10), 2.8):
+        _text_left("به بقالی آبادی رسیدی؛ برای ورود «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
 
@@ -3051,7 +3053,8 @@ func _farm_action_snapshot() -> Dictionary:
         "mission_index": mission_index,
         "mission_progress": mission_progress,
         "tutorial_step": tutorial_step,
-        "tutorial_completed": tutorial_completed
+        "tutorial_completed": tutorial_completed,
+        "diamonds": diamonds
     }
 
 func _restore_farm_action_snapshot(snapshot: Dictionary) -> void:
@@ -3078,6 +3081,7 @@ func _restore_farm_action_snapshot(snapshot: Dictionary) -> void:
     mission_progress = int(snapshot["mission_progress"])
     tutorial_step = int(snapshot["tutorial_step"])
     tutorial_completed = bool(snapshot["tutorial_completed"])
+    diamonds = int(snapshot.get("diamonds", diamonds))
 
 func _apply_tool(i: int) -> void:
     var previous_state := _farm_action_snapshot()
