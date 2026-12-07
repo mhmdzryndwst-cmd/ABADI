@@ -1229,16 +1229,37 @@ func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
     draw_colored_polygon(pts,color)
 
 func _draw_buildings() -> void:
-    # Starter farm layout: one farmhouse, one storage shed and a small market depot.
+    # Original pixel-art architecture layered over the atlas silhouettes.
     _draw_house(_world_point(Vector2(-4, -2)))
     _draw_shed(_world_point(Vector2(3, -2)))
     _draw_barn(_world_point(Vector2(7, -3)), Color("#627d8b"), "بازار")
 
 func _draw_house(p: Vector2) -> void:
+    draw_rect(Rect2(p + Vector2(-62, 42), Vector2(124, 17)), Color("#34462f", 0.26), true)
     _draw_atlas_sprite(Vector2i(2, 1), p + Vector2(0, -7), Vector2(142, 142))
+    # Warm windows, timber framing and a small chimney give the home a lived-in look.
+    draw_rect(Rect2(p + Vector2(-39, -28), Vector2(20, 19)), Color("#654632"), true)
+    draw_rect(Rect2(p + Vector2(-36, -25), Vector2(14, 13)), Color("#f0c879"), true)
+    draw_rect(Rect2(p + Vector2(-30, -25), Vector2(3, 13)), Color("#80563b"), true)
+    draw_rect(Rect2(p + Vector2(22, -28), Vector2(20, 19)), Color("#654632"), true)
+    draw_rect(Rect2(p + Vector2(25, -25), Vector2(14, 13)), Color("#e8bd70"), true)
+    draw_rect(Rect2(p + Vector2(31, -25), Vector2(3, 13)), Color("#80563b"), true)
+    draw_rect(Rect2(p + Vector2(-9, 3), Vector2(20, 35)), Color("#68452f"), true)
+    draw_rect(Rect2(p + Vector2(-5, 7), Vector2(12, 27)), Color("#a87549"), true)
+    draw_rect(Rect2(p + Vector2(3, 18), Vector2(3, 3)), Color("#e9c879"), true)
+    draw_rect(Rect2(p + Vector2(36, -68), Vector2(13, 27)), Color("#8a5a3d"), true)
+    draw_rect(Rect2(p + Vector2(33, -72), Vector2(19, 5)), Color("#604333"), true)
+    draw_rect(Rect2(p + Vector2(-48, 34), Vector2(96, 4)), Color("#d0a56b"), true)
 
 func _draw_shed(p: Vector2) -> void:
+    draw_rect(Rect2(p + Vector2(-49, 35), Vector2(98, 14)), Color("#35432f", 0.25), true)
     _draw_atlas_sprite(Vector2i(4, 1), p + Vector2(0, -5), Vector2(112, 112))
+    draw_rect(Rect2(p + Vector2(-14, -5), Vector2(28, 43)), Color("#63442f"), true)
+    draw_rect(Rect2(p + Vector2(-10, -1), Vector2(20, 39)), Color("#a8794e"), true)
+    draw_line(p + Vector2(-8, 3), p + Vector2(8, 35), Color("#6a472f"), 3.0, false)
+    draw_line(p + Vector2(8, 3), p + Vector2(-8, 35), Color("#6a472f"), 3.0, false)
+    draw_rect(Rect2(p + Vector2(-42, -23), Vector2(17, 15)), Color("#5d4635"), true)
+    draw_rect(Rect2(p + Vector2(-39, -20), Vector2(11, 9)), Color("#d5b66e"), true)
     _text("انبار", p + Vector2(-32, 58), 13, Color.WHITE)
 
 func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
@@ -1251,7 +1272,15 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
         sprite_cell = Vector2i(4, 1)
     elif label == "مسافرخانه":
         sprite_cell = Vector2i(2, 1)
+    draw_rect(Rect2(p + Vector2(-53, 38), Vector2(106, 15)), Color("#34452f", 0.25), true)
     _draw_atlas_sprite(sprite_cell, p + Vector2(0, -6), Vector2(112, 112), tint)
+    draw_rect(Rect2(p + Vector2(-35, -26), Vector2(70, 5)), tint.lightened(0.25), true)
+    draw_rect(Rect2(p + Vector2(-11, 1), Vector2(22, 38)), Color("#594332"), true)
+    draw_rect(Rect2(p + Vector2(-7, 5), Vector2(14, 30)), Color("#bd9560"), true)
+    draw_rect(Rect2(p + Vector2(-42, -17), Vector2(13, 13)), Color("#e7c879"), true)
+    draw_rect(Rect2(p + Vector2(29, -17), Vector2(13, 13)), Color("#e7c879"), true)
+    draw_rect(Rect2(p + Vector2(-45, -20), Vector2(19, 3)), Color("#6a5039"), true)
+    draw_rect(Rect2(p + Vector2(26, -20), Vector2(19, 3)), Color("#6a5039"), true)
     _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
 
 func _draw_road() -> void:
