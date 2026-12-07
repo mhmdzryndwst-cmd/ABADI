@@ -101,7 +101,7 @@ jobs:
           missing = set(replacements) - seen
           if missing:
               raise SystemExit("Missing expected preset keys: " + repr(sorted(missing)))
-          preset.write_text("\\n".join(output) + "\\n")
+          preset.write_text(chr(10).join(output) + chr(10))
           print("Configured Android debug signing.")
           PY
           grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
