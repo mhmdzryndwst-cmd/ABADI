@@ -1215,9 +1215,9 @@ func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: 
     var height := 12.0 + float(stage) * 9.0 + growth_ratio * 5.0
     var sway := roundf(sin(anim_time * 1.35 + base.x * 0.035 + base.y * 0.025) * (1.0 + float(stage) * 0.45))
     var stem := Color("#456b38")
-    var leaf_dark := Color("#47763d")
-    var leaf_mid := Color("#6f9d49")
-    var leaf_light := Color("#a6c76b")
+    var leaf_dark := Color("#5b8b45")
+    var leaf_mid := Color("#8fbd5e")
+    var leaf_light := Color("#c5e887")
     var top := base + Vector2(sway, -height)
     draw_rect(Rect2(base + Vector2(-14, 4), Vector2(28, 5)), Color("#30271e", 0.24), true)
     # Main stems are deliberately drawn as chunky, square-ended pixels.
@@ -1456,7 +1456,7 @@ func _draw_truck() -> void:
             bed_length = 42.0
             width = 35.0
     draw_ellipse_safe(p + Vector2(0, 20), Vector2(39, 17), Color(0, 0, 0, 0.24))
-    draw_set_transform(p + Vector2(0, -7), truck_angle, Vector2.ONE)
+    draw_set_transform(p + Vector2(0, -7), truck_angle - 0.42, Vector2(1.38, 1.38))
     # Pixel-art wheels and chassis, drawn separately so each pickup has its own silhouette.
     var total := cab_length + bed_length
     var front_y := -total * 0.5
@@ -1975,10 +1975,13 @@ func _draw_hud() -> void:
     _text_left("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
     _hud_button(pause_button_rect, "توقف", Color("#594532"))
     if message_time > 0.0:
-        var message_rect := Rect2(470, 20, 650, 54)
-        draw_rect(message_rect, Color(0.035, 0.075, 0.06, 0.90), true)
-        draw_rect(message_rect, Color(0.78, 0.65, 0.39, 0.55), false, 1.0)
-        _text_left(message, Vector2(488, 53), 16, Color("#fff3d4"), 610)
+        var message_rect := Rect2(455, 18, 690, 66)
+        draw_rect(message_rect.grow(4), Color("#30271d", 0.72), true)
+        draw_rect(message_rect, Color("#172820", 0.96), true)
+        draw_rect(message_rect, Color("#d8b66d"), false, 2.0)
+        draw_rect(message_rect.grow(-5), Color("#8d7046", 0.72), false, 1.0)
+        draw_line(message_rect.position + Vector2(12, 9), message_rect.position + Vector2(message_rect.size.x - 12, 9), Color("#f1d89d", 0.25), 1.0)
+        _text_left(message, Vector2(475, 58), 17, Color("#fff5df"), 650)
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
     if chickens + cows > 0:
@@ -2545,7 +2548,9 @@ func _draw_touch_controls() -> void:
     _hud_button(tool_harvest_rect, "برداشت", Color("#80633d"), selected_tool == "harvest")
     _text_left("بذر: " + str(crop_catalog[selected_crop]["name"]), Vector2(590, 665), 15, Color("#fff0c8"), 150)
     _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
-    _hud_button(vehicle_toggle_rect, "سوار / پیاده", Color("#4b5961"))
+    if in_vehicle or player_pos.distance_to(truck_pos) <= 3.2:
+        var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
+        _hud_button(vehicle_toggle_rect, vehicle_prompt, Color("#4b5961"), true)
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
 
 func _text(s: String, p: Vector2, size: int, color: Color) -> void:
@@ -2646,7 +2651,7 @@ func _handle_game_pointer(pos: Vector2) -> void:
         selected_tool = "spray"
     elif tool_compost_rect.has_point(pos):
         selected_tool = "compost"
-    elif vehicle_toggle_rect.has_point(pos):
+    elif vehicle_toggle_rect.has_point(pos) and (in_vehicle or player_pos.distance_to(truck_pos) <= 3.2):
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
         if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
@@ -3148,12 +3153,17 @@ func _interact_vehicle() -> void:
 
 func _toggle_vehicle() -> void:
     if in_vehicle:
-        player_pos=truck_pos+Vector2(1.0,0.8)
-        in_vehicle=false
+        in_vehicle = false
+        player_pos = truck_pos + Vector2(1.2, 0.9)
+        truck_speed = 0.0
+        _save_game_silent()
         _say("از وانت پیاده شدی.")
-    elif player_pos.distance_to(truck_pos)<2.5:
-        in_vehicle=true
-        _say("سوار وانت شدی.")
+    elif player_pos.distance_to(truck_pos) <= 3.2:
+        player_pos = truck_pos
+        truck_speed = 0.0
+        in_vehicle = true
+        _save_game_silent()
+        _say("سوار وانت شدی؛ حالا با دسته حرکت کن.")
     else:
         _say("برای سوار شدن به وانت نزدیک شو.")
 
