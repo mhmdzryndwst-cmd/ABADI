@@ -1051,11 +1051,12 @@ func _run_tests() -> void:
     if not _expect(int(game.get("weather_state")) == 1, "The new day should apply its deterministic weather cycle"): return
 
     # Crop catalog prices, yields and seasonal compatibility.
+    game.set("day", 8) # Summer: corn and turnip are in season; wheat and pumpkin carry a scarcity premium.
     game.set("market_price", 125)
-    if not _expect(int(game.call("_crop_market_value", "wheat", 2)) == 250, "Wheat market value should scale from its catalog price"): return
-    if not _expect(int(game.call("_crop_market_value", "corn", 2)) == 330, "Corn market value should use its distinct catalog price"): return
-    if not _expect(int(game.call("_crop_market_value", "pumpkin", 2)) == 440, "Pumpkin market value should use its distinct catalog price"): return
-    if not _expect(int(game.call("_crop_market_value", "turnip", 2)) == 210, "Turnip market value should use its distinct catalog price"): return
+    if not _expect(int(game.call("_crop_market_value", "wheat", 2)) == 280, "Out-of-season wheat should include the scarcity premium"): return
+    if not _expect(int(game.call("_crop_market_value", "corn", 2)) == 330, "In-season corn should use its catalog price without a seasonal penalty"): return
+    if not _expect(int(game.call("_crop_market_value", "pumpkin", 2)) == 493, "Out-of-season pumpkin should include the scarcity premium"): return
+    if not _expect(int(game.call("_crop_market_value", "turnip", 2)) == 210, "In-season turnip should use its distinct catalog price"): return
     if not _expect((game.call("_crop_data", "wheat")["seasons"] as Array).has(0) and not (game.call("_crop_data", "wheat")["seasons"] as Array).has(1), "Wheat should be seasonally suited to spring and autumn only"): return
     if not _expect((game.call("_crop_data", "corn")["seasons"] as Array) == [1], "Corn should be a summer crop"): return
     if not _expect((game.call("_crop_data", "pumpkin")["seasons"] as Array) == [2], "Pumpkin should be an autumn crop"): return
