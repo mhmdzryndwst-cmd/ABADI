@@ -928,7 +928,7 @@ func _run_tests() -> void:
     game.set("owned_vehicles", [0])
     game.set("vehicle_index", 0)
     game.call("_buy_next_vehicle")
-    if not _expect((game.get("owned_vehicles") as Array).has(1) and int(game.get("vehicle_index")) == 1, "Buying the next pickup should unlock and select the Mazda 2000"): return
+    if not _expect((game.get("owned_vehicles") as Array).has(1) and int(game.get("vehicle_index")) == 1, "Buying the next pickup should unlock and select the Mazda 2000; owned=" + str(game.get("owned_vehicles")) + ", index=" + str(game.get("vehicle_index")) + ", money=" + str(game.get("money")) + ", in_vehicle=" + str(game.get("in_vehicle"))): return
     if not _expect(int(game.get("money")) == 182000, "Buying the next pickup should charge its exact listed price"): return
     game.call("_upgrade_vehicle")
     if not _expect(int(game.get("vehicle_engine_level")) == 1 and int(game.get("vehicle_capacity_level")) == 0, "First vehicle upgrade should improve the engine"): return
