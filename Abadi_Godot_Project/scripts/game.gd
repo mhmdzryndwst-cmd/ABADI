@@ -1217,6 +1217,7 @@ func _draw_world() -> void:
     _draw_buildings()
     _draw_shop_building()
     _draw_studio_billboard()
+    _draw_iran_flag()
     _draw_farm_facilities()
     _draw_decor()
     _draw_traffic()
@@ -3828,3 +3829,25 @@ func _draw_achievement_toast() -> void:
     draw_circle(rect.position + Vector2(38, 36), 19.0 + sin(anim_time * 8.0) * 2.0, Color("#d6ad4f", alpha))
     _text_left("دستاورد تکمیل شد", rect.position + Vector2(70, 29), 16, Color("#fff0c8", alpha), 320)
     _text_left(achievement_toast_title, rect.position + Vector2(70, 54), 17, Color("#d7e8c8", alpha), 320)
+
+
+func _draw_iran_flag() -> void:
+    var p := _world_point(Vector2(-0.4, 4.2)) + Vector2(0, -34)
+    var wind_strength := 4.0 if weather_state != 2 else 9.0
+    var wind := sin(anim_time * (1.8 if weather_state != 2 else 3.2)) * wind_strength
+    draw_rect(Rect2(p + Vector2(-2, 0), Vector2(4, 82)), Color("#6a5138"), true)
+    for band in range(3):
+        var y := float(band) * 12.0
+        var wave := sin(anim_time * 2.0 + float(band) * 0.6) * wind
+        var points := PackedVector2Array([
+            p + Vector2(2, y), p + Vector2(48 + wave, y + 3),
+            p + Vector2(46 + wave * 0.8, y + 12), p + Vector2(2, y + 12)
+        ])
+        var flag_color := Color("#239b56") if band == 0 else (Color.WHITE if band == 1 else Color("#da3333"))
+        draw_colored_polygon(points, flag_color)
+    # Small pixel-scale rendering of the official central emblem.
+    draw_circle(p + Vector2(25, 18), 4.0, Color("#d52b35"))
+    draw_line(p + Vector2(25, 12), p + Vector2(25, 24), Color("#d52b35"), 2.0)
+    draw_line(p + Vector2(20, 18), p + Vector2(30, 18), Color("#d52b35"), 2.0)
+    draw_line(p + Vector2(21, 13), p + Vector2(29, 23), Color("#d52b35"), 1.0)
+    draw_line(p + Vector2(29, 13), p + Vector2(21, 23), Color("#d52b35"), 1.0)
