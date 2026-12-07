@@ -11,7 +11,8 @@ const ATLAS_CELL := 64
 
 var player_pos := Vector2(0, 0)
 var player_speed := 3.4
-var money := 1200
+var money := 1200 # Coins
+var diamonds := 0
 var seeds := 12
 var selected_crop := 0
 var seed_stock := {"wheat":12, "corn":0, "pumpkin":0, "turnip":0}
@@ -109,13 +110,17 @@ var world_atlas: Texture2D
 var item_icons: Texture2D
 var shop_services_view := false
 var shop_animal_view := false
+var shop_clothing_view := false
+var character_gender := 0
+var outfit_index := 0
+var snow_cover := 0.0
 var intro_active := true
 var intro_phase := 0 # 0: studio logo, 1: cinematic transition, 2: game title
 var intro_time := 0.0
 var intro_prompt_visible := false
 
 # Main flow and future online-ready architecture (server is intentionally not connected yet).
-enum ScreenState { MAIN_MENU, PLAYING, SETTINGS, ABOUT, PAUSED }
+enum ScreenState { MAIN_MENU, CHARACTER_SELECT, PLAYING, SETTINGS, ABOUT, PAUSED }
 enum GamePanel { NONE, INVENTORY, SHOP, JOURNAL, MAP }
 var active_panel: int = GamePanel.NONE
 var screen_state: int = ScreenState.MAIN_MENU
@@ -169,6 +174,10 @@ var menu_continue_rect := Rect2(440, 380, 400, 64)
 var menu_settings_rect := Rect2(440, 460, 190, 58)
 var menu_about_rect := Rect2(650, 460, 190, 58)
 var menu_back_rect := Rect2(440, 570, 400, 56)
+var gender_male_rect := Rect2(350, 330, 250, 90)
+var gender_female_rect := Rect2(680, 330, 250, 90)
+var clothing_rect := Rect2(365, 510, 520, 36)
+var outfit_rects: Array[Rect2] = [Rect2(350, 270, 165, 130), Rect2(535, 270, 165, 130), Rect2(720, 270, 165, 130)]
 var setting_quality_rect := Rect2(340, 235, 600, 58)
 var setting_ui_rect := Rect2(340, 315, 600, 58)
 var pause_button_rect := Rect2(1160, 18, 100, 48)
@@ -221,7 +230,7 @@ var vehicles: Array[Dictionary] = [
     {"name":"مزدا ۲۰۰۰", "price":18000, "speed":4.0, "capacity":26, "fuel":90.0, "color":Color("#527e9b")},
     {"name":"نیسان زامیاد", "price":32000, "speed":3.2, "capacity":42, "fuel":110.0, "color":Color("#d5a33e")},
     {"name":"تویوتا هایلوکس", "price":65000, "speed":5.0, "capacity":30, "fuel":95.0, "color":Color("#557e4e")},
-    {"name":"GMC", "price":98000, "speed":4.2, "capacity":55, "fuel":130.0, "color":Color("#7e5350")}
+    {"name":"GMC", "price":0, "diamonds":12, "speed":4.2, "capacity":55, "fuel":130.0, "color":Color("#7e5350")}
 ]
 
 func _ready() -> void:
@@ -340,6 +349,10 @@ func _process(delta: float) -> void:
     # The in-game pause menu and its settings screen do not stop the farm clock.
     # Main menu / title / standalone settings screens still keep the simulation idle.
     var continue_world_time := screen_state == ScreenState.PLAYING or screen_state == ScreenState.PAUSED or (screen_state == ScreenState.SETTINGS and settings_return_state == ScreenState.PAUSED)
+    if _season_index() == 3:
+        snow_cover = clampf(snow_cover + delta * (0.012 if weather_state == 2 else 0.004), 0.0, 1.0)
+    else:
+        snow_cover = maxf(0.0, snow_cover - delta * 0.012)
     if not continue_world_time:
         queue_redraw()
         return
@@ -625,6 +638,13 @@ func _draw_menu_screen() -> void:
         _menu_button(menu_settings_rect, "تنظیمات", Color("#34483d"))
         _menu_button(menu_about_rect, "درباره بازی", Color("#34483d"))
         _center_text("از یک زمین کوچک تا آبادی رؤیایی تو", Vector2(0, 575), 18, Color("#c9bd9e"))
+    elif screen_state == ScreenState.CHARACTER_SELECT:
+        _center_text("شخصیتت را انتخاب کن", Vector2(0, 220), 40, Color("#f5d994"))
+        draw_rect(Rect2(350, 260, 580, 205), Color("#172b20", 0.94), true)
+        draw_rect(Rect2(350, 260, 580, 205), Color("#c7a45e"), false, 1.5)
+        _menu_button(gender_male_rect, "پسر", Color("#405b70"))
+        _menu_button(gender_female_rect, "دختر", Color("#81516a"))
+        _center_text("انتخابت در ذخیره بازی باقی می‌ماند.", Vector2(0, 520), 17, Color("#d8c8a7"))
     elif screen_state == ScreenState.SETTINGS:
         _center_text("تنظیمات بازی", Vector2(0, 175), 42, Color("#f5d994"))
         var quality_names := ["پایین", "متوسط", "بالا"]
@@ -672,6 +692,9 @@ func _start_new_game() -> void:
     # the previous save (including animal care timers and transient UI state).
     player_pos = Vector2.ZERO
     money = 1200
+    diamonds = 0
+    outfit_index = 0
+    snow_cover = 0.0
     seeds = 12
     seed_stock = {"wheat":12,"corn":0,"pumpkin":0,"turnip":0}
     selected_crop = 0
@@ -736,6 +759,8 @@ func _start_new_game() -> void:
     map_visible = false
     shop_open = false
     shop_services_view = false
+    shop_animal_view = false
+    shop_clothing_view = false
     active_panel = GamePanel.NONE
     farm_effects.clear()
     touch_move = Vector2.ZERO
@@ -764,10 +789,13 @@ func _start_new_game() -> void:
 
 func _handle_menu_input(pos: Vector2) -> void:
     if screen_state == ScreenState.MAIN_MENU:
-        if menu_start_rect.has_point(pos): _start_new_game()
+        if menu_start_rect.has_point(pos): screen_state = ScreenState.CHARACTER_SELECT
         elif menu_continue_rect.has_point(pos) and has_save: screen_state=ScreenState.PLAYING; _say("به مزرعه‌ات برگشتی.")
         elif menu_settings_rect.has_point(pos): settings_return_state=ScreenState.MAIN_MENU; screen_state=ScreenState.SETTINGS
         elif menu_about_rect.has_point(pos): screen_state=ScreenState.ABOUT
+    elif screen_state == ScreenState.CHARACTER_SELECT:
+        if gender_male_rect.has_point(pos): character_gender = 0; _start_new_game()
+        elif gender_female_rect.has_point(pos): character_gender = 1; _start_new_game()
     elif screen_state == ScreenState.SETTINGS:
         if setting_quality_rect.has_point(pos): settings_quality=(settings_quality+1)%3; _make_traffic(); _save_settings()
         elif setting_ui_rect.has_point(pos): _cycle_ui_scale()
@@ -1179,6 +1207,7 @@ func _draw_world() -> void:
     _draw_farm_effects()
     _draw_buildings()
     _draw_shop_building()
+    _draw_studio_billboard()
     _draw_farm_facilities()
     _draw_decor()
     _draw_traffic()
@@ -1187,6 +1216,7 @@ func _draw_world() -> void:
     _draw_truck()
     _draw_player()
     _draw_weather_effects()
+    _draw_snow_ground_cover()
     _draw_season_effects()
     _draw_day_night_overlay()
 
@@ -1727,6 +1757,55 @@ func _draw_shop_building() -> void:
     draw_rect(Rect2(p + Vector2(-32, -65), Vector2(64, 13)), Color("#d6b66e"), false, 1.0)
     _text("بقالی آبادی", p + Vector2(-28, -55), 11, Color("#fff0c8"))
 
+func _draw_studio_billboard() -> void:
+    var p := _world_point(Vector2(-2.2, 4.1))
+    draw_rect(Rect2(p + Vector2(-4, 4), Vector2(8, 58)), Color("#594632"), true)
+    draw_rect(Rect2(p + Vector2(-57, -43), Vector2(114, 48)), Color("#3d3027"), true)
+    draw_rect(Rect2(p + Vector2(-53, -39), Vector2(106, 40)), Color("#20382f"), true)
+    draw_rect(Rect2(p + Vector2(-53, -39), Vector2(106, 40)), Color("#d9b66d"), false, 2.0)
+    _text("ZARIN STUDIO", p + Vector2(-43, -15), 13, Color("#ffe4a0"))
+    draw_line(p + Vector2(-4, 8), p + Vector2(-4, 56), Color("#7d6244"), 5.0)
+
+
+func _draw_snow_ground_cover() -> void:
+    if snow_cover <= 0.01:
+        return
+    var view := get_viewport_rect().size
+    var snow_alpha := 0.10 + snow_cover * 0.38
+    for y in range(-10, 11):
+        for x in range(-14, 15):
+            var tile_center := _world_point(Vector2(x, y))
+            if tile_center.x < -90 or tile_center.x > view.x + 90 or tile_center.y < -60 or tile_center.y > view.y + 60:
+                continue
+            var points := PackedVector2Array([tile_center + Vector2(0, -TILE_H * 0.5), tile_center + Vector2(TILE_W * 0.5, 0), tile_center + Vector2(0, TILE_H * 0.5), tile_center + Vector2(-TILE_W * 0.5, 0)])
+            draw_colored_polygon(points, Color(0.83, 0.91, 0.96, snow_alpha))
+
+
+func _purchase_outfit(index: int) -> void:
+    if index < 0 or index > 2:
+        return
+    if outfit_index == index:
+        _say("این لباس همین حالا پوشیده شده است.")
+        return
+    if index > 0 and (money < 3 or diamonds < 1):
+        _say("برای این لباس به ۳ سکه و ۱ الماس نیاز داری.")
+        return
+    var previous_money := money
+    var previous_diamonds := diamonds
+    var previous_outfit := outfit_index
+    if index > 0:
+        money -= 3
+        diamonds -= 1
+    outfit_index = index
+    if _save_game_silent():
+        _say("لباس جدید انتخاب شد؛ ظاهر کاراکترت تغییر کرد.")
+    else:
+        money = previous_money
+        diamonds = previous_diamonds
+        outfit_index = previous_outfit
+        _say("ذخیره لباس ناموفق بود؛ خرید لغو شد.")
+
+
 func _draw_farm_facilities() -> void:
     # Small practical details make the farm feel worked-in without cluttering the starter fields.
     var tank := _world_point(Vector2(4.0, -0.8)) + Vector2(0, -4)
@@ -2076,8 +2155,10 @@ func _draw_player() -> void:
     draw_rect(Rect2(p + Vector2(-13, 25 + leg_left), Vector2(12, 5)), Color("#4b3428"), true)
     draw_rect(Rect2(p + Vector2(1, 25 + leg_right), Vector2(12, 5)), Color("#4b3428"), true)
     # Jacket, belt and sleeves, each with a one-pixel highlight.
-    draw_rect(Rect2(p + Vector2(-17, -4 + bob), Vector2(34, 24)), Color("#754d32"), true)
-    draw_rect(Rect2(p + Vector2(-14, -2 + bob), Vector2(28, 18)), Color("#a66d3f"), true)
+    var outfit_colors: Array[Color] = [Color("#a66d3f"), Color("#547c9d"), Color("#8d4b5c")]
+    var shirt_color := outfit_colors[clampi(outfit_index, 0, outfit_colors.size() - 1)]
+    draw_rect(Rect2(p + Vector2(-17, -4 + bob), Vector2(34, 24)), shirt_color.darkened(0.28), true)
+    draw_rect(Rect2(p + Vector2(-14, -2 + bob), Vector2(28, 18)), shirt_color, true)
     draw_rect(Rect2(p + Vector2(-19, -1 + bob), Vector2(7, 18)), Color("#bd8651"), true)
     draw_rect(Rect2(p + Vector2(12, -1 + bob), Vector2(7, 18)), Color("#bd8651"), true)
     draw_rect(Rect2(p + Vector2(-14, 14 + bob), Vector2(28, 4)), Color("#59412e"), true)
@@ -2086,9 +2167,13 @@ func _draw_player() -> void:
     # Neck, face, hair and the recognizable straw farmer hat.
     draw_rect(Rect2(p + Vector2(-6, -11 + bob), Vector2(12, 10)), Color("#c58b65"), true)
     draw_rect(Rect2(p + Vector2(-11, -27 + bob), Vector2(22, 18)), Color("#dca47b"), true)
-    draw_rect(Rect2(p + Vector2(-12, -28 + bob), Vector2(24, 7)), Color("#65442f"), true)
-    draw_rect(Rect2(p + Vector2(-12, -23 + bob), Vector2(5, 12)), Color("#65442f"), true)
-    draw_rect(Rect2(p + Vector2(7, -23 + bob), Vector2(5, 12)), Color("#65442f"), true)
+    var hair_color := Color("#65442f")
+    draw_rect(Rect2(p + Vector2(-12, -28 + bob), Vector2(24, 7)), hair_color, true)
+    draw_rect(Rect2(p + Vector2(-12, -23 + bob), Vector2(5, 12)), hair_color, true)
+    draw_rect(Rect2(p + Vector2(7, -23 + bob), Vector2(5, 12)), hair_color, true)
+    if character_gender == 1:
+        draw_rect(Rect2(p + Vector2(-13, -25 + bob), Vector2(4, 17)), Color("#4c3329"), true)
+        draw_rect(Rect2(p + Vector2(9, -25 + bob), Vector2(4, 17)), Color("#4c3329"), true)
     draw_rect(Rect2(p + Vector2(-7, -20 + bob), Vector2(3, 3)), Color("#382c27"), true)
     draw_rect(Rect2(p + Vector2(4, -20 + bob), Vector2(3, 3)), Color("#382c27"), true)
     draw_rect(Rect2(p + Vector2(-2, -15 + bob), Vector2(5, 3)), Color("#9c604e"), true)
@@ -2110,7 +2195,7 @@ func _draw_hud() -> void:
     draw_rect(Rect2(350, 29, 105, 45), Color("#263d30"), true)
     draw_rect(Rect2(350, 29, 105, 45), Color("#d8b66d"), false, 1.2)
     _text_left("%02d:00" % int(clock), Vector2(360, 61), 25, Color("#fff0c8"), 88)
-    _text_left("دارایی  %d   •   بذر  %d   •   محصول  %d" % [money, seeds, harvest], Vector2(36, 83), 16, Color.WHITE, 410)
+    _text_left("سکه %d   •   الماس %d   •   بذر %d   •   محصول %d" % [money, diamonds, seeds, harvest], Vector2(36, 83), 16, Color.WHITE, 410)
     _text_left("هوا  %s   •   مرغ %d   گاو %d   گوسفند %d" % [_weather_name(), chickens, cows, sheep], Vector2(36, 111), 14, Color("#d5e5cf"), 410)
     _hud_button(pause_button_rect, "تنظیمات", Color("#594532"))
     var farm_info := _farm_status()
@@ -2184,7 +2269,14 @@ func _draw_game_panel() -> void:
                 _text_left("× " + str(item["count"]), Vector2(r.position.x + 56, r.position.y + 46), 17, Color("#fff0c8"), 124)
             _text_left("محصولات برداشت‌شده در چهار خانه جداگانه نگهداری می‌شوند.", Vector2(365, 590), 11, Color("#b8c8b3"), 520)
         GamePanel.SHOP:
-            if shop_animal_view:
+            if shop_clothing_view:
+                _text_left("لباس‌فروشی آبادی | ظاهر کاراکترت را تغییر بده", Vector2(365, 225), 15, Color("#f0dba9"), 540)
+                var outfit_names := ["لباس کشاورزی", "لباس آبی", "لباس زرشکی"]
+                for outfit_i in range(outfit_rects.size()):
+                    var outfit_r := outfit_rects[outfit_i]
+                    _hud_button(outfit_r, outfit_names[outfit_i] + "\\n" + ("انتخاب‌شده" if outfit_index == outfit_i else ("رایگان" if outfit_i == 0 else "۳ سکه + ۱ الماس")), Color("#526c43") if outfit_index == outfit_i else Color("#65465a"))
+                _hud_button(shop_back_to_items_rect, "بازگشت به خدمات فروشگاه", Color("#526c43"))
+            elif shop_animal_view:
                 _text_left("دام موردنظرت را انتخاب کن؛ خرید از همین‌جا انجام می‌شود.", Vector2(365, 225), 14, Color("#d8d0bc"), 540)
                 _hud_button(shop_chicken_rect, "🐔 مرغ\n۲۵۰ تومان", Color("#526c43"))
                 _hud_button(shop_cow_rect, "🐄 گاو\n۹۰۰ تومان", Color("#526c43"))
@@ -2208,6 +2300,7 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_back_to_items_rect, "خدمات دیگر فروشگاه", Color("#526c43"))
             else:
                 _text_left("خدمات و توسعه‌های روستا", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
+                _text_left("سکه: %d    الماس: %d" % [money, diamonds], Vector2(680, 218), 14, Color("#f0d99f"), 230)
                 _hud_button(shop_supplies_rect, "کالاهای فروشگاه", Color("#526c43"))
                 _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
                 _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
@@ -2217,6 +2310,7 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
                 _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
                 _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
+                _hud_button(clothing_rect, "ورود به لباس‌فروشی", Color("#81516a"))
                 _hud_button(shop_back_to_items_rect, "بازگشت به بذر و لوازم", Color("#526c43"))
         GamePanel.JOURNAL:
             if show_help:
@@ -2383,7 +2477,13 @@ func _handle_panel_input(pos: Vector2) -> void:
         return
     match active_panel:
         GamePanel.SHOP:
-            if shop_animal_view:
+            if shop_clothing_view:
+                for outfit_i in range(outfit_rects.size()):
+                    if outfit_rects[outfit_i].has_point(pos):
+                        _purchase_outfit(outfit_i)
+                        return
+                if shop_back_to_items_rect.has_point(pos): shop_clothing_view = false
+            elif shop_animal_view:
                 if shop_chicken_rect.has_point(pos): _buy_animal("chicken")
                 elif shop_cow_rect.has_point(pos): _buy_animal("cow")
                 elif shop_sheep_rect.has_point(pos): _buy_animal("sheep")
@@ -2409,6 +2509,7 @@ func _handle_panel_input(pos: Vector2) -> void:
                 elif shop_refuel_rect.has_point(pos): _refuel()
                 elif shop_repair_rect.has_point(pos): _repair_vehicle()
                 elif shop_upgrade_rect.has_point(pos): _upgrade_vehicle()
+                elif clothing_rect.has_point(pos): shop_clothing_view = true; shop_animal_view = false
         GamePanel.JOURNAL:
             if journal_reward_rect.has_point(pos): _claim_daily_reward()
             elif journal_order_rect.has_point(pos): _deliver_order()
@@ -2697,7 +2798,7 @@ func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
 func _draw_touch_controls() -> void:
     if active_panel != GamePanel.NONE:
         _hud_button(bag_button_rect, "کوله‌پشتی", Color("#465b48"), active_panel == GamePanel.INVENTORY)
-            return
+        return
     draw_circle(joystick_center, 59, Color(0.035, 0.07, 0.06, 0.42))
     draw_circle(joystick_center, 48, Color(0.74, 0.82, 0.68, 0.12))
     draw_circle(joystick_center + touch_move * 30.0, 23, Color(0.92, 0.93, 0.82, 0.78))
@@ -3341,9 +3442,12 @@ func _buy_next_vehicle() -> void:
             break
     if next<0: _say("همه خودروها را خریده‌ای."); return
     var price := int(vehicles[next]["price"])
-    if money<price: _say("برای خرید %s پول کافی نداری." % vehicles[next]["name"]); return
+    var diamond_cost := int(vehicles[next].get("diamonds", 0))
+    if money < price or diamonds < diamond_cost:
+        _say("برای خرید %s به %d سکه و %d الماس نیاز داری." % [vehicles[next]["name"], price, diamond_cost]); return
     var previous := _vehicle_transaction_snapshot()
     money -= price
+    diamonds -= diamond_cost
     owned_vehicles.append(next)
     vehicle_index = next
     fuel = float(vehicles[next]["fuel"])
@@ -3493,7 +3597,7 @@ func _save_game_silent() -> bool:
         "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"sheep":sheep,"eggs":eggs,"milk":milk,"wool":wool,
@@ -3524,7 +3628,7 @@ func _save_game() -> void:
         "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
@@ -3572,7 +3676,7 @@ func _load_game() -> void:
         has_save = false
         _say("این ذخیره متعلق به نسخه جدیدتری است؛ برای جلوگیری از آسیب، بارگذاری انجام نشد.")
         return
-    money=maxi(0,int(parsed.get("money",money))); seeds=maxi(0,int(parsed.get("seeds",seeds)))
+    money=maxi(0,int(parsed.get("money",money))); diamonds=maxi(0,int(parsed.get("diamonds",0))); character_gender=clampi(int(parsed.get("character_gender",0)),0,1); outfit_index=clampi(int(parsed.get("outfit_index",0)),0,2); snow_cover=clampf(float(parsed.get("snow_cover",0.0)),0.0,1.0); seeds=maxi(0,int(parsed.get("seeds",seeds)))
     harvest=maxi(0,int(parsed.get("harvest",harvest))); fuel=maxf(0.0,float(parsed.get("fuel",fuel)))
     day=maxi(1,int(parsed.get("day",day))); clock=clampf(float(parsed.get("clock",clock)),6.0,20.0)
     player_pos=Vector2(float(parsed.get("player_x",0)),float(parsed.get("player_y",0)))
