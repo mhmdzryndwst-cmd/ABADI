@@ -85,8 +85,10 @@ var watered: Array[bool] = []
 
 var chickens := 0
 var cows := 0
+var sheep := 0
 var eggs := 0
 var milk := 0
+var wool := 0
 var animal_timer := 0.0
 var animal_happiness := 55
 var animals_petted_today := false
@@ -121,7 +123,7 @@ var settings_quality := 2 # 0 low, 1 medium, 2 high
 var settings_ui_scale := 1.0
 var auto_save_timer := 0.0
 var save_revision := 1
-var save_schema_version := 11
+var save_schema_version := 12
 var last_save_time := ""
 var buildings_owned: Array[String] = []
 var order_index := 0
@@ -1745,6 +1747,8 @@ func _draw_animals() -> void:
         _draw_livestock_pen(Vector2(-5.0, -4.0), Color("#b58a58"), "مرغداری")
     if cows > 0:
         _draw_livestock_pen(Vector2(-5.0, -6.8), Color("#9c7951"), "گاوداری")
+    if sheep > 0:
+        _draw_livestock_pen(Vector2(-9.0, -6.8), Color("#b58a58"), "گوسفندداری")
     for i in range(chickens):
         var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
         var bob := roundf(animal_bob * (0.5 + float(i % 3) * 0.2))
@@ -1760,6 +1764,24 @@ func _draw_animals() -> void:
         draw_rect(Rect2(p + Vector2(9, -17 + peck), Vector2(4, 5)), Color("#bd5142"), true)
         draw_rect(Rect2(p + Vector2(19, -8 + peck), Vector2(6, 4)), Color("#e4a449"), true)
         draw_rect(Rect2(p + Vector2(16, -10 + peck), Vector2(2, 2)), Color("#342d27"), true)
+    for i in range(sheep):
+        var p := _world_point(Vector2(-9.0 + float(i % 3) * 0.55, -6.8 + float(i / 3) * 0.45))
+        p.y += roundf(animal_bob * 0.25)
+        var wool_bob := roundf(sin(anim_time * 1.8 + float(i)) * 1.0)
+        draw_rect(Rect2(p + Vector2(-24, 19), Vector2(48, 7)), Color("#2c3928", 0.20), true)
+        for leg in range(4):
+            var lx := -16.0 + float(leg % 2) * 22.0
+            var ly := 11.0 + float(int(leg / 2)) * 9.0
+            draw_rect(Rect2(p + Vector2(lx, ly), Vector2(6, 12)), Color("#4b4039"), true)
+            draw_rect(Rect2(p + Vector2(lx - 1, ly + 9), Vector2(8, 4)), Color("#3a302b"), true)
+        draw_circle(p + Vector2(-15, 0 + wool_bob), 12, Color("#f4efe2"))
+        draw_circle(p + Vector2(-4, -7 + wool_bob), 13, Color("#fff9eb"))
+        draw_circle(p + Vector2(9, -5 + wool_bob), 13, Color("#eee8d9"))
+        draw_circle(p + Vector2(17, 3 + wool_bob), 10, Color("#f7f1e5"))
+        draw_rect(Rect2(p + Vector2(15, -12 + wool_bob), Vector2(17, 22)), Color("#eee7d9"), true)
+        draw_rect(Rect2(p + Vector2(24, -6 + wool_bob), Vector2(14, 14)), Color("#c99b7d"), true)
+        draw_rect(Rect2(p + Vector2(34, -2 + wool_bob), Vector2(4, 4)), Color("#332c29"), true)
+        draw_rect(Rect2(p + Vector2(25, -16 + wool_bob), Vector2(7, 5)), Color("#c8b7a3"), true)
     for i in range(cows):
         var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -6.8 + float(i / 3) * 0.5))
         var bob := roundf(animal_bob * 0.35)
@@ -1831,27 +1853,31 @@ func _draw_villager() -> void:
 
 
 func _produce_animal_goods() -> bool:
-    var animals := chickens + cows
+    var animals := chickens + cows + sheep
     if animals <= 0:
         return true
     var ration: Dictionary = _allocate_animal_feed(feed)
     var fed_chickens := int(ration["chickens"])
     var fed_cows := int(ration["cows"])
-    var fed_animals := fed_chickens + fed_cows
+    var fed_sheep := int(ration["sheep"])
+    var fed_animals := fed_chickens + fed_cows + fed_sheep
     if fed_animals <= 0:
         _say("خوراک دام تمام شده است؛ برای تولید دوباره خوراک تهیه کن.")
         return true
     var previous_feed := feed
     var previous_eggs := eggs
     var previous_milk := milk
+    var previous_wool := wool
     feed -= fed_animals
     var care_bonus := 1.0 + float(animal_happiness) / 100.0 * 0.25
     eggs += int(round(float(fed_chickens) * care_bonus))
     milk += int(round(float(fed_cows) * care_bonus))
+    wool += int(round(float(fed_sheep) * care_bonus))
     if not _save_game_silent():
         feed = previous_feed
         eggs = previous_eggs
         milk = previous_milk
+        wool = previous_wool
         _say("ذخیره تولید دام ناموفق بود؛ خوراک و محصولات به حالت قبل برگشت.")
         return false
     if fed_animals == animals:
@@ -1862,27 +1888,39 @@ func _produce_animal_goods() -> bool:
 
 
 func _allocate_animal_feed(available_feed: int) -> Dictionary:
-    var animal_total := chickens + cows
+    var animal_total := chickens + cows + sheep
     if animal_total <= 0 or available_feed <= 0:
-        return {"chickens":0, "cows":0}
+        return {"chickens":0, "cows":0, "sheep":0}
     var ration_total := mini(available_feed, animal_total)
-    var chicken_exact := float(ration_total * chickens) / float(animal_total)
-    var cow_exact := float(ration_total * cows) / float(animal_total)
-    var chicken_fed := mini(chickens, int(floor(chicken_exact)))
-    var cow_fed := mini(cows, int(floor(cow_exact)))
-    var remaining := ration_total - chicken_fed - cow_fed
-    if remaining > 0:
-        var chicken_remainder := chicken_exact - float(chicken_fed)
-        var cow_remainder := cow_exact - float(cow_fed)
-        if chicken_fed < chickens and (cow_fed >= cows or chicken_remainder >= cow_remainder):
-            chicken_fed += 1
-        elif cow_fed < cows:
-            cow_fed += 1
-    return {"chickens":chicken_fed, "cows":cow_fed}
+    var chicken_fed := 0
+    var cow_fed := 0
+    var sheep_fed := 0
+    for ration_index in range(ration_total):
+        var best_ratio := 2.0
+        var best_kind := ""
+        if chickens > chicken_fed:
+            var chicken_ratio := float(chicken_fed) / float(chickens)
+            if chicken_ratio < best_ratio:
+                best_ratio = chicken_ratio
+                best_kind = "chicken"
+        if cows > cow_fed:
+            var cow_ratio := float(cow_fed) / float(cows)
+            if cow_ratio < best_ratio:
+                best_ratio = cow_ratio
+                best_kind = "cow"
+        if sheep > sheep_fed:
+            var sheep_ratio := float(sheep_fed) / float(sheep)
+            if sheep_ratio < best_ratio:
+                best_kind = "sheep"
+        match best_kind:
+            "chicken": chicken_fed += 1
+            "cow": cow_fed += 1
+            "sheep": sheep_fed += 1
+    return {"chickens":chicken_fed, "cows":cow_fed, "sheep":sheep_fed}
 
 func _care_for_animals() -> void:
-    if chickens + cows <= 0:
-        _say("هنوز دامی نداری؛ از فروشگاه روستا مرغ یا گاو بخر.")
+    if chickens + cows + sheep <= 0:
+        _say("هنوز دامی نداری؛ از فروشگاه روستا مرغ، گاو یا گوسفند بخر.")
         return
     if animals_petted_today:
         _say("امروز به دام‌ها رسیدگی کرده‌ای؛ فردا دوباره به دیدنشان بیا.")
@@ -1981,7 +2019,7 @@ func _draw_hud() -> void:
     _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 49), 19, Color("#f5dfaa"), 390)
     _text_left("ساعت %02d:00" % int(clock), Vector2(36, 70), 15, Color("#d9c9a7"), 390)
     _text_left("دارایی: %d   بذر گندم: %d   محصول: %d" % [money, seeds, harvest], Vector2(36, 80), 17, Color.WHITE, 390)
-    _text_left("هوا: %s   مرغ: %d   گاو: %d" % [_weather_name(), chickens, cows], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
+    _text_left("هوا: %s   مرغ: %d   گاو: %d   گوسفند: %d" % [_weather_name(), chickens, cows, sheep], Vector2(36, 107), 15, Color("#d5e5cf"), 390)
     _hud_button(pause_button_rect, "توقف", Color("#594532"))
     if message_time > 0.0:
         var message_rect := Rect2(455, 18, 690, 66)
@@ -1993,7 +2031,7 @@ func _draw_hud() -> void:
         _text_left(message, Vector2(475, 58), 17, Color("#fff5df"), 650)
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
-    if chickens + cows > 0:
+    if chickens + cows + sheep > 0:
         _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(470, 135), 15, Color("#c4e7a4"), 250)
     var farm_info := _farm_status()
     draw_rect(Rect2(470, 174, 340, 66), Color(0.035, 0.075, 0.06, 0.78), true)
@@ -2125,6 +2163,7 @@ func _inventory_items() -> Array[Dictionary]:
     items.append_array([
         {"name":"تخم‌مرغ", "count":eggs, "kind":"egg", "id":"egg"},
         {"name":"شیر", "count":milk, "kind":"milk", "id":"milk"},
+        {"name":"پشم", "count":wool, "kind":"crop", "id":"wool"},
         {"name":"خوراک دام", "count":feed, "kind":"feed", "id":"feed"},
         {"name":"کود", "count":fertilizer, "kind":"fertilizer", "id":"fertilizer"},
         {"name":"سم دفع آفت", "count":pesticide, "kind":"pesticide", "id":"pesticide"},
@@ -2194,6 +2233,7 @@ func _draw_item_icon(item_id: String, kind: String, center: Vector2, size: Vecto
             "feed": icon_index = 7
             "egg": icon_index = 8
             "milk": icon_index = 9
+            "wool": icon_index = 10
             "crop": icon_index = 10
             "money": icon_index = 11
         var source := Rect2(Vector2((icon_index % 4) * 128, int(icon_index / 4) * 128), Vector2(128, 128))
@@ -3059,8 +3099,11 @@ func _buy_animal() -> void:
     elif _near(player_pos,Vector2(-5,-6),3.0):
         animal_kind = "cow"
         price = 900
+    elif _near(player_pos,Vector2(-9,-7),3.0):
+        animal_kind = "sheep"
+        price = 650
     else:
-        _say("کنار مرغداری یا گاوداری باش و پول کافی داشته باش.")
+        _say("برای خرید مرغ، گاو یا گوسفند کنار جایگاه همان دام برو.")
         return
     if money < price:
         _say("برای خرید این دام پول کافی نداری.")
@@ -3069,19 +3112,25 @@ func _buy_animal() -> void:
     money -= price
     if animal_kind == "chicken":
         chickens += 1
-    else:
+    elif animal_kind == "cow":
         cows += 1
+    else:
+        sheep += 1
     if _save_game_silent():
         if animal_kind == "chicken":
             _say("یک مرغ خریدی؛ هر ۳۵ ثانیه تخم‌مرغ تولید می‌کند.")
-        else:
+        elif animal_kind == "cow":
             _say("یک گاو خریدی؛ هر ۳۵ ثانیه شیر تولید می‌کند.")
+        else:
+            _say("یک گوسفند خریدی؛ با خوراک کافی پشم تولید می‌کند.")
     else:
         money = previous_money
         if animal_kind == "chicken":
             chickens -= 1
-        else:
+        elif animal_kind == "cow":
             cows -= 1
+        else:
+            sheep -= 1
         _say("ذخیره خرید دام ناموفق بود؛ پولت برگشت.")
 
 
@@ -3267,7 +3316,7 @@ func _save_game_silent() -> bool:
         "money":money,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
-        "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
+        "watered":watered,"chickens":chickens,"cows":cows,"sheep":sheep,"eggs":eggs,"milk":milk,"wool":wool,
         "cargo":cargo,"carried_eggs":carried_eggs,"carried_milk":carried_milk,
         "land_level":land_level,"vehicle_index":vehicle_index,"owned_vehicles":owned_vehicles,
         "vehicle_damage":vehicle_damage,"feed":feed,"animal_happiness":animal_happiness,"animals_petted_today":animals_petted_today,"daily_goal":daily_goal,
@@ -3349,8 +3398,8 @@ func _load_game() -> void:
     player_pos=Vector2(float(parsed.get("player_x",0)),float(parsed.get("player_y",0)))
     truck_pos=Vector2(float(parsed.get("truck_x",3)),float(parsed.get("truck_y",2)))
     truck_angle=float(parsed.get("truck_angle",0.0)); in_vehicle=bool(parsed.get("in_vehicle",false))
-    chickens=maxi(0,int(parsed.get("chickens",0))); cows=maxi(0,int(parsed.get("cows",0)))
-    eggs=maxi(0,int(parsed.get("eggs",0))); milk=maxi(0,int(parsed.get("milk",0)))
+    chickens=maxi(0,int(parsed.get("chickens",0))); cows=maxi(0,int(parsed.get("cows",0))); sheep=maxi(0,int(parsed.get("sheep",0)))
+    eggs=maxi(0,int(parsed.get("eggs",0))); milk=maxi(0,int(parsed.get("milk",0))); wool=maxi(0,int(parsed.get("wool",0)))
     cargo=maxi(0,int(parsed.get("cargo",0))); carried_eggs=maxi(0,int(parsed.get("carried_eggs",0)))
     carried_milk=maxi(0,int(parsed.get("carried_milk",0))); land_level=clampi(int(parsed.get("land_level",0)),0,2)
     vehicle_index=_safe_vehicle_index(int(parsed.get("vehicle_index",0))); vehicle_damage=clampf(float(parsed.get("vehicle_damage",0.0)),0.0,100.0)
