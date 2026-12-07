@@ -333,9 +333,13 @@ func _process(delta: float) -> void:
             intro_prompt_visible = true
         queue_redraw()
         return
-    if screen_state != ScreenState.PLAYING:
+    # The in-game pause menu and its settings screen do not stop the farm clock.
+    # Main menu / title / standalone settings screens still keep the simulation idle.
+    var continue_world_time := screen_state == ScreenState.PLAYING or screen_state == ScreenState.PAUSED or (screen_state == ScreenState.SETTINGS and settings_return_state == ScreenState.PAUSED)
+    if not continue_world_time:
         queue_redraw()
         return
+    var gameplay_controls_enabled := screen_state == ScreenState.PLAYING
     _check_achievements()
     auto_save_timer += delta
     if auto_save_timer >= 45.0:
@@ -370,14 +374,16 @@ func _process(delta: float) -> void:
             _on_season_changed()
         _advance_crop_health()
 
-    var move := Vector2(
-        Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
-        Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
-    )
-    if touch_move.length() > 0.12:
-        move = touch_move
-    if move.length() > 1.0:
-        move = move.normalized()
+    var move := Vector2.ZERO
+    if gameplay_controls_enabled:
+        move = Vector2(
+            Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+            Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
+        )
+        if touch_move.length() > 0.12:
+            move = touch_move
+        if move.length() > 1.0:
+            move = move.normalized()
 
     if in_vehicle:
         if fuel > 0.0 and move.length() > 0.05:
