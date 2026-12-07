@@ -3293,9 +3293,11 @@ func _load_game() -> void:
                 continue
             var raw_x: Variant = record.get("x", null)
             var raw_y: Variant = record.get("y", null)
-            # Coordinates are serialized as integers. Do not coerce malformed
-            # strings/floats to (0, 0), which could overwrite a real farm plot.
-            if typeof(raw_x) != TYPE_INT or typeof(raw_y) != TYPE_INT:
+            # JSON numeric values may be decoded as ints or floats. Accept
+            # only whole-number coordinates; reject strings and fractional cells.
+            if (typeof(raw_x) != TYPE_INT and typeof(raw_x) != TYPE_FLOAT) or (typeof(raw_y) != TYPE_INT and typeof(raw_y) != TYPE_FLOAT):
+                continue
+            if not is_equal_approx(float(raw_x), roundf(float(raw_x))) or not is_equal_approx(float(raw_y), roundf(float(raw_y))):
                 continue
             var cell := Vector2i(int(raw_x), int(raw_y))
             var idx := crop_cells.find(cell)
