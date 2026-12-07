@@ -1184,7 +1184,53 @@ func _run_tests() -> void:
     if not _expect(int(game.get("daily_goal")) == 3500, "The next day's sales goal should increase by five hundred"): return
     if not _expect(int(game.get("weather_state")) == 1, "Day rollover should select the deterministic weather for the new day"): return
 
-    print("ABADI interaction, animal-care, seasons, crop economy, farm-status, typed inventory, atomic trade, save recovery, schema protection, new-game reset and vehicle, shop, crop-health and animal-cargo regression tests plus greenhouse and daily-cycle regression tests plus menu-navigation and joystick tests passed.")
+    # House progression, warehouse transactions, seasonal prices and animated sleep.
+    game.set("screen_state", 1)
+    game.set("house_level", 1)
+    game.set("money", 100000)
+    game.set("diamonds", 20)
+    game.set("player_pos", Vector2(-4, -2))
+    game.call("_handle_game_pointer", (game.get("action_button_rect") as Rect2).get_center())
+    if not _expect(int(game.get("active_panel")) == 5, "Near-house action should open the house panel"): return
+    game.call("_handle_panel_input", (game.get("house_enter_rect") as Rect2).get_center())
+    if not _expect(bool(game.get("house_inside")), "House panel entry button should enter the interior"): return
+    game.set("house_inside", false)
+    game.set("active_panel", 0)
+    game.call("_upgrade_house")
+    if not _expect(int(game.get("house_level")) == 2, "First house upgrade should reach level two"): return
+    game.call("_upgrade_house")
+    if not _expect(int(game.get("house_level")) == 3, "Second house upgrade should reach level three"): return
+    game.set("player_pos", Vector2(3, -2))
+    game.call("_handle_game_pointer", (game.get("action_button_rect") as Rect2).get_center())
+    if not _expect(int(game.get("active_panel")) == 6, "Warehouse should unlock and open only after house level three"): return
+    game.set("harvest_stock", {"wheat":8,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("harvest", 8)
+    game.set("warehouse_stock", {"wheat":0,"corn":0,"pumpkin":0,"turnip":0})
+    game.call("_warehouse_deposit", "wheat")
+    if not _expect(int((game.get("warehouse_stock") as Dictionary)["wheat"]) == 8 and int(game.get("harvest")) == 0, "Depositing produce should transfer stock from backpack into warehouse"): return
+    game.call("_warehouse_withdraw", "wheat")
+    if not _expect(int((game.get("warehouse_stock") as Dictionary)["wheat"]) == 0 and int(game.get("harvest")) == 8, "Withdrawing produce should return stock to the backpack"): return
+    game.set("day", 1)
+    var spring_price := int(game.call("_crop_market_value", "wheat", 1))
+    game.set("day", 22)
+    var winter_price := int(game.call("_crop_market_value", "wheat", 1))
+    if not _expect(winter_price > spring_price, "Stored wheat should have a higher market value in winter than spring"): return
+    game.set("day", 21)
+    game.set("clock", 15.0)
+    game.set("house_inside", true)
+    game.set("sleeping", false)
+    game.call("_sleep_until_morning")
+    if not _expect(bool(game.get("sleeping")) and int(game.get("day")) == 21, "Sleep should animate before advancing the day"): return
+    game.call("_process", 2.0)
+    if not _expect(not bool(game.get("sleeping")) and not bool(game.get("house_inside")), "Sleep animation should finish and wake the player outside the interior"): return
+    if not _expect(int(game.get("day")) == 22 and is_equal_approx(float(game.get("clock")), 8.0), "Waking should advance one day and set the clock to exactly 08:00"): return
+    var final_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
+    if not _expect(final_save_file != null, "House and warehouse actions should persist a save file"): return
+    var final_save = JSON.parse_string(final_save_file.get_as_text())
+    final_save_file.close()
+    if not _expect(int(final_save.get("house_level", 0)) == 3 and int(final_save.get("warehouse_level", 0)) == 1 and int(final_save["warehouse_stock"].get("wheat", -1)) == 0, "House level and warehouse stock should persist in the save"): return
+
+    print("ABADI regression tests passed: existing gameplay plus house progression, warehouse stock transfers, seasonal crop prices, sleep animation, day rollover and persistence.")
     quit(0)
 
 
