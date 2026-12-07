@@ -1122,59 +1122,60 @@ func _draw_farm() -> void:
 
 
 func _draw_crop_plant(base: Vector2, crop_id: String, stage: int, growth_ratio: float) -> void:
-    var height := 13.0 + float(stage) * 9.0 + growth_ratio * 5.0
-    var sway := sin(anim_time * 1.65 + base.x * 0.035 + base.y * 0.025) * (1.0 + float(stage) * 0.38)
+    # Crisp hand-built pixel clusters: crop silhouettes stay readable at phone scale.
+    var height := 12.0 + float(stage) * 9.0 + growth_ratio * 5.0
+    var sway := roundf(sin(anim_time * 1.35 + base.x * 0.035 + base.y * 0.025) * (1.0 + float(stage) * 0.45))
+    var stem := Color("#456b38")
+    var leaf_dark := Color("#47763d")
+    var leaf_mid := Color("#6f9d49")
+    var leaf_light := Color("#a6c76b")
     var top := base + Vector2(sway, -height)
-    draw_ellipse_safe(base + Vector2(0, 5), Vector2(19, 5), Color(0.10, 0.12, 0.07, 0.24))
-    var stem := Color("#547c3c")
-    var leaf := Color("#78a94e")
-    var leaf_light := Color("#a5c96a")
+    draw_rect(Rect2(base + Vector2(-14, 4), Vector2(28, 5)), Color("#30271e", 0.24), true)
+    # Main stems are deliberately drawn as chunky, square-ended pixels.
     match crop_id:
         "wheat":
             for stalk in range(3):
-                var offset := float(stalk - 1) * 7.0
+                var sx := float(stalk - 1) * 7.0
                 var lean := float(stalk - 1) * 3.0
-                draw_line(base + Vector2(offset, 2), top + Vector2(lean, 0), stem, 2.2, true)
-                _draw_crop_leaf(base + Vector2(offset * 0.7 + sway * 0.35, -height * 0.38), -2.55 + float(stalk) * 0.18 + sway * 0.012, 12.0, leaf)
-                _draw_crop_leaf(base + Vector2(offset * 0.7 + sway * 0.65, -height * 0.62), -0.55 + float(stalk) * 0.12 + sway * 0.014, 11.0, leaf_light)
-                if stage >= 2:
-                    for grain in range(4):
-                        var grain_pos := top + Vector2(lean + float(grain % 2) * 3.0 - 1.5, 5.0 + float(grain) * 3.0)
-                        draw_circle(grain_pos, 2.1, Color("#d8b45a"))
+                draw_line(base + Vector2(sx, 2), top + Vector2(lean, 0), stem, 4.0, false)
+                draw_rect(Rect2(top + Vector2(lean - 3, 1 + float(stalk % 2) * 3), Vector2(6, 5)), Color("#d1a64d") if stage >= 2 else leaf_mid, true)
+                draw_rect(Rect2(top + Vector2(lean - 2, -4), Vector2(4, 5)), Color("#e6c66b") if stage >= 2 else leaf_light, true)
+                draw_rect(Rect2(base + Vector2(sx - 10, -height * 0.42), Vector2(10, 5)), leaf_mid, true)
+                draw_rect(Rect2(base + Vector2(sx + 1, -height * 0.62), Vector2(9, 5)), leaf_light, true)
         "corn":
-            draw_line(base + Vector2(0, 2), top, stem, 4.0, true)
-            _draw_crop_leaf(base + Vector2(-1 + sway * 0.35, -height * 0.35), -2.75 + sway * 0.012, 23.0, leaf)
-            _draw_crop_leaf(base + Vector2(1 + sway * 0.65, -height * 0.55), -0.35 + sway * 0.014, 25.0, leaf_light)
-            _draw_crop_leaf(base + Vector2(sway * 0.5, -height * 0.72), -2.25 + sway * 0.01, 17.0, leaf)
+            draw_rect(Rect2(base + Vector2(-3 + sway, -height), Vector2(7, height + 3)), stem, true)
+            draw_rect(Rect2(base + Vector2(-17 + sway, -height * 0.55), Vector2(18, 6)), leaf_mid, true)
+            draw_rect(Rect2(base + Vector2(1 + sway, -height * 0.72), Vector2(19, 6)), leaf_light, true)
+            draw_rect(Rect2(base + Vector2(-12 + sway, -height * 0.30), Vector2(14, 5)), leaf_dark, true)
             if stage >= 2:
-                var cob := Rect2(base + Vector2(4, -height * 0.62), Vector2(8, 19))
-                draw_rect(cob, Color("#e8c34f"), true)
-                draw_line(cob.position + Vector2(2, 3), cob.position + Vector2(2, 16), Color("#fff0a0"), 1.2)
-                draw_line(cob.position + Vector2(6, 3), cob.position + Vector2(6, 16), Color("#bd8e35"), 1.0)
+                draw_rect(Rect2(base + Vector2(5, -height * 0.62), Vector2(9, 20)), Color("#b98532"), true)
+                draw_rect(Rect2(base + Vector2(7, -height * 0.62), Vector2(5, 17)), Color("#efc84f"), true)
+                for kernel in range(3):
+                    draw_rect(Rect2(base + Vector2(8, -height * 0.55 + float(kernel) * 5), Vector2(3, 3)), Color("#ffe28a"), true)
         "pumpkin":
-            draw_line(base + Vector2(-13, 1), base + Vector2(13, -3), stem, 2.8, true)
-            _draw_crop_leaf(base + Vector2(-8 + sway * 0.4, -height * 0.42), -2.8 + sway * 0.012, 19.0, leaf)
-            _draw_crop_leaf(base + Vector2(8 + sway * 0.65, -height * 0.52), -0.25 + sway * 0.014, 21.0, leaf_light)
+            draw_rect(Rect2(base + Vector2(-14, -5), Vector2(28, 6)), stem, true)
+            draw_rect(Rect2(base + Vector2(-17 + sway, -height * 0.55), Vector2(15, 6)), leaf_mid, true)
+            draw_rect(Rect2(base + Vector2(3 + sway, -height * 0.62), Vector2(16, 6)), leaf_light, true)
             if stage >= 3:
-                var fruit := base + Vector2(0, -12)
-                draw_circle(fruit, 11.0, Color("#e78b35"))
-                draw_circle(fruit + Vector2(-5, 0), 7.0, Color("#f3a448"))
-                draw_circle(fruit + Vector2(5, 0), 7.0, Color("#d8752b"))
-                draw_line(fruit + Vector2(0, -10), fruit + Vector2(1, -15), stem, 3.0, true)
+                var fruit := base + Vector2(0, -13)
+                draw_rect(Rect2(fruit + Vector2(-10, -5), Vector2(20, 15)), Color("#c96b2d"), true)
+                draw_rect(Rect2(fruit + Vector2(-6, -9), Vector2(12, 4)), Color("#ed963b"), true)
+                draw_rect(Rect2(fruit + Vector2(-5, -4), Vector2(5, 12)), Color("#f5ad4e"), true)
+                draw_rect(Rect2(fruit + Vector2(3, -3), Vector2(5, 10)), Color("#b95827"), true)
+                draw_rect(Rect2(fruit + Vector2(-1, -11), Vector2(4, 5)), stem, true)
         "turnip":
-            draw_line(base + Vector2(0, 1), top, stem, 2.8, true)
-            _draw_crop_leaf(base + Vector2(-1 + sway * 0.35, -height * 0.35), -2.7 + sway * 0.012, 18.0, leaf)
-            _draw_crop_leaf(base + Vector2(1 + sway * 0.65, -height * 0.48), -0.4 + sway * 0.014, 20.0, leaf_light)
-            _draw_crop_leaf(base + Vector2(sway * 0.5, -height * 0.65), -1.7 + sway * 0.01, 17.0, leaf)
+            draw_rect(Rect2(base + Vector2(-2 + sway, -height), Vector2(5, height + 4)), stem, true)
+            draw_rect(Rect2(base + Vector2(-15 + sway, -height * 0.60), Vector2(14, 6)), leaf_mid, true)
+            draw_rect(Rect2(base + Vector2(1 + sway, -height * 0.70), Vector2(15, 6)), leaf_light, true)
+            draw_rect(Rect2(base + Vector2(-7 + sway, -height * 0.88), Vector2(14, 6)), leaf_mid, true)
             if stage >= 3:
-                draw_circle(base + Vector2(0, -4), 9.0, Color("#e6d9e8"))
-                draw_circle(base + Vector2(-2, -7), 5.0, Color("#f4eaf0"))
-                draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 3), base + Vector2(3, 3), base + Vector2(0, 12)]), Color("#d8c6dc"))
+                draw_rect(Rect2(base + Vector2(-8, -8), Vector2(16, 12)), Color("#d7c4d9"), true)
+                draw_rect(Rect2(base + Vector2(-5, -11), Vector2(10, 5)), Color("#f2e7ef"), true)
+                draw_rect(Rect2(base + Vector2(-3, 3), Vector2(6, 6)), Color("#b7a0bd"), true)
     if stage >= 3:
-        var ready_pulse := 0.55 + (sin(anim_time * 3.0 + base.x * 0.02) + 1.0) * 0.20
-        draw_circle(base + Vector2(-13 + sway * 0.5, -2), 2.0, Color(0.95, 0.82, 0.42, ready_pulse))
-        draw_circle(base + Vector2(14 + sway * 0.5, -8), 1.7, Color(0.95, 0.82, 0.42, ready_pulse * 0.88))
-        draw_arc(base + Vector2(0, -4), 22.0 + sin(anim_time * 2.2) * 1.5, 0.15, 2.85, 18, Color(0.96, 0.82, 0.46, 0.28), 1.2, true)
+        var glint := Color("#f6d77d", 0.72 + 0.2 * sin(anim_time * 2.8 + base.x * 0.02))
+        draw_rect(Rect2(base + Vector2(-15 + sway, -7), Vector2(3, 3)), glint, true)
+        draw_rect(Rect2(base + Vector2(12 + sway, -15), Vector2(3, 3)), glint, true)
 
 
 func _spawn_farm_effect(kind: String, cell: Vector2i) -> void:
