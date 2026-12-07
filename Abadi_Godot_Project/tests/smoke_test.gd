@@ -983,7 +983,8 @@ func _run_tests() -> void:
     game.set("lifetime_sales", 5200)
     game.set("chickens", 2)
     game.set("cows", 1)
-    game.set("owned_vehicles", [0, 1, 2])
+    var achievement_owned_vehicles: Array[int] = [0, 1, 2]
+    game.set("owned_vehicles", achievement_owned_vehicles)
     game.set("reputation", 30)
     game.set("buildings_owned", ["greenhouse", "inn"])
     if not _expect(int(game.call("_achievement_progress", 0)) == 31, "Harvest achievement should use lifetime harvest totals"): return
