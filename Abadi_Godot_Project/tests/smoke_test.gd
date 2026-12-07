@@ -743,7 +743,8 @@ func _run_tests() -> void:
     game.set("reputation", 0)
     game.call("_claim_daily_reward")
     if not _expect(not bool(game.get("daily_reward_claimed")) and int(game.get("money")) == 1000 and int(game.get("reputation")) == 0, "Failed daily reward save must restore its claim flag and both balances"): return
-    game.set("achievement_claimed", [false,false,false,false,false,false])
+    var reset_achievement_claims: Array[bool] = [false,false,false,false,false,false]
+    game.set("achievement_claimed", reset_achievement_claims)
     game.set("lifetime_harvested", 30)
     game.set("money", 1000)
     game.set("reputation", 0)
