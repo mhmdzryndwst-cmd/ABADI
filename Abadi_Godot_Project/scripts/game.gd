@@ -1061,6 +1061,18 @@ func _draw_tree(world_pos: Vector2, scale: float = 1.0, tint: Color = Color.WHIT
     draw_rect(Rect2(crown + Vector2(-18, -10) * scale, Vector2(pixel, pixel)), highlight, true)
     draw_rect(Rect2(crown + Vector2(6, -22) * scale, Vector2(pixel, pixel)), light, true)
     draw_rect(Rect2(crown + Vector2(24, -4) * scale, Vector2(pixel, pixel)), light, true)
+    # Each tree gets a deterministic crown pattern so the orchard is not repetitive.
+    var tree_seed: int = absi(int(world_pos.x * 17.0 + world_pos.y * 31.0))
+    var side_color := light if tree_seed % 2 == 0 else highlight
+    draw_rect(Rect2(crown + Vector2(-36, -10) * scale, Vector2(12, 12) * scale), mid, true)
+    draw_rect(Rect2(crown + Vector2(30, -28) * scale, Vector2(12, 12) * scale), side_color, true)
+    draw_rect(Rect2(crown + Vector2(-12, 2) * scale, Vector2(12, 6) * scale), side_color.darkened(0.08), true)
+    if tree_seed % 3 == 0:
+        # A few fruit pixels make selected trees visually distinct.
+        var fruit_color := Color("#c85d48") if tree_seed % 2 == 0 else Color("#e0b84e")
+        draw_rect(Rect2(crown + Vector2(-18, -4) * scale, Vector2(5, 5) * scale), fruit_color, true)
+        draw_rect(Rect2(crown + Vector2(12, -16) * scale, Vector2(5, 5) * scale), fruit_color, true)
+        draw_rect(Rect2(crown + Vector2(24, 2) * scale, Vector2(5, 5) * scale), fruit_color.darkened(0.08), true)
 
 
 func _draw_world() -> void:
