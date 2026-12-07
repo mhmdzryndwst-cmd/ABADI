@@ -1073,9 +1073,9 @@ func _run_tests() -> void:
     if not _expect(int(game.get("compost")) == 2, "Compost must not be consumed on an empty plot"): return
 
     # Farm status summarizes ready crops, growing crops, moisture and poor soil independently.
-    var status_stages: Array = game.get("crop_stage")
-    var status_watered: Array = game.get("watered")
-    var status_soil: Array = game.get("soil_quality")
+    var status_stages: Array[int] = (game.get("crop_stage") as Array[int]).duplicate()
+    var status_watered: Array[bool] = (game.get("watered") as Array[bool]).duplicate()
+    var status_soil: Array[int] = (game.get("soil_quality") as Array[int]).duplicate()
     status_stages[0] = 3
     status_stages[1] = 1
     status_stages[2] = 0
@@ -1094,7 +1094,10 @@ func _run_tests() -> void:
 
     # A rainy day automatically waters only growing crops, never mature ones.
     game.set("day", 10)
-    game.set("watered", [false, false] + (game.get("watered") as Array).slice(2))
+    var rainy_test_watered: Array[bool] = (game.get("watered") as Array[bool]).duplicate()
+    rainy_test_watered[0] = false
+    rainy_test_watered[1] = false
+    game.set("watered", rainy_test_watered)
     game.call("_set_daily_weather")
     if not _expect(int(game.get("weather_state")) == 2, "Day ten should produce the deterministic rainy weather state"): return
     if not _expect(bool((game.get("watered") as Array)[1]) and not bool((game.get("watered") as Array)[0]), "Rain should water growing crops while leaving mature plots unchanged"): return
