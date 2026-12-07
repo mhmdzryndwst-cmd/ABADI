@@ -130,7 +130,9 @@ var settings_quality := 2 # 0 low, 1 medium, 2 high
 var settings_ui_scale := 1.0
 var auto_save_timer := 0.0
 var save_revision := 1
-var save_schema_version := 12
+var save_schema_version := 13
+var achievement_toast_title := ""
+var achievement_toast_time := 0.0
 var last_save_time := ""
 var buildings_owned: Array[String] = []
 var order_index := 0
@@ -328,6 +330,7 @@ func _tutorial_event(event_id: String) -> void:
 
 func _process(delta: float) -> void:
     anim_time += delta
+    achievement_toast_time = maxf(0.0, achievement_toast_time - delta)
     animal_bob = sin(anim_time * 3.2) * 2.0
     villager_anim += delta
     for effect_index in range(farm_effects.size() - 1, -1, -1):
@@ -639,7 +642,7 @@ func _draw_menu_screen() -> void:
         _menu_button(menu_continue_rect, "ادامه بازی" if has_save else "هنوز ذخیره‌ای وجود ندارد", Color("#35483d" if has_save else "#252f2a"))
         _menu_button(menu_settings_rect, "تنظیمات", Color("#34483d"))
         _menu_button(menu_about_rect, "درباره بازی", Color("#34483d"))
-        _center_text("از یک زمین کوچک تا آبادی رؤیایی تو", Vector2(0, 575), 18, Color("#c9bd9e"))
+        _center_text("اینجا زندگی با طلوع خورشید آغاز می‌شود", Vector2(0, 575), 18, Color("#c9bd9e"))
     elif screen_state == ScreenState.CHARACTER_SELECT:
         _center_text("شخصیتت را انتخاب کن", Vector2(0, 220), 40, Color("#f5d994"))
         draw_rect(Rect2(350, 260, 580, 205), Color("#172b20", 0.94), true)
@@ -1760,7 +1763,7 @@ func _draw_shop_building() -> void:
     draw_rect(Rect2(p + Vector2(18, -22), Vector2(19, 20)), Color("#9fc5c8"), true)
     draw_rect(Rect2(p + Vector2(-34, -67), Vector2(68, 17)), Color("#49372b"), true)
     draw_rect(Rect2(p + Vector2(-32, -65), Vector2(64, 13)), Color("#d6b66e"), false, 1.0)
-    _text("بقالی آبادی", p + Vector2(-28, -55), 11, Color("#fff0c8"))
+    # Shop entry is proximity-based; no permanent shop sign is displayed.
 
 func _draw_studio_billboard() -> void:
     var p := _world_point(Vector2(-2.2, 4.1))
@@ -2220,6 +2223,8 @@ func _draw_hud() -> void:
         _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(490, 252), 14, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, Vector2(11, -10), 2.8):
         _text_left("به بقالی آبادی رسیدی؛ برای ورود «اقدام» را بزن.", Vector2(490, 252), 14, Color("#f4df9a"), 650)
+    if achievement_toast_time > 0.0:
+        _draw_achievement_toast()
     if active_panel != GamePanel.NONE:
         _draw_game_panel()
 
@@ -2738,6 +2743,8 @@ func _check_achievements() -> void:
             diamonds += 1
             reputation += 1
             if _save_game_silent():
+                achievement_toast_title = str(item["title"])
+                achievement_toast_time = 3.2
                 _say("دستاورد «%s» باز شد؛ %d سکه جایزه گرفتی!" % [item["title"], item["reward"]])
             else:
                 achievement_claimed[i] = false
@@ -3221,7 +3228,9 @@ func _load_cargo() -> void:
 func _crop_market_value(crop_id: String, quantity: int) -> int:
     var crop: Dictionary = _crop_data(crop_id)
     var base_price := int(crop["price"])
-    return maxi(0, int(round(float(base_price * quantity * market_price) / float(CROP_SELL_PRICE))))
+    var seasonal_factor := [0.85, 1.0, 1.18, 1.55][_season_index()]
+    var scarcity_factor := 1.12 if not crop["seasons"].has(_season_index()) else 1.0
+    return maxi(0, int(round(float(base_price * quantity * market_price) / float(CROP_SELL_PRICE) * seasonal_factor * scarcity_factor)))
 
 func _try_sell() -> void:
     if not in_vehicle:
@@ -3809,3 +3818,13 @@ func _load_game() -> void:
                 raw_legacy_timer = 0.0
             crop_timer[i] = maxf(0.0, float(raw_legacy_timer))
         for i in range(mini(watered.size(),water_data.size())): watered[i]=bool(water_data[i])
+
+func _draw_achievement_toast() -> void:
+    var alpha := clampf(achievement_toast_time / 0.35, 0.0, 1.0)
+    var slide := (1.0 - alpha) * 22.0
+    var rect := Rect2(430, 145 - slide, 420, 72)
+    draw_rect(rect, Color("#172820", 0.96 * alpha), true)
+    draw_rect(rect, Color("#e4c47d", 0.95 * alpha), false, 2.0)
+    draw_circle(rect.position + Vector2(38, 36), 19.0 + sin(anim_time * 8.0) * 2.0, Color("#d6ad4f", alpha))
+    _text_left("دستاورد تکمیل شد", rect.position + Vector2(70, 29), 16, Color("#fff0c8", alpha), 320)
+    _text_left(achievement_toast_title, rect.position + Vector2(70, 54), 17, Color("#d7e8c8", alpha), 320)
