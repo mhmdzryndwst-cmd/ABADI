@@ -1213,6 +1213,31 @@ func _run_tests() -> void:
     if not _expect(int((game.get("warehouse_stock") as Dictionary)["wheat"]) == 8 and int(game.get("harvest")) == 0, "Depositing produce should transfer stock from backpack into warehouse"): return
     game.call("_warehouse_withdraw", "wheat")
     if not _expect(int((game.get("warehouse_stock") as Dictionary)["wheat"]) == 0 and int(game.get("harvest")) == 8, "Withdrawing produce should return stock to the backpack"): return
+
+    # Stored crops have independent expiry clocks and clear staged warnings.
+    game.set("day", 1)
+    game.set("harvest_stock", {"wheat":0,"corn":3,"pumpkin":0,"turnip":0})
+    game.set("harvest", 3)
+    game.call("_warehouse_deposit", "corn")
+    var corn_batches: Array = (game.get("warehouse_batches") as Dictionary)["corn"]
+    if not _expect(corn_batches.size() == 1 and int(corn_batches[0]["expiry_day"]) == 22, "Corn stored on day one should expire after its 21-day shelf life"): return
+    var corn_expiry: Dictionary = game.call("_warehouse_expiry_info", "corn")
+    if not _expect(int(corn_expiry["days_left"]) == 21 and is_equal_approx(float(corn_expiry["freshness"]), 1.0), "Warehouse should show the full remaining shelf life and freshness for a new batch"): return
+    game.set("day", 15)
+    game.call("_advance_warehouse_spoilage")
+    corn_batches = (game.get("warehouse_batches") as Dictionary)["corn"]
+    if not _expect(bool(corn_batches[0]["warned_7"]) and str(game.get("message")).contains("7 روز"), "Player should receive a clear seven-day spoilage warning"): return
+    game.set("day", 19)
+    game.call("_advance_warehouse_spoilage")
+    corn_batches = (game.get("warehouse_batches") as Dictionary)["corn"]
+    if not _expect(bool(corn_batches[0]["warned_3"]) and str(game.get("message")).contains("3 روز"), "Player should receive a serious three-day spoilage warning"): return
+    game.set("day", 21)
+    game.call("_advance_warehouse_spoilage")
+    corn_batches = (game.get("warehouse_batches") as Dictionary)["corn"]
+    if not _expect(bool(corn_batches[0]["warned_1"]) and str(game.get("message")).contains("فردا فاسد"), "Player should receive a final one-day spoilage warning"): return
+    game.set("day", 22)
+    game.call("_advance_warehouse_spoilage")
+    if not _expect(int((game.get("warehouse_stock") as Dictionary)["corn"]) == 0 and ((game.get("warehouse_batches") as Dictionary)["corn"] as Array).is_empty(), "Expired corn should be removed from both warehouse stock and its batch ledger"): return
     game.set("day", 1)
     var spring_price := int(game.call("_crop_market_value", "wheat", 1))
     game.set("day", 22)
