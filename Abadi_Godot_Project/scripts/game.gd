@@ -1580,7 +1580,7 @@ func _draw_decor() -> void:
         draw_rect(Rect2(bp + Vector2(-5, -15), Vector2(7, 4)), Color("#8eb65c"), true)
 
 func _draw_animals() -> void:
-    # A compact wooden pen and water trough anchor the livestock area.
+    # Wooden pen, trough and individually drawn livestock in crisp pixel clusters.
     if chickens > 0 or cows > 0:
         var pen := _world_point(Vector2(-5.1, -4.1))
         draw_rect(Rect2(pen + Vector2(-48, 14), Vector2(96, 7)), Color("#59442f", 0.22), true)
@@ -1594,18 +1594,59 @@ func _draw_animals() -> void:
         draw_rect(Rect2(pen + Vector2(42, 18), Vector2(16, 5)), Color("#70b7c0"), true)
     for i in range(chickens):
         var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
-        p.y += animal_bob * (0.5 + float(i % 3) * 0.2)
+        var bob := roundf(animal_bob * (0.5 + float(i % 3) * 0.2))
+        p.y += bob
+        var peck := roundf(sin(anim_time * 4.0 + float(i)) * 1.5)
         draw_rect(Rect2(p + Vector2(-17, 15), Vector2(34, 6)), Color("#2c3928", 0.22), true)
-        _draw_atlas_sprite(Vector2i(6, 1), p + Vector2(0, -3), Vector2(48, 48))
-        draw_rect(Rect2(p + Vector2(-7, -13), Vector2(5, 3)), Color("#f2d89a"), true)
-        draw_rect(Rect2(p + Vector2(4, -10), Vector2(4, 3)), Color("#d9a64c"), true)
+        # Feet and tiny toes.
+        draw_rect(Rect2(p + Vector2(-7, 9), Vector2(3, 8)), Color("#c77b3f"), true)
+        draw_rect(Rect2(p + Vector2(5, 9), Vector2(3, 8)), Color("#c77b3f"), true)
+        draw_line(p + Vector2(-10, 16), p + Vector2(-2, 16), Color("#d28a48"), 2.0)
+        draw_line(p + Vector2(3, 16), p + Vector2(11, 16), Color("#d28a48"), 2.0)
+        # Rounded body, wing patch and tail in stepped pixels.
+        draw_rect(Rect2(p + Vector2(-14, -3), Vector2(28, 17)), Color("#f0e5c7"), true)
+        draw_rect(Rect2(p + Vector2(-10, -7), Vector2(20, 6)), Color("#fff4d8"), true)
+        draw_rect(Rect2(p + Vector2(-12, 3), Vector2(12, 8)), Color("#d9c8a4"), true)
+        draw_rect(Rect2(p + Vector2(7, -1), Vector2(9, 6)), Color("#e6d5b3"), true)
+        draw_rect(Rect2(p + Vector2(-17, 0), Vector2(5, 5)), Color("#fff0d0"), true)
+        # Head, comb, beak and bright eye.
+        draw_rect(Rect2(p + Vector2(7, -13 + peck), Vector2(13, 13)), Color("#f3e8ce"), true)
+        draw_rect(Rect2(p + Vector2(9, -17 + peck), Vector2(4, 5)), Color("#bd5142"), true)
+        draw_rect(Rect2(p + Vector2(14, -16 + peck), Vector2(4, 4)), Color("#d35c48"), true)
+        draw_rect(Rect2(p + Vector2(19, -8 + peck), Vector2(6, 4)), Color("#e4a449"), true)
+        draw_rect(Rect2(p + Vector2(16, -10 + peck), Vector2(2, 2)), Color("#342d27"), true)
+        draw_rect(Rect2(p + Vector2(-13, -1), Vector2(7, 3)), Color("#fff9e8"), true)
     for i in range(cows):
         var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -5.3 + float(i / 3) * 0.5))
-        p.y += animal_bob * 0.35
-        draw_rect(Rect2(p + Vector2(-26, 22), Vector2(52, 8)), Color("#2c3928", 0.22), true)
-        _draw_atlas_sprite(Vector2i(7, 1), p + Vector2(0, -5), Vector2(78, 70))
-        draw_rect(Rect2(p + Vector2(-18, -13), Vector2(8, 6)), Color("#f4eee0"), true)
-        draw_rect(Rect2(p + Vector2(11, -9), Vector2(7, 5)), Color("#f4eee0"), true)
+        var bob := roundf(animal_bob * 0.35)
+        p.y += bob
+        var tail_sway := roundf(sin(anim_time * 2.0 + float(i)) * 3.0)
+        draw_rect(Rect2(p + Vector2(-29, 22), Vector2(58, 8)), Color("#2c3928", 0.22), true)
+        # Tail, legs and hooves.
+        draw_rect(Rect2(p + Vector2(-26, -1 + tail_sway), Vector2(4, 24)), Color("#eee9dc"), true)
+        draw_rect(Rect2(p + Vector2(-27, 18 + tail_sway), Vector2(5, 7)), Color("#55453b"), true)
+        for leg in range(4):
+            var lx := -20.0 + float(leg) * 13.0
+            draw_rect(Rect2(p + Vector2(lx, 13), Vector2(7, 17)), Color("#f0eee3"), true)
+            draw_rect(Rect2(p + Vector2(lx - 1, 28), Vector2(9, 5)), Color("#594b43"), true)
+        # Broad white body with large irregular dark patches.
+        draw_rect(Rect2(p + Vector2(-27, -10), Vector2(53, 29)), Color("#f3efe3"), true)
+        draw_rect(Rect2(p + Vector2(-20, -14), Vector2(39, 6)), Color("#fffaf0"), true)
+        draw_rect(Rect2(p + Vector2(-22, -7), Vector2(13, 12)), Color("#4c4540"), true)
+        draw_rect(Rect2(p + Vector2(5, -11), Vector2(13, 14)), Color("#4c4540"), true)
+        draw_rect(Rect2(p + Vector2(-5, 7), Vector2(12, 8)), Color("#4c4540"), true)
+        draw_rect(Rect2(p + Vector2(-25, 3), Vector2(7, 9)), Color("#d9d4c7"), true)
+        # Neck, head, muzzle, horns and eye.
+        draw_rect(Rect2(p + Vector2(18, -12), Vector2(15, 20)), Color("#f1ede2"), true)
+        draw_rect(Rect2(p + Vector2(24, -6), Vector2(14, 14)), Color("#f0e7d8"), true)
+        draw_rect(Rect2(p + Vector2(27, 2), Vector2(13, 9)), Color("#d69a91"), true)
+        draw_rect(Rect2(p + Vector2(29, 4), Vector2(3, 2)), Color("#f7c0ad"), true)
+        draw_rect(Rect2(p + Vector2(35, -8), Vector2(3, 3)), Color("#34302b"), true)
+        draw_rect(Rect2(p + Vector2(20, -16), Vector2(5, 5)), Color("#d7c8a9"), true)
+        draw_rect(Rect2(p + Vector2(31, -15), Vector2(5, 4)), Color("#d7c8a9"), true)
+        draw_rect(Rect2(p + Vector2(21, -19), Vector2(3, 5)), Color("#e7d9bb"), true)
+        draw_rect(Rect2(p + Vector2(33, -18), Vector2(3, 5)), Color("#e7d9bb"), true)
+
 
 func _draw_villager() -> void:
     var p := _world_point(villager_pos)
