@@ -1425,7 +1425,20 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
     draw_rect(Rect2(p + Vector2(-4, -42), Vector2(8, 12)), Color("#6a5039"), true)
     draw_rect(Rect2(p + Vector2(-20, -45), Vector2(40, 13)), Color("#f0d79c"), true)
     draw_rect(Rect2(p + Vector2(-17, -42), Vector2(34, 7)), Color("#9a6942"), true)
-    _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
+        if label == "بازار":
+        draw_rect(Rect2(p + Vector2(-96, 38), Vector2(192, 22)), Color("#76563a"), true)
+        draw_rect(Rect2(p + Vector2(-91, 41), Vector2(182, 3)), Color("#d2b16d"), true)
+        for stall_index in range(2):
+            var stall_x := -74.0 + float(stall_index) * 78.0
+            draw_rect(Rect2(p + Vector2(stall_x, 3), Vector2(58, 25)), Color("#8d6743"), true)
+            draw_rect(Rect2(p + Vector2(stall_x - 2, -3), Vector2(62, 9)), Color("#b84f3e") if stall_index == 0 else Color("#4d7b57"), true)
+            for awning_stripe in range(4):
+                draw_rect(Rect2(p + Vector2(stall_x + float(awning_stripe) * 15, -3), Vector2(7, 9)), Color("#f0d7a1"), true)
+            draw_rect(Rect2(p + Vector2(stall_x + 7, 10), Vector2(12, 8)), Color("#e0b34e"), true)
+            draw_rect(Rect2(p + Vector2(stall_x + 25, 10), Vector2(12, 8)), Color("#7da65a"), true)
+        _text("بازار محصولات و دام", p + Vector2(-62, 76), 13, Color("#fff0c8"))
+    else:
+        _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
 
 func _draw_road() -> void:
     # The village lane gets a layered edge, packed-earth texture and stepping stones.
@@ -1746,12 +1759,9 @@ func _draw_decor() -> void:
 
 func _draw_animals() -> void:
     # Separate pens keep poultry and cattle visually distinct.
-    if chickens > 0:
-        _draw_livestock_pen(Vector2(-5.0, -4.0), Color("#b58a58"), "مرغداری")
-    if cows > 0:
-        _draw_livestock_pen(Vector2(-5.0, -6.8), Color("#9c7951"), "گاوداری")
-    if sheep > 0:
-        _draw_livestock_pen(Vector2(-9.0, -6.8), Color("#b58a58"), "گوسفندداری")
+    _draw_livestock_pen(Vector2(-5.0, -4.0), Color("#b58a58"), "مرغداری")
+    _draw_livestock_pen(Vector2(-5.0, -6.8), Color("#9c7951"), "گاوداری")
+    _draw_livestock_pen(Vector2(-9.0, -6.8), Color("#b58a58"), "گوسفندداری")
     for i in range(chickens):
         var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
         var bob := roundf(animal_bob * (0.5 + float(i % 3) * 0.2))
@@ -2034,6 +2044,15 @@ func _draw_hud() -> void:
         _text_left(message, Vector2(475, 58), 17, Color("#fff5df"), 650)
     if daily_earned >= daily_goal and not daily_reward_claimed:
         _text_left("هدف روزانه کامل شد؛ پاداش در دفتر مأموریت‌ها آماده است.", Vector2(470, 105), 15, Color("#c4e7a4"), 650)
+    if not tutorial_completed and tutorial_step < TUTORIAL_STEPS.size():
+        var tutorial_card := Rect2(825, 170, 420, 88)
+        draw_rect(tutorial_card.grow(3), Color("#201b16", 0.82), true)
+        draw_rect(tutorial_card, Color("#213a2d", 0.96), true)
+        draw_rect(tutorial_card, Color("#d8b66d"), false, 2.0)
+        _text_left("راهنمای شروع  •  %d از %d" % [tutorial_step + 1, TUTORIAL_STEPS.size()], Vector2(842, 197), 15, Color("#f1d89c"), 380)
+        _text_left(str(TUTORIAL_STEPS[tutorial_step]["text"]), Vector2(842, 230), 14, Color("#fff5df"), 380)
+        draw_rect(Rect2(842, 241, 380, 5), Color("#4b5943"), true)
+        draw_rect(Rect2(842, 241, 380.0 * float(tutorial_step) / float(TUTORIAL_STEPS.size()), 5), Color("#d8b66d"), true)
     if chickens + cows + sheep > 0:
         _text_left("شادابی دام‌ها: %d%%" % animal_happiness, Vector2(470, 135), 15, Color("#c4e7a4"), 250)
     var farm_info := _farm_status()
@@ -2043,7 +2062,7 @@ func _draw_hud() -> void:
     _text_left("رسیده: %d   درحال‌رشد: %d   مرطوب: %d" % [farm_info["ready"], farm_info["growing"], farm_info["moist"]], Vector2(484, 220), 14, Color("#e5ead7"), 310)
     if int(farm_info["poor_soil"]) > 0:
         _text_left("خاک ضعیف: %d قطعه؛ کمپوست فراموش نشود" % int(farm_info["poor_soil"]), Vector2(470, 260), 13, Color("#e8bf83"), 330)
-    if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
+    if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
         _text_left("کنار دام‌ها هستی؛ برای نوازش «اقدام» را بزن.", Vector2(470, 160), 15, Color("#f4df9a"), 650)
     elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
         _text_left("حاج رضا نزدیک توست؛ اقدام برای گفتگو (رفاقت %d/30)." % villager_friendship, Vector2(470, 135), 15, Color("#f4df9a"), 650)
@@ -2124,7 +2143,8 @@ func _draw_game_panel() -> void:
                     "کاشت، آبیاری و برداشت: ابزار را انتخاب کن و زمین را لمس کن",
                     "نزدیک حاج رضا برو و دکمه اقدام را برای گفتگو بزن",
                     "محصول را با وانت بارگیری کن و در بازار بفروش",
-                    "فروشگاه: خرید بذر، خوراک دام، حیوان، زمین، ساختمان و خودرو",
+                    "فروشگاه: خرید بذر، خوراک دام، مرغ، گاو، گوسفند، زمین و خودرو",
+                    "دامداری: هر دام جایگاه جدا دارد؛ خوراک بده و از آن‌ها مراقبت کن؛ گوسفند پشم می‌دهد.",
                     "دفتر روستا: مأموریت‌ها، دستاوردها و پاداش روزانه"
                 ]
                 for i in range(help_lines.size()):
@@ -2710,7 +2730,7 @@ func _handle_game_pointer(pos: Vector2) -> void:
     elif vehicle_toggle_rect.has_point(pos) and (in_vehicle or player_pos.distance_to(truck_pos) <= 3.2):
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
-        if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2)):
+        if not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
             _care_for_animals()
         elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
             _talk_to_villager()
@@ -2762,8 +2782,10 @@ func _use_tool() -> void:
         _collect_eggs()
     elif _near(player_pos,Vector2(-5,-6),2.0):
         _collect_milk()
+    elif _near(player_pos,Vector2(-9,-7),2.0):
+        _say("گوسفندها با خوراک کافی پشم تولید می‌کنند؛ پشم در کوله‌پشتی ثبت می‌شود.")
     else:
-        _say("به زمین، مرغداری یا گاوداری نزدیک شو.")
+        _say("به زمین، مرغداری، گاوداری یا گوسفندداری نزدیک شو.")
 
 func _farm_action_snapshot() -> Dictionary:
     return {
