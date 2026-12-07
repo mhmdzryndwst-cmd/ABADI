@@ -41,9 +41,11 @@ func _run_tests() -> void:
     if not _expect(int(game.get("active_panel")) == 0, "Selecting a seed should close the backpack"): return
     if not _expect(str(game.get("selected_tool")) == "plant", "Selecting a seed should ready direct planting"): return
 
-    game.set("player_pos", Vector2(0, 0))
+    game.set("in_vehicle", false)
+    game.set("player_pos", Vector2(0, 8))
     game.call("_handle_game_pointer", Vector2(1170, 658))
     if not _expect(int(game.get("active_panel")) == 0, "Shop must not open from the distant village button position"): return
+    game.set("in_vehicle", false)
     game.set("player_pos", Vector2(11, -10))
     game.call("_handle_game_pointer", Vector2(1170, 658))
     if not _expect(int(game.get("active_panel")) == 2, "Approaching the shop and using the action button should open it"): return
