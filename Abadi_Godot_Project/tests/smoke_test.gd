@@ -925,7 +925,8 @@ func _run_tests() -> void:
     game.call("_refuel")
     if not _expect(is_equal_approx(float(game.get("fuel")), 30.0) and int(game.get("money")) == 10, "Refueling must not change fuel or money when funds are insufficient"): return
     game.set("money", 200000)
-    game.set("owned_vehicles", [0])
+    var purchase_test_owned_vehicles: Array[int] = [0]
+    game.set("owned_vehicles", purchase_test_owned_vehicles)
     game.set("vehicle_index", 0)
     game.call("_buy_next_vehicle")
     if not _expect((game.get("owned_vehicles") as Array).has(1) and int(game.get("vehicle_index")) == 1, "Buying the next pickup should unlock and select the Mazda 2000; owned=" + str(game.get("owned_vehicles")) + ", index=" + str(game.get("vehicle_index")) + ", money=" + str(game.get("money")) + ", in_vehicle=" + str(game.get("in_vehicle"))): return
