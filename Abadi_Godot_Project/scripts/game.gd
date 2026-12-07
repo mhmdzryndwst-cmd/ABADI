@@ -1066,6 +1066,21 @@ func _draw_world() -> void:
         var water_point := _world_point(Vector2(-9.0 + float(ripple) * 0.55, 5.0))
         draw_line(water_point + Vector2(-7, 0), water_point + Vector2(7, 0), Color(0.72, 0.88, 0.88, 0.42), 1.5)
     _draw_atlas_sprite(Vector2i(4, 3), _world_point(Vector2(-9, 5)) + Vector2(0, -4), Vector2(120, 74))
+    # Pond edge dressing: stepped reeds, lily pads and shoreline stones.
+    for reed_index in range(5):
+        var reed := _world_point(Vector2(-10.2 + float(reed_index) * 0.62, 4.0)) + Vector2(0, -7)
+        draw_rect(Rect2(reed + Vector2(-2, -15), Vector2(3, 17)), Color("#527b49"), true)
+        draw_rect(Rect2(reed + Vector2(1, -20 + float(reed_index % 2) * 4), Vector2(3, 7)), Color("#789d58"), true)
+        draw_rect(Rect2(reed + Vector2(-4, -4), Vector2(8, 3)), Color("#a2b86d"), true)
+    for lily_index in range(3):
+        var lily := _world_point(Vector2(-8.8 + float(lily_index) * 0.75, 5.2 + float(lily_index % 2) * 0.45))
+        draw_rect(Rect2(lily + Vector2(-9, -3), Vector2(18, 6)), Color("#3d8055"), true)
+        draw_rect(Rect2(lily + Vector2(-5, -5), Vector2(10, 3)), Color("#69a768"), true)
+        draw_rect(Rect2(lily + Vector2(1, -4), Vector2(3, 4)), Color("#d6d28a"), true)
+    for shore_index in range(4):
+        var shore := _world_point(Vector2(-11.0 + float(shore_index) * 1.15, 6.6)) + Vector2(0, 3)
+        draw_rect(Rect2(shore + Vector2(-5, -2), Vector2(10, 5)), Color("#858d78"), true)
+        draw_rect(Rect2(shore + Vector2(-3, -3), Vector2(5, 2)), Color("#b1b59a"), true)
     _draw_road()
     _draw_farm()
     _draw_farm_effects()
