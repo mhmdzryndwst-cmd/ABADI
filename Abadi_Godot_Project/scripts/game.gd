@@ -791,7 +791,7 @@ func _load_settings() -> void:
     if typeof(d) != TYPE_DICTIONARY:
         return
     var raw_quality: Variant = d.get("quality", settings_quality)
-    if typeof(raw_quality) == TYPE_INT:
+    if typeof(raw_quality) == TYPE_INT or typeof(raw_quality) == TYPE_FLOAT:
         settings_quality = clampi(int(raw_quality), 0, 2)
     var raw_ui_scale: Variant = d.get("ui_scale", settings_ui_scale)
     if typeof(raw_ui_scale) == TYPE_INT or typeof(raw_ui_scale) == TYPE_FLOAT:
