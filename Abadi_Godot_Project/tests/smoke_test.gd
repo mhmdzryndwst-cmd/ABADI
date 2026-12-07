@@ -279,7 +279,7 @@ func _run_tests() -> void:
     if not _expect(purchase_file != null, "Vehicle purchase should write a save file"): return
     var purchase_save = JSON.parse_string(purchase_file.get_as_text())
     purchase_file.close()
-    if not _expect(typeof(purchase_save) == TYPE_DICTIONARY and (purchase_save["owned_vehicles"] as Array).has(1), "Vehicle ownership should be present in the persisted save"): return
+    if not _expect(typeof(purchase_save) == TYPE_DICTIONARY and purchase_save.has("owned_vehicles") and purchase_save["owned_vehicles"] is Array and (purchase_save["owned_vehicles"] as Array).has(1), "Vehicle ownership should be present in the persisted save; got: " + JSON.stringify(purchase_save.get("owned_vehicles", "<missing>"))): return
 
     game.call("_cycle_vehicle", -1)
     if not _expect(int(game.get("vehicle_index")) == 0, "Switching owned pickups should select the previous vehicle"): return
