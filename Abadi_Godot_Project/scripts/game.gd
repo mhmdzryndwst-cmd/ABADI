@@ -3172,7 +3172,7 @@ func _interact_vehicle() -> void:
 func _toggle_vehicle() -> void:
     if in_vehicle:
         in_vehicle = false
-        player_pos = truck_pos + Vector2(1.2, 0.9)
+        player_pos = truck_pos + Vector2(1.0, 0.8)
         truck_speed = 0.0
         _save_game_silent()
         _say("از وانت پیاده شدی.")
