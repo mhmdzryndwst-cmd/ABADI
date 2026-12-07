@@ -175,11 +175,11 @@ var map_button_rect := Rect2(18, 305, 120, 42)
 var help_button_rect := Rect2(148, 305, 120, 42)
 var quick_refuel_rect := Rect2(1080, 545, 78, 42)
 var quick_repair_rect := Rect2(1165, 545, 80, 42)
-var tool_plant_rect := Rect2(-500, -500, 1, 1)
-var tool_water_rect := Rect2(365, 630, 95, 58)
-var tool_harvest_rect := Rect2(470, 630, 105, 58)
-var tool_fertilize_rect := Rect2(-500, -500, 1, 1)
-var tool_spray_rect := Rect2(-500, -500, 1, 1)
+var tool_plant_rect := Rect2(360, 626, 50, 58)
+var tool_water_rect := Rect2(416, 626, 50, 58)
+var tool_harvest_rect := Rect2(472, 626, 50, 58)
+var tool_fertilize_rect := Rect2(528, 626, 50, 58)
+var tool_spray_rect := Rect2(584, 626, 50, 58)
 var tool_compost_rect := Rect2(-500, -500, 1, 1)
 var tool_crop_rect := Rect2(-500, -500, 1, 1)
 var quick_order_rect := Rect2(700, 630, 105, 58)
@@ -2618,20 +2618,58 @@ func _draw_touch_controls() -> void:
     draw_circle(joystick_center, 59, Color(0.035, 0.07, 0.06, 0.42))
     draw_circle(joystick_center, 48, Color(0.74, 0.82, 0.68, 0.12))
     draw_circle(joystick_center + touch_move * 30.0, 23, Color(0.92, 0.93, 0.82, 0.78))
-    # Select a seed in the backpack, then tap a ploughed tile to plant it.
     _hud_button(bag_button_rect, "کوله‌پشتی", Color("#465b48"))
-    _hud_button(tool_water_rect, "آبیاری", Color("#405b70"), selected_tool == "water")
-    _hud_button(tool_harvest_rect, "برداشت", Color("#80633d"), selected_tool == "harvest")
-    var seed_slot := Rect2(580, 626, 54, 54)
-    draw_rect(seed_slot, Color("#263b30", 0.96), true)
+    _draw_tool_slot(tool_plant_rect, "plant", "کاشت")
+    _draw_tool_slot(tool_water_rect, "water", "آب")
+    _draw_tool_slot(tool_harvest_rect, "harvest", "برداشت")
+    _draw_tool_slot(tool_fertilize_rect, "fertilize", "کود")
+    _draw_tool_slot(tool_spray_rect, "spray", "سم")
+    var seed_slot := Rect2(644, 626, 64, 58)
+    draw_rect(seed_slot.grow(2), Color("#17251d", 0.95), true)
+    draw_rect(seed_slot, Color("#263b30", 0.98), true)
     draw_rect(seed_slot, Color("#d8b66d", 0.95), false, 2.0)
-    _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center(), Vector2(42, 42))
-    _text_left(str(crop_catalog[selected_crop]["name"]), Vector2(640, 660), 14, Color("#fff0c8"), 110)
+    _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center() + Vector2(0, -4), Vector2(34, 34))
+    _text_left("×%d" % int(seed_stock.get(str(crop_catalog[selected_crop]["id"]), 0)), Vector2(646, 679), 12, Color("#fff0c8"), 58)
     _hud_button(village_button_rect, "فروشگاه", Color("#6a5438"))
     if in_vehicle or player_pos.distance_to(truck_pos) <= 3.2:
         var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
         _hud_button(vehicle_toggle_rect, vehicle_prompt, Color("#4b5961"), true)
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
+
+
+func _draw_tool_slot(rect: Rect2, tool_id: String, label: String) -> void:
+    var selected := selected_tool == tool_id
+    draw_rect(rect.grow(2), Color("#101a15", 0.78), true)
+    draw_rect(rect, Color("#395440") if selected else Color("#26372d"), true)
+    draw_rect(rect, Color("#f0cd79") if selected else Color("#8e9b7d", 0.8), false, 2.0 if selected else 1.0)
+    var center := rect.position + Vector2(rect.size.x * 0.5, 23)
+    _draw_tool_icon(tool_id, center)
+    _text_left(label, Vector2(rect.position.x + 2, rect.position.y + 52), 11, Color("#fff2d5"), rect.size.x - 4)
+
+
+func _draw_tool_icon(tool_id: String, center: Vector2) -> void:
+    var dark := Color("#4b3929")
+    var metal := Color("#d5c9a8")
+    match tool_id:
+        "plant":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(-10, 4), center + Vector2(0, -10), center + Vector2(10, 4), center + Vector2(0, 10)]), Color("#d6b66e"))
+            draw_line(center + Vector2(0, 8), center + Vector2(0, 15), dark, 3.0)
+        "water":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(0, -15), center + Vector2(-9, -1), center + Vector2(-8, 8), center + Vector2(0, 13), center + Vector2(8, 8), center + Vector2(9, -1)]), Color("#79c9e2"))
+            draw_circle(center + Vector2(-3, 3), 2, Color("#e6f7fb"))
+        "harvest":
+            draw_line(center + Vector2(-11, 12), center + Vector2(9, -10), dark, 5.0)
+            draw_line(center + Vector2(-9, 10), center + Vector2(11, -12), metal, 2.0)
+            draw_arc(center + Vector2(8, -8), 11, -1.0, 1.7, 16, Color("#e0d5b9"), 4.0)
+        "fertilize":
+            draw_rect(Rect2(center + Vector2(-9, -11), Vector2(18, 24)), Color("#c59b57"), true)
+            draw_rect(Rect2(center + Vector2(-6, -15), Vector2(12, 5)), Color("#e2c47d"), true)
+            draw_circle(center + Vector2(0, 1), 3, Color("#5d7544"))
+        "spray":
+            draw_rect(Rect2(center + Vector2(-8, -4), Vector2(15, 15)), Color("#7d9d75"), true)
+            draw_line(center + Vector2(0, -4), center + Vector2(7, -13), metal, 3.0)
+            draw_line(center + Vector2(7, -13), center + Vector2(15, -13), metal, 2.0)
+            draw_circle(center + Vector2(15, -13), 2, Color("#9bd8e8"))
 
 func _text(s: String, p: Vector2, size: int, color: Color) -> void:
     draw_string(ui_font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,_ui_font_size(size),color)
