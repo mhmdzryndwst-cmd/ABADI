@@ -526,6 +526,7 @@ func _run_tests() -> void:
     game.set("cargo_stock", {"wheat":5, "corn":0, "pumpkin":0, "turnip":0})
     game.set("carried_eggs", 2)
     game.set("carried_milk", 1)
+    game.set("market_price", 125)
     game.set("money", 1000)
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 12, "Selling must reject inconsistent cargo atomically"): return
