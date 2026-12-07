@@ -3075,8 +3075,6 @@ func _handle_game_pointer(pos: Vector2) -> void:
     elif (in_vehicle or player_pos.distance_to(truck_pos) <= 5.0) and pos.distance_to(_world_point(truck_pos)) <= 92.0:
         # The truck itself is also a large, forgiving touch target on mobile.
         _toggle_vehicle()
-    elif action_button_rect.has_point(pos) and not in_vehicle and player_pos.distance_to(truck_pos) <= 5.0:
-        _toggle_vehicle()
     elif action_button_rect.has_point(pos):
         if not in_vehicle and _near(player_pos, Vector2(-4, -2), 2.8):
             active_panel = GamePanel.HOUSE
@@ -3095,6 +3093,8 @@ func _handle_game_pointer(pos: Vector2) -> void:
                 _try_sell()
             else:
                 _load_cargo()
+        elif player_pos.distance_to(truck_pos) <= 5.0:
+            _toggle_vehicle()
         else:
             _use_tool()
     elif pos.distance_to(joystick_center) < 100.0:
