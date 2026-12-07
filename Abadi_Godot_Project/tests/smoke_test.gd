@@ -1203,6 +1203,7 @@ func _run_tests() -> void:
     game.call("_upgrade_house")
     if not _expect(int(game.get("house_level")) == 3, "Second house upgrade should reach level three"): return
     game.set("player_pos", Vector2(3, -2))
+    game.set("truck_pos", Vector2(3, 1)) # Deliberately park the pickup close to the warehouse.
     game.call("_handle_game_pointer", (game.get("action_button_rect") as Rect2).get_center())
     if not _expect(int(game.get("active_panel")) == 6, "Warehouse should unlock and open only after house level three"): return
     game.set("harvest_stock", {"wheat":8,"corn":0,"pumpkin":0,"turnip":0})
