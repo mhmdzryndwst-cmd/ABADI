@@ -1209,7 +1209,7 @@ func _run_tests() -> void:
     game.set("harvest_stock", {"wheat":8,"corn":0,"pumpkin":0,"turnip":0})
     game.set("harvest", 8)
     game.set("warehouse_stock", {"wheat":0,"corn":0,"pumpkin":0,"turnip":0})
-    game.call("_warehouse_deposit", "wheat")
+    game.call("_handle_panel_input", Vector2(690, 304))
     if not _expect(int((game.get("warehouse_stock") as Dictionary)["wheat"]) == 8 and int(game.get("harvest")) == 0, "Depositing produce should transfer stock from backpack into warehouse"): return
     game.call("_warehouse_withdraw", "wheat")
     if not _expect(int((game.get("warehouse_stock") as Dictionary)["wheat"]) == 0 and int(game.get("harvest")) == 8, "Withdrawing produce should return stock to the backpack"): return
