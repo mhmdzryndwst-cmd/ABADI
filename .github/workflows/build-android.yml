@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/build-android.yml'
+      - 'Abadi_Godot_Project/scripts/**'
+      - 'Abadi_Godot_Project/assets/**'
+      - 'Abadi_Godot_Project/project.godot'
 
 permissions:
   contents: read
