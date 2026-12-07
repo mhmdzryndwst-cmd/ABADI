@@ -2455,7 +2455,7 @@ func _draw_game_panel() -> void:
                     freshness = float(expiry_info["freshness"])
                     var oldest_amount := int(expiry_info["amount"])
                     var batch_count := int(expiry_info["batch_count"])
-                    var batch_label := "نوبت قدیمی" if batch_count > 1 else "این نوبت"
+                    var batch_label := ("نزدیک‌ترین از %d نوبت" % batch_count) if batch_count > 1 else "این نوبت"
                     if days_left <= 1:
                         expiry_text = ("%s: فردا فاسد می‌شود! %d عدد؛ روز %d" % [batch_label, oldest_amount, expiry_day]) if days_left == 1 else ("%s: امروز فاسد می‌شود! %d عدد" % [batch_label, oldest_amount])
                         expiry_color = Color("#ff7770")
@@ -2688,12 +2688,12 @@ func _handle_panel_input(pos: Vector2) -> void:
                 _upgrade_warehouse()
                 return
             for i in range(crop_catalog.size()):
-                var yy := 290.0 + float(i) * 62.0
+                var yy := 310.0 + float(i) * 54.0
                 var cid := str(crop_catalog[i]["id"])
-                if Rect2(635, yy - 26, 125, 38).has_point(pos):
+                if Rect2(635, yy - 24, 125, 36).has_point(pos):
                     _warehouse_deposit(cid)
                     return
-                if Rect2(770, yy - 26, 125, 38).has_point(pos):
+                if Rect2(770, yy - 24, 125, 36).has_point(pos):
                     _warehouse_withdraw(cid)
                     return
 
@@ -4108,11 +4108,15 @@ func _advance_warehouse_spoilage() -> void:
         if spoiled > 0:
             warehouse_stock[cid] = maxi(0, int(warehouse_stock.get(cid, 0)) - spoiled)
             spoiled_summary.append("%d %s" % [spoiled, str(crop["name"])])
-    if not warning_summary.is_empty():
-        _say("هشدار انبار: " + " | ".join(warning_summary))
     if not spoiled_summary.is_empty():
-        _say("محصولات فاسد شدند و دور ریخته شدند: %s" % "، ".join(spoiled_summary))
         changed = true
+    if not warning_summary.is_empty() or not spoiled_summary.is_empty():
+        var report_parts: Array[String] = []
+        if not warning_summary.is_empty():
+            report_parts.append("هشدار انبار: " + " | ".join(warning_summary))
+        if not spoiled_summary.is_empty():
+            report_parts.append("محصولات فاسد و دورریخته‌شده: " + "، ".join(spoiled_summary))
+        _say(" / ".join(report_parts))
     if changed:
         _save_game_silent()
 
