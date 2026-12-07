@@ -1008,24 +1008,46 @@ func _draw_environment_details() -> void:
                 draw_circle(flower + Vector2(0, -6), 0.7, Color("#8b663c"))
 
 func _draw_tree(world_pos: Vector2, scale: float = 1.0, tint: Color = Color.WHITE) -> void:
+    # Original chunky pixel-art tree: stepped silhouette, limited palette and crisp clusters.
     var p := _world_point(world_pos)
-    var sway := sin(anim_time * 0.7 + world_pos.x * 1.9 + world_pos.y) * 1.4
-    draw_ellipse_safe(p + Vector2(0, 7), Vector2(30, 11) * scale, Color(0.08, 0.13, 0.08, 0.24))
-    draw_colored_polygon(PackedVector2Array([
-        p + Vector2(-6, 3) * scale, p + Vector2(6, 3) * scale,
-        p + Vector2(4, -39) * scale, p + Vector2(-3, -39) * scale
-    ]), Color("#725039"))
-    draw_line(p + Vector2(-2, -8) * scale, p + Vector2(-3, -35) * scale, Color("#a17a50", 0.8), 2.0 * scale, true)
+    var sway := roundf(sin(anim_time * 0.7 + world_pos.x * 1.9 + world_pos.y) * 1.0) if settings_quality >= 2 else 0.0
+    var pixel := 6.0 * scale
+    var shadow := Rect2(p + Vector2(-24, 2) * scale, Vector2(48, 12) * scale)
+    draw_rect(shadow, Color("#354b32", 0.28), true)
+    # Trunk and roots use hard-edged pixel blocks.
+    draw_rect(Rect2(p + Vector2(-6, -34) * scale, Vector2(12, 39) * scale), Color("#69452f"), true)
+    draw_rect(Rect2(p + Vector2(-3, -30) * scale, Vector2(3, 29) * scale), Color("#9a6942"), true)
+    draw_rect(Rect2(p + Vector2(-12, -3) * scale, Vector2(9, 6) * scale), Color("#69452f"), true)
+    draw_rect(Rect2(p + Vector2(3, -3) * scale, Vector2(9, 6) * scale), Color("#69452f"), true)
     var crown := p + Vector2(sway, -48 * scale)
-    var base_color := Color("#416b3e").lerp(tint, 0.18)
-    var mid_color := Color("#56834a").lerp(tint, 0.22)
-    var light_color := Color("#79a85c").lerp(tint, 0.25)
-    draw_circle(crown + Vector2(-13, 7) * scale, 22 * scale, base_color)
-    draw_circle(crown + Vector2(13, 6) * scale, 23 * scale, mid_color)
-    draw_circle(crown + Vector2(0, -9) * scale, 25 * scale, mid_color)
-    draw_circle(crown + Vector2(-8, -15) * scale, 14 * scale, light_color)
-    draw_circle(crown + Vector2(12, -5) * scale, 12 * scale, base_color.lightened(0.12))
-    draw_arc(crown + Vector2(-8, -15) * scale, 12 * scale, 3.5, 5.8, 12, Color(0.86, 0.91, 0.65, 0.34), 1.5 * scale, true)
+    var dark := Color("#315b38").lerp(tint, 0.12)
+    var mid := Color("#4d7f43").lerp(tint, 0.16)
+    var light := Color("#79a956").lerp(tint, 0.18)
+    var highlight := Color("#a1c66b").lerp(tint, 0.12)
+    # Stepped crown silhouette; no smooth circles so the scene reads as pixel art.
+    var silhouette := PackedVector2Array([
+        crown + Vector2(-30, 8) * scale, crown + Vector2(-30, -4) * scale,
+        crown + Vector2(-24, -4) * scale, crown + Vector2(-24, -22) * scale,
+        crown + Vector2(-18, -22) * scale, crown + Vector2(-18, -34) * scale,
+        crown + Vector2(-6, -34) * scale, crown + Vector2(-6, -40) * scale,
+        crown + Vector2(12, -40) * scale, crown + Vector2(12, -34) * scale,
+        crown + Vector2(24, -34) * scale, crown + Vector2(24, -22) * scale,
+        crown + Vector2(30, -22) * scale, crown + Vector2(30, -4) * scale,
+        crown + Vector2(36, -4) * scale, crown + Vector2(36, 8) * scale
+    ])
+    draw_colored_polygon(silhouette, dark)
+    draw_rect(Rect2(crown + Vector2(-24, -22) * scale, Vector2(48, 24) * scale), mid, true)
+    draw_rect(Rect2(crown + Vector2(-12, -34) * scale, Vector2(30, 12) * scale), mid, true)
+    draw_rect(Rect2(crown + Vector2(-18, -28) * scale, Vector2(12, 12) * scale), light, true)
+    draw_rect(Rect2(crown + Vector2(0, -34) * scale, Vector2(12, 12) * scale), light, true)
+    draw_rect(Rect2(crown + Vector2(-6, -40) * scale, Vector2(12, 6) * scale), highlight, true)
+    draw_rect(Rect2(crown + Vector2(18, -16) * scale, Vector2(12, 12) * scale), dark, true)
+    draw_rect(Rect2(crown + Vector2(-30, -4) * scale, Vector2(6, 12) * scale), mid, true)
+    # Tiny leaf pixels add texture while keeping the silhouette readable on mobile.
+    draw_rect(Rect2(crown + Vector2(-18, -10) * scale, Vector2(pixel, pixel)), highlight, true)
+    draw_rect(Rect2(crown + Vector2(6, -22) * scale, Vector2(pixel, pixel)), light, true)
+    draw_rect(Rect2(crown + Vector2(24, -4) * scale, Vector2(pixel, pixel)), light, true)
+
 
 func _draw_world() -> void:
     draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color("#719b62"))
