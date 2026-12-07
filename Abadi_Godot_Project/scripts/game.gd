@@ -2468,7 +2468,8 @@ func _draw_game_panel() -> void:
                     else:
                         expiry_text = "%s: سالم؛ %d روز مانده؛ %d عدد" % [batch_label, days_left, oldest_amount]
                         expiry_color = Color("#a9d69a")
-                _text_left(expiry_text, Vector2(365, yy + 18), 10, expiry_color, 260)
+                    expiry_text += " | تازگی %d%%" % roundi(freshness * 100.0)
+                _text_left(expiry_text, Vector2(365, yy + 18), 9, expiry_color, 260)
                 draw_rect(Rect2(365, yy + 25, 245, 5), Color("#423d32"), true)
                 if not expiry_info.is_empty():
                     var bar_color := Color("#8abf75") if freshness > 0.35 else (Color("#e2ae58") if freshness > 0.12 else Color("#dc6d62"))
