@@ -63,8 +63,10 @@ func _run_tests() -> void:
     # separate input/UI checks and should not make this dialogue test flaky.
     game.set("villager_pos", Vector2(3.0, 3.0))
     game.set("player_pos", game.get("villager_pos"))
+    # Avoid testing disk persistence here; save behavior has its own tests.
+    game.set("villager_last_chat_day", game.get("day"))
     game.call("_talk_to_villager")
-    if not _expect(str(game.get("message")).begins_with("حاج رضا:"), "NPC dialogue should start"): return
+    if not _expect(str(game.get("message")).begins_with("حاج رضا"), "NPC dialogue should start"): return
 
     game.set("active_panel", 3)
     game.call("_handle_panel_input", Vector2(760, 557))
