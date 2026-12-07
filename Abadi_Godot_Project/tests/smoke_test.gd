@@ -555,8 +555,8 @@ func _run_tests() -> void:
     if not _expect(sale_save_file != null, "Successful sale should persist immediately"): return
     var sale_save_data = JSON.parse_string(sale_save_file.get_as_text())
     sale_save_file.close()
-    if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1490 and int(sale_save_data.get("cargo", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
-    if not _expect(int(sale_save_data.get("daily_earned", -1)) == 490 and int(sale_save_data.get("lifetime_sales", -1)) == 490, "Sale counters must be persisted with the payout"): return
+    if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1000 + mixed_sale_earned and int(sale_save_data.get("cargo", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
+    if not _expect(int(sale_save_data.get("daily_earned", -1)) == mixed_sale_earned and int(sale_save_data.get("lifetime_sales", -1)) == mixed_sale_earned, "Sale counters must be persisted with the payout"): return
     if not _expect(int(sale_save_data.get("tutorial_step", -1)) == 5 and bool(sale_save_data.get("tutorial_completed", false)), "Final sale tutorial progress must persist in the same sale transaction"): return
 
     # Weather must follow the deterministic daily cycle and rain must water active crops.
