@@ -2280,31 +2280,56 @@ func _on_season_changed() -> void:
 
 func _draw_season_effects() -> void:
     var view := get_viewport_rect().size
+    # Seasonal overlays use small pixel clusters so they blend with the world art.
     match _season_index():
         0:
-            draw_rect(Rect2(Vector2.ZERO, view), Color(0.36, 0.72, 0.40, 0.035), true)
-            for i in range(12):
-                var p := Vector2(fposmod(float(i) * 131.0 + anim_time * 8.0, view.x), fposmod(float(i) * 79.0 + sin(anim_time + float(i)) * 18.0, view.y))
-                draw_circle(p, 2.0, Color(1.0, 0.76, 0.83, 0.48))
+            draw_rect(Rect2(Vector2.ZERO, view), Color(0.30, 0.62, 0.34, 0.025), true)
+            var petal_count := 8 if settings_quality == 0 else (14 if settings_quality == 1 else 20)
+            for i in range(petal_count):
+                var x := fposmod(float(i) * 131.0 + anim_time * (9.0 + float(i % 3) * 2.0), view.x)
+                var y := fposmod(float(i) * 79.0 + sin(anim_time * 0.8 + float(i)) * 18.0, view.y)
+                var drift := roundf(sin(anim_time * 1.7 + float(i) * 2.1) * 3.0)
+                var petal := Vector2(x, y)
+                draw_rect(Rect2(petal + Vector2(-2, 0), Vector2(5, 3)), Color("#d9829b", 0.62), true)
+                draw_rect(Rect2(petal + Vector2(-1 + drift, -2), Vector2(3, 3)), Color("#f3b4bd", 0.72), true)
+                draw_rect(Rect2(petal + Vector2(0, 1), Vector2(2, 1)), Color("#ffe0d2", 0.68), true)
         1:
-            draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 0.72, 0.25, 0.045), true)
-            var sun := Vector2(view.x - 100.0, 110.0)
-            draw_circle(sun, 34.0, Color(1.0, 0.83, 0.38, 0.08))
-            draw_circle(sun, 17.0, Color(1.0, 0.88, 0.52, 0.20))
+            draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 0.67, 0.22, 0.035), true)
+            var sun := Vector2(view.x - 104.0, 112.0)
+            var pulse := 1.0 + sin(anim_time * 0.65) * 2.0
+            draw_circle(sun, 43.0 + pulse, Color(1.0, 0.78, 0.34, 0.055))
+            draw_circle(sun, 28.0, Color(1.0, 0.83, 0.42, 0.10))
+            draw_circle(sun, 17.0, Color(1.0, 0.91, 0.62, 0.20))
+            for ray in range(8):
+                var angle := TAU * float(ray) / 8.0 + anim_time * 0.025
+                var ray_start := sun + Vector2(cos(angle), sin(angle)) * 34.0
+                var ray_end := sun + Vector2(cos(angle), sin(angle)) * 48.0
+                draw_line(ray_start, ray_end, Color(1.0, 0.84, 0.49, 0.16), 2.0, true)
         2:
-            draw_rect(Rect2(Vector2.ZERO, view), Color(0.82, 0.43, 0.18, 0.055), true)
-            for i in range(14):
-                var x := fposmod(float(i) * 103.0 + anim_time * (18.0 + float(i % 4) * 3.0), view.x)
-                var y := fposmod(float(i) * 67.0 + anim_time * 28.0, view.y)
+            draw_rect(Rect2(Vector2.ZERO, view), Color(0.72, 0.36, 0.14, 0.045), true)
+            var leaf_count := 9 if settings_quality == 0 else (16 if settings_quality == 1 else 24)
+            for i in range(leaf_count):
+                var x := fposmod(float(i) * 103.0 + anim_time * (17.0 + float(i % 4) * 3.0), view.x)
+                var y := fposmod(float(i) * 67.0 + anim_time * (24.0 + float(i % 3) * 2.0), view.y)
+                var sway := roundf(sin(anim_time * 1.3 + float(i)) * 3.0)
                 var leaf := Vector2(x, y)
-                draw_line(leaf, leaf + Vector2(5, 3), Color(0.88, 0.48, 0.18, 0.58), 2.2)
+                var leaf_color := Color("#bd7135") if i % 3 == 0 else (Color("#d49a42") if i % 3 == 1 else Color("#8f9b45"))
+                draw_rect(Rect2(leaf + Vector2(-3 + sway, -1), Vector2(7, 4)), leaf_color, true)
+                draw_rect(Rect2(leaf + Vector2(-1 + sway, -3), Vector2(4, 8)), leaf_color.lightened(0.12), true)
+                draw_rect(Rect2(leaf + Vector2(2 + sway, 0), Vector2(3, 2)), leaf_color.darkened(0.16), true)
         3:
-            draw_rect(Rect2(Vector2.ZERO, view), Color(0.62, 0.77, 0.91, 0.09), true)
-            var snow_count := 10 if settings_quality == 0 else (16 if settings_quality == 1 else 24)
+            draw_rect(Rect2(Vector2.ZERO, view), Color(0.58, 0.72, 0.88, 0.075), true)
+            var snow_count := 10 if settings_quality == 0 else (18 if settings_quality == 1 else 28)
             for i in range(snow_count):
                 var x := fposmod(float(i) * 89.0 + anim_time * (7.0 + float(i % 3) * 2.0), view.x)
-                var y := fposmod(float(i) * 53.0 + anim_time * (18.0 + float(i % 5) * 2.0), view.y)
-                draw_circle(Vector2(x, y), 1.4 + float(i % 2), Color(0.91, 0.96, 1.0, 0.70))
+                var y := fposmod(float(i) * 53.0 + anim_time * (17.0 + float(i % 5) * 2.0), view.y)
+                var flake := Vector2(x, y)
+                var flake_size := 2.0 if i % 3 == 0 else 1.0
+                var snow_color := Color("#edf6ff", 0.76)
+                draw_rect(Rect2(flake + Vector2(-flake_size, -1), Vector2(flake_size * 2.0 + 1.0, 2.0)), snow_color, true)
+                draw_rect(Rect2(flake + Vector2(-1, -flake_size), Vector2(2.0, flake_size * 2.0 + 1.0)), snow_color, true)
+                if i % 2 == 0:
+                    draw_rect(Rect2(flake + Vector2(-1, -1), Vector2(2, 2)), Color("#ffffff", 0.9), true)
 
 func _weather_name() -> String:
     match weather_state:
