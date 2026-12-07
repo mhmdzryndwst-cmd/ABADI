@@ -748,7 +748,7 @@ func _run_tests() -> void:
     game.set("money", 1000)
     game.set("reputation", 0)
     game.call("_check_achievements")
-    if not _expect(not bool((game.get("achievement_claimed") as Array)[0]) and int(game.get("money")) == 1000 and int(game.get("reputation")) == 0, "Failed achievement save must restore its claim flag and both balances"): return
+    if not _expect(not bool((game.get("achievement_claimed") as Array)[0]) and int(game.get("money")) == 1000 and int(game.get("reputation")) == 0, "Failed achievement save must restore its claim flag and both balances; claimed=" + str(game.get("achievement_claimed")) + ", money=" + str(game.get("money")) + ", reputation=" + str(game.get("reputation"))): return
     game.set("chickens", 1)
     game.set("cows", 0)
     game.set("feed", 1)
