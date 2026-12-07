@@ -1609,9 +1609,28 @@ func _draw_animals() -> void:
 
 func _draw_villager() -> void:
     var p := _world_point(villager_pos)
-    var bob := sin(villager_anim * 2.4) * 1.5
-    _draw_atlas_sprite(Vector2i(6, 3), p + Vector2(0, -2 + bob), Vector2(58, 70))
-    _draw_atlas_sprite(Vector2i(7, 3), _world_point(villager_pos + Vector2(0.65, 0.38)) + Vector2(0, bob), Vector2(42, 40))
+    var bob := roundf(sin(villager_anim * 2.4) * 1.5)
+    var step := roundf(sin(villager_anim * 5.0) * 2.0)
+    draw_rect(Rect2(p + Vector2(-16, 24), Vector2(32, 6)), Color("#263528", 0.22), true)
+    # حاج رضا: a distinct village elder silhouette in original chunky pixel art.
+    draw_rect(Rect2(p + Vector2(-11, 12 + step), Vector2(8, 15)), Color("#39465a"), true)
+    draw_rect(Rect2(p + Vector2(3, 12 - step), Vector2(8, 15)), Color("#39465a"), true)
+    draw_rect(Rect2(p + Vector2(-12, 24 + step), Vector2(10, 5)), Color("#4b3428"), true)
+    draw_rect(Rect2(p + Vector2(2, 24 - step), Vector2(10, 5)), Color("#4b3428"), true)
+    draw_rect(Rect2(p + Vector2(-17, -2 + bob), Vector2(34, 24)), Color("#536d4c"), true)
+    draw_rect(Rect2(p + Vector2(-14, 1 + bob), Vector2(28, 17)), Color("#6f8955"), true)
+    draw_rect(Rect2(p + Vector2(-19, 1 + bob), Vector2(7, 17)), Color("#b98562"), true)
+    draw_rect(Rect2(p + Vector2(12, 1 + bob), Vector2(7, 17)), Color("#b98562"), true)
+    draw_rect(Rect2(p + Vector2(-6, -8 + bob), Vector2(12, 10)), Color("#c58e68"), true)
+    draw_rect(Rect2(p + Vector2(-10, -23 + bob), Vector2(20, 17)), Color("#c9916d"), true)
+    draw_rect(Rect2(p + Vector2(-10, -24 + bob), Vector2(20, 7)), Color("#554334"), true)
+    draw_rect(Rect2(p + Vector2(-13, -20 + bob), Vector2(26, 5)), Color("#76543a"), true)
+    draw_rect(Rect2(p + Vector2(-7, -15 + bob), Vector2(3, 3)), Color("#342d27"), true)
+    draw_rect(Rect2(p + Vector2(4, -15 + bob), Vector2(3, 3)), Color("#342d27"), true)
+    draw_rect(Rect2(p + Vector2(-3, -9 + bob), Vector2(7, 3)), Color("#f0e2d0"), true)
+    draw_rect(Rect2(p + Vector2(-2, -8 + bob), Vector2(5, 2)), Color("#765b49"), true)
+    draw_rect(Rect2(p + Vector2(-6, 8 + bob), Vector2(12, 3)), Color("#d6b06b"), true)
+
 
 func _produce_animal_goods() -> bool:
     var animals := chickens + cows
@@ -1716,12 +1735,44 @@ func _draw_player() -> void:
     if in_vehicle:
         return
     var p := _world_point(player_pos)
-    draw_ellipse_safe(p + Vector2(0, 25), Vector2(17, 7), Color(0, 0, 0, 0.22))
-    var moving := touch_move.length() > 0.12 or Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.12
-    var frame := 0
-    if moving:
-        frame = 1 if int(anim_time * 7.0) % 2 == 0 else 2
-    _draw_atlas_sprite(Vector2i(frame, 2), p + Vector2(0, -2), Vector2(58, 70))
+    var input_move := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    var moving := touch_move.length() > 0.12 or input_move.length() > 0.12
+    var phase := sin(anim_time * 11.0) if moving else 0.0
+    var bob := roundf(absf(phase) * 1.2) if moving else roundf(sin(anim_time * 2.0) * 0.5)
+    var leg_left := roundf(phase * 3.0) if moving else 0.0
+    var leg_right := -leg_left
+    draw_rect(Rect2(p + Vector2(-20, 25), Vector2(40, 7)), Color("#263528", 0.24), true)
+    # Boots and animated trouser legs.
+    draw_rect(Rect2(p + Vector2(-11, 13 + leg_left), Vector2(8, 15)), Color("#34485a"), true)
+    draw_rect(Rect2(p + Vector2(3, 13 + leg_right), Vector2(8, 15)), Color("#34485a"), true)
+    draw_rect(Rect2(p + Vector2(-13, 25 + leg_left), Vector2(12, 5)), Color("#4b3428"), true)
+    draw_rect(Rect2(p + Vector2(1, 25 + leg_right), Vector2(12, 5)), Color("#4b3428"), true)
+    # Jacket, belt and sleeves, each with a one-pixel highlight.
+    draw_rect(Rect2(p + Vector2(-17, -4 + bob), Vector2(34, 24)), Color("#754d32"), true)
+    draw_rect(Rect2(p + Vector2(-14, -2 + bob), Vector2(28, 18)), Color("#a66d3f"), true)
+    draw_rect(Rect2(p + Vector2(-19, -1 + bob), Vector2(7, 18)), Color("#bd8651"), true)
+    draw_rect(Rect2(p + Vector2(12, -1 + bob), Vector2(7, 18)), Color("#bd8651"), true)
+    draw_rect(Rect2(p + Vector2(-14, 14 + bob), Vector2(28, 4)), Color("#59412e"), true)
+    draw_rect(Rect2(p + Vector2(-2, -1 + bob), Vector2(4, 17)), Color("#e0b875"), true)
+    draw_rect(Rect2(p + Vector2(-1, 6 + bob), Vector2(3, 3)), Color("#f2d58a"), true)
+    # Neck, face, hair and the recognizable straw farmer hat.
+    draw_rect(Rect2(p + Vector2(-6, -11 + bob), Vector2(12, 10)), Color("#c58b65"), true)
+    draw_rect(Rect2(p + Vector2(-11, -27 + bob), Vector2(22, 18)), Color("#dca47b"), true)
+    draw_rect(Rect2(p + Vector2(-12, -28 + bob), Vector2(24, 7)), Color("#65442f"), true)
+    draw_rect(Rect2(p + Vector2(-12, -23 + bob), Vector2(5, 12)), Color("#65442f"), true)
+    draw_rect(Rect2(p + Vector2(7, -23 + bob), Vector2(5, 12)), Color("#65442f"), true)
+    draw_rect(Rect2(p + Vector2(-7, -20 + bob), Vector2(3, 3)), Color("#382c27"), true)
+    draw_rect(Rect2(p + Vector2(4, -20 + bob), Vector2(3, 3)), Color("#382c27"), true)
+    draw_rect(Rect2(p + Vector2(-2, -15 + bob), Vector2(5, 3)), Color("#9c604e"), true)
+    draw_rect(Rect2(p + Vector2(-19, -31 + bob), Vector2(38, 6)), Color("#8d693d"), true)
+    draw_rect(Rect2(p + Vector2(-13, -38 + bob), Vector2(26, 9)), Color("#bd9654"), true)
+    draw_rect(Rect2(p + Vector2(-10, -36 + bob), Vector2(20, 3)), Color("#d9b66f"), true)
+    draw_rect(Rect2(p + Vector2(-18, -28 + bob), Vector2(36, 3)), Color("#e2c27a"), true)
+    # Backpack strap and tiny stitched pocket make the farmer silhouette readable.
+    draw_rect(Rect2(p + Vector2(10, -1 + bob), Vector2(3, 15)), Color("#59412e"), true)
+    draw_rect(Rect2(p + Vector2(-10, 4 + bob), Vector2(8, 7)), Color("#805234"), true)
+    draw_rect(Rect2(p + Vector2(-8, 5 + bob), Vector2(4, 2)), Color("#d8ad67"), true)
+
 
 func _draw_hud() -> void:
     draw_rect(Rect2(18, 18, 430, 104), Color(0.035, 0.075, 0.06, 0.88), true)
