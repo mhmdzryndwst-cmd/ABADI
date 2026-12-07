@@ -1284,11 +1284,25 @@ func _draw_barn(p: Vector2, tint: Color, label: String) -> void:
     _text(label, p + Vector2(-42, 59), 13, Color.WHITE)
 
 func _draw_road() -> void:
+    # The village lane gets a layered edge, packed-earth texture and stepping stones.
     for x in range(-14, 15):
         var p := _world_point(Vector2(x, 3))
         _draw_ground_tile(Vector2i(4, 0), p)
+        if x % 2 == 0:
+            draw_rect(Rect2(p + Vector2(-22, -5), Vector2(11, 4)), Color("#c7b38b", 0.28), true)
+            draw_rect(Rect2(p + Vector2(9, 7), Vector2(8, 3)), Color("#665640", 0.24), true)
+        if x % 3 == 0:
+            draw_rect(Rect2(p + Vector2(-43, -10), Vector2(7, 4)), Color("#8f927b"), true)
+            draw_rect(Rect2(p + Vector2(35, 9), Vector2(6, 3)), Color("#a6a18a"), true)
     var center := _world_point(Vector2(0, 3))
-    draw_line(center + Vector2(-700, 0), center + Vector2(700, 0), Color(0.94, 0.86, 0.66, 0.24), 1.5)
+    draw_line(center + Vector2(-700, -20), center + Vector2(700, -20), Color("#5d7449", 0.48), 3.0, false)
+    draw_line(center + Vector2(-700, 20), center + Vector2(700, 20), Color("#5d7449", 0.48), 3.0, false)
+    draw_line(center + Vector2(-700, 0), center + Vector2(700, 0), Color(0.94, 0.86, 0.66, 0.22), 1.5, false)
+    # A few flat stepping stones connect the farm edge to the main road.
+    for step in range(5):
+        var stone := _world_point(Vector2(-2.0 + float(step) * 0.75, 2.0)) + Vector2(0, 8)
+        draw_rect(Rect2(stone + Vector2(-9, -3), Vector2(18, 7)), Color("#a9a28a"), true)
+        draw_rect(Rect2(stone + Vector2(-6, -2), Vector2(12, 3)), Color("#c8c0a3"), true)
 
 func _draw_traffic() -> void:
     for car in traffic:
