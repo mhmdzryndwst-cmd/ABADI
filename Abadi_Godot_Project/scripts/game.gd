@@ -121,7 +121,7 @@ var intro_prompt_visible := false
 
 # Main flow and future online-ready architecture (server is intentionally not connected yet).
 enum ScreenState { MAIN_MENU, PLAYING, SETTINGS, ABOUT, PAUSED, CHARACTER_SELECT }
-enum GamePanel { NONE, INVENTORY, SHOP, JOURNAL, MAP }
+enum GamePanel { NONE, INVENTORY, SHOP, JOURNAL, MAP, HOUSE, WAREHOUSE }
 var active_panel: int = GamePanel.NONE
 var screen_state: int = ScreenState.MAIN_MENU
 var settings_return_state: int = ScreenState.MAIN_MENU
@@ -135,6 +135,18 @@ var achievement_toast_title := ""
 var achievement_toast_time := 0.0
 var last_save_time := ""
 var buildings_owned: Array[String] = []
+var house_level := 1
+var house_inside := false
+var house_tv_on := false
+var house_fade := 0.0
+var warehouse_level := 1
+var warehouse_stock: Dictionary = {"wheat":0, "corn":0, "pumpkin":0, "turnip":0}
+var house_enter_rect := Rect2(635, 285, 250, 58)
+var house_upgrade_rect := Rect2(365, 285, 250, 58)
+var warehouse_upgrade_rect := Rect2(365, 525, 250, 42)
+var house_exit_rect := Rect2(430, 590, 170, 52)
+var house_tv_rect := Rect2(625, 590, 170, 52)
+var house_sleep_rect := Rect2(820, 590, 170, 52)
 var order_index := 0
 var order_progress := 0
 var vehicle_engine_level := 0
@@ -331,6 +343,7 @@ func _tutorial_event(event_id: String) -> void:
 func _process(delta: float) -> void:
     anim_time += delta
     achievement_toast_time = maxf(0.0, achievement_toast_time - delta)
+    house_fade = maxf(0.0, house_fade - delta * 2.0)
     animal_bob = sin(anim_time * 3.2) * 2.0
     villager_anim += delta
     for effect_index in range(farm_effects.size() - 1, -1, -1):
@@ -474,6 +487,10 @@ func _draw() -> void:
     var center := get_viewport_rect().size * 0.5
     camera_offset = center - _iso(truck_pos if in_vehicle else player_pos)
     _draw_world()
+    if house_inside:
+        _draw_house_interior()
+    if house_fade > 0.0:
+        draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.01, 0.02, 0.015, house_fade * 0.7), true)
     _draw_hud()
     _draw_touch_controls()
 
@@ -1412,7 +1429,8 @@ func draw_ellipse_safe(center: Vector2, radii: Vector2, color: Color) -> void:
 func _draw_buildings() -> void:
     # Original pixel-art architecture layered over the atlas silhouettes.
     _draw_house(_world_point(Vector2(-4, -2)))
-    _draw_shed(_world_point(Vector2(3, -2)))
+    if house_level >= 3:
+        _draw_shed(_world_point(Vector2(3, -2)))
     _draw_barn(_world_point(Vector2(7, -3)), Color("#627d8b"), "بازار")
 
 func _draw_house(p: Vector2) -> void:
@@ -2243,7 +2261,7 @@ func _draw_game_panel() -> void:
     draw_rect(panel_rect, Color("#172820"), true)
     draw_rect(panel_rect, Color("#c7a45e"), false, 2.0)
     draw_rect(Rect2(332, 142, 616, 58), Color("#243d30"), true)
-    var heading := "کوله‌پشتی" if active_panel == GamePanel.INVENTORY else ("فروشگاه آبادی" if active_panel == GamePanel.SHOP else ("دفتر روستا" if active_panel == GamePanel.JOURNAL else "نقشه آبادی"))
+    var heading := "کوله‌پشتی" if active_panel == GamePanel.INVENTORY else ("فروشگاه آبادی" if active_panel == GamePanel.SHOP else ("دفتر روستا" if active_panel == GamePanel.JOURNAL else ("نقشه آبادی" if active_panel == GamePanel.MAP else ("خانه" if active_panel == GamePanel.HOUSE else "انبار محصولات"))))
     _text(heading, Vector2(0, 180), 27, Color("#f5dfaa"))
     _hud_button(panel_close_rect, "×", Color("#68483a"))
     match active_panel:
@@ -2358,6 +2376,26 @@ func _draw_game_panel() -> void:
         GamePanel.MAP:
             _text_left("موقعیت مزرعه، بازار و مسیرهای اطراف", Vector2(365, 220), 16, Color("#d8d0bc"), 520)
             _draw_minimap()
+        GamePanel.HOUSE:
+            _text_left("خانه سطح %d از ۳" % house_level, Vector2(365, 230), 20, Color("#f0dba9"), 520)
+            _text_left("هر ارتقا ظاهر و فضای داخلی خانه را گسترش می‌دهد.", Vector2(365, 260), 14, Color("#d8d0bc"), 520)
+            _hud_button(house_enter_rect, "ورود به خانه", Color("#405b70"))
+            if house_level < 3:
+                var hc := [0, 8000, 20000]
+                var hg := [0, 2, 5]
+                _hud_button(house_upgrade_rect, "ارتقا: %d سکه + %d الماس" % [hc[house_level], hg[house_level]], Color("#66513a"))
+            else:
+                _text_left("انبار آزاد است؛ ظرفیت فعلی %d محصول." % (warehouse_level * 100), Vector2(365, 355), 16, Color("#c4e7a4"), 520)
+        GamePanel.WAREHOUSE:
+            _text_left("محصولات را نگه دار و در فصل‌های گران‌تر بفروش.", Vector2(365, 220), 14, Color("#d8d0bc"), 540)
+            _text_left("ظرفیت: %d / %d" % [_warehouse_total(), warehouse_level * 100], Vector2(365, 245), 15, Color("#f0dba9"), 520)
+            for i in range(crop_catalog.size()):
+                var cid := str(crop_catalog[i]["id"])
+                var yy := 290.0 + float(i) * 62.0
+                _text_left(str(crop_catalog[i]["name"]) + " | کوله %d | انبار %d" % [int(harvest_stock.get(cid, 0)), int(warehouse_stock.get(cid, 0))], Vector2(365, yy), 13, Color("#fff0c8"), 250)
+                _hud_button(Rect2(635, yy - 26, 125, 38), "ذخیره", Color("#526c43"))
+                _hud_button(Rect2(770, yy - 26, 125, 38), "برداشت", Color("#405b70"))
+            _hud_button(warehouse_upgrade_rect, "افزایش ظرفیت: ۸۰۰۰ سکه", Color("#66513a"))
 
 func _inventory_items() -> Array[Dictionary]:
     var items: Array[Dictionary] = []
@@ -2558,6 +2596,26 @@ func _handle_panel_input(pos: Vector2) -> void:
                     return
         GamePanel.MAP:
             pass
+        GamePanel.HOUSE:
+            if house_enter_rect.has_point(pos):
+                house_inside = true
+                house_fade = 1.0
+                active_panel = GamePanel.NONE
+            elif house_upgrade_rect.has_point(pos):
+                _upgrade_house()
+        GamePanel.WAREHOUSE:
+            if warehouse_upgrade_rect.has_point(pos):
+                _upgrade_warehouse()
+                return
+            for i in range(crop_catalog.size()):
+                var yy := 290.0 + float(i) * 62.0
+                var cid := str(crop_catalog[i]["id"])
+                if Rect2(635, yy - 26, 125, 38).has_point(pos):
+                    _warehouse_deposit(cid)
+                    return
+                if Rect2(770, yy - 26, 125, 38).has_point(pos):
+                    _warehouse_withdraw(cid)
+                    return
 
 func _advance_crop_health() -> void:
     var affected := 0
@@ -2947,6 +3005,15 @@ func _handle_game_pointer(pos: Vector2) -> void:
     if active_panel != GamePanel.NONE:
         _handle_panel_input(pos)
         return
+    if house_inside:
+        if house_exit_rect.has_point(pos):
+            house_inside = false
+            house_fade = 1.0
+        elif house_tv_rect.has_point(pos):
+            house_tv_on = not house_tv_on
+        elif house_sleep_rect.has_point(pos):
+            _sleep_until_morning()
+        return
     if pause_button_rect.has_point(pos):
         screen_state = ScreenState.PAUSED
         _save_game_silent()
@@ -2976,7 +3043,11 @@ func _handle_game_pointer(pos: Vector2) -> void:
     elif action_button_rect.has_point(pos) and not in_vehicle and player_pos.distance_to(truck_pos) <= 5.0:
         _toggle_vehicle()
     elif action_button_rect.has_point(pos):
-        if not in_vehicle and _near(player_pos, Vector2(11, -10), 2.8):
+        if not in_vehicle and _near(player_pos, Vector2(-4, -2), 2.8):
+            active_panel = GamePanel.HOUSE
+        elif not in_vehicle and house_level >= 3 and _near(player_pos, Vector2(3, -2), 2.5):
+            active_panel = GamePanel.WAREHOUSE
+        elif not in_vehicle and _near(player_pos, Vector2(11, -10), 2.8):
             active_panel = GamePanel.SHOP
             shop_services_view = false
             shop_animal_view = false
@@ -3614,7 +3685,7 @@ func _save_game_silent() -> bool:
         "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"house_level":house_level,"warehouse_level":warehouse_level,"warehouse_stock":warehouse_stock,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"sheep":sheep,"eggs":eggs,"milk":milk,"wool":wool,
@@ -3645,7 +3716,7 @@ func _save_game() -> void:
         "schema_version":save_schema_version,"save_revision":next_revision,"saved_at":Time.get_datetime_string_from_system(true),
         "crop_records":crop_records,
         "seed_stock":seed_stock,"selected_crop":selected_crop,"fertilizer":fertilizer,"pesticide":pesticide,"compost":compost,
-        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
+        "money":money,"diamonds":diamonds,"character_gender":character_gender,"outfit_index":outfit_index,"snow_cover":snow_cover,"house_level":house_level,"warehouse_level":warehouse_level,"warehouse_stock":warehouse_stock,"seeds":seeds,"harvest":harvest,"harvest_stock":harvest_stock,"cargo_stock":cargo_stock,"fuel":fuel,"day":day,"clock":clock,
         "player_x":player_pos.x,"player_y":player_pos.y,"truck_x":truck_pos.x,"truck_y":truck_pos.y,
         "truck_angle":truck_angle,"in_vehicle":in_vehicle,"crop_stage":crop_stage,"crop_timer":crop_timer,
         "watered":watered,"chickens":chickens,"cows":cows,"eggs":eggs,"milk":milk,
@@ -3693,7 +3764,14 @@ func _load_game() -> void:
         has_save = false
         _say("این ذخیره متعلق به نسخه جدیدتری است؛ برای جلوگیری از آسیب، بارگذاری انجام نشد.")
         return
-    money=maxi(0,int(parsed.get("money",money))); diamonds=maxi(0,int(parsed.get("diamonds",0))); character_gender=clampi(int(parsed.get("character_gender",0)),0,1); outfit_index=clampi(int(parsed.get("outfit_index",0)),0,2); snow_cover=clampf(float(parsed.get("snow_cover",0.0)),0.0,1.0); seeds=maxi(0,int(parsed.get("seeds",seeds)))
+    money=maxi(0,int(parsed.get("money",money))); diamonds=maxi(0,int(parsed.get("diamonds",0))); character_gender=clampi(int(parsed.get("character_gender",0)),0,1); outfit_index=clampi(int(parsed.get("outfit_index",0)),0,2); snow_cover=clampf(float(parsed.get("snow_cover",0.0)),0.0,1.0)
+    house_level=clampi(int(parsed.get("house_level",1)),1,3)
+    warehouse_level=clampi(int(parsed.get("warehouse_level",1)),1,5)
+    warehouse_stock=_safe_crop_stock(parsed.get("warehouse_stock", {"wheat":0,"corn":0,"pumpkin":0,"turnip":0}), {"wheat":0,"corn":0,"pumpkin":0,"turnip":0})
+    for stored in crop_catalog:
+        var stored_id := str(stored["id"])
+        warehouse_stock[stored_id] = maxi(0, int(warehouse_stock.get(stored_id, 0)))
+    seeds=maxi(0,int(parsed.get("seeds",seeds)))
     harvest=maxi(0,int(parsed.get("harvest",harvest))); fuel=maxf(0.0,float(parsed.get("fuel",fuel)))
     day=maxi(1,int(parsed.get("day",day))); clock=clampf(float(parsed.get("clock",clock)),6.0,20.0)
     player_pos=Vector2(float(parsed.get("player_x",0)),float(parsed.get("player_y",0)))
@@ -3851,3 +3929,141 @@ func _draw_iran_flag() -> void:
     draw_line(p + Vector2(20, 18), p + Vector2(30, 18), Color("#d52b35"), 2.0)
     draw_line(p + Vector2(21, 13), p + Vector2(29, 23), Color("#d52b35"), 1.0)
     draw_line(p + Vector2(29, 13), p + Vector2(21, 23), Color("#d52b35"), 1.0)
+
+
+func _warehouse_total() -> int:
+    var total := 0
+    for crop in crop_catalog:
+        total += int(warehouse_stock.get(str(crop["id"]), 0))
+    return total
+
+func _upgrade_house() -> void:
+    if house_level >= 3:
+        _say("خانه در بالاترین سطح است.")
+        return
+    var costs := [0, 8000, 20000]
+    var gems := [0, 2, 5]
+    var cost := int(costs[house_level])
+    var gem_cost := int(gems[house_level])
+    if money < cost or diamonds < gem_cost:
+        _say("برای ارتقای خانه به %d سکه و %d الماس نیاز داری." % [cost, gem_cost])
+        return
+    var old_money := money
+    var old_gems := diamonds
+    money -= cost
+    diamonds -= gem_cost
+    house_level += 1
+    if not _save_game_silent():
+        house_level -= 1
+        money = old_money
+        diamonds = old_gems
+        _say("ذخیره ارتقا ناموفق بود؛ خرید لغو شد.")
+    else:
+        _say("خانه به سطح %d ارتقا پیدا کرد." % house_level)
+
+func _upgrade_warehouse() -> void:
+    if warehouse_level >= 5:
+        _say("انبار به بیشترین ظرفیت رسیده است.")
+        return
+    var cost := 8000 * warehouse_level
+    if money < cost:
+        _say("برای ارتقای انبار به %d سکه نیاز داری." % cost)
+        return
+    var old_money := money
+    money -= cost
+    warehouse_level += 1
+    if not _save_game_silent():
+        money = old_money
+        warehouse_level -= 1
+        _say("ذخیره ارتقا ناموفق بود؛ پول برگشت.")
+    else:
+        _say("ظرفیت انبار به %d محصول رسید." % (warehouse_level * 100))
+
+func _warehouse_deposit(cid: String) -> void:
+    var amount := int(harvest_stock.get(cid, 0))
+    amount = mini(amount, maxi(0, warehouse_level * 100 - _warehouse_total()))
+    if amount <= 0:
+        _say("محصولی برای ذخیره نداری یا انبار پر است.")
+        return
+    harvest_stock[cid] = int(harvest_stock[cid]) - amount
+    warehouse_stock[cid] = int(warehouse_stock.get(cid, 0)) + amount
+    harvest = maxi(0, harvest - amount)
+    if not _save_game_silent():
+        harvest_stock[cid] = int(harvest_stock[cid]) + amount
+        warehouse_stock[cid] = int(warehouse_stock[cid]) - amount
+        harvest += amount
+        _say("ذخیره‌سازی ناموفق بود؛ موجودی برگشت.")
+    else:
+        _say("%d محصول در انبار ذخیره شد." % amount)
+
+func _warehouse_withdraw(cid: String) -> void:
+    var amount := int(warehouse_stock.get(cid, 0))
+    if amount <= 0:
+        _say("از این محصول در انبار موجود نیست.")
+        return
+    warehouse_stock[cid] = 0
+    harvest_stock[cid] = int(harvest_stock.get(cid, 0)) + amount
+    harvest += amount
+    if not _save_game_silent():
+        warehouse_stock[cid] = amount
+        harvest_stock[cid] = int(harvest_stock[cid]) - amount
+        harvest = maxi(0, harvest - amount)
+        _say("برداشت از انبار ذخیره نشد؛ موجودی برگشت.")
+    else:
+        _say("%d محصول از انبار خارج شد." % amount)
+
+func _sleep_until_morning() -> void:
+    if not house_inside:
+        return
+    var old_season := _season_index()
+    day += 1
+    completed_days += 1
+    clock = 8.0
+    daily_earned = 0
+    daily_reward_claimed = false
+    daily_goal = 3000 + (day - 1) * 500
+    market_price = clampi(CROP_SELL_PRICE + int(sin(float(day) * 1.7) * 35.0) + (day % 4) * 8, 75, 190)
+    _set_daily_weather()
+    if day > 1 and (day - 1) % 7 == 0:
+        diamonds += 1
+    if _season_index() != old_season:
+        _on_season_changed()
+    if not animals_petted_today:
+        animal_happiness = maxi(20, animal_happiness - 8)
+    animals_petted_today = false
+    _advance_crop_health()
+    _produce_animal_goods()
+    house_inside = false
+    house_tv_on = false
+    house_fade = 1.0
+    _save_game_silent()
+    _say("صبح بخیر! ساعت ۸:۰۰ است؛ روز %d آغاز شد." % day)
+
+func _draw_house_interior() -> void:
+    var view := get_viewport_rect().size
+    draw_rect(Rect2(Vector2.ZERO, view), Color("#5b4938"), true)
+    draw_rect(Rect2(72, 48, view.x - 144, view.y - 96), Color("#d6b98b"), true)
+    for x in range(110, int(view.x) - 110, 48):
+        draw_line(Vector2(x, 66), Vector2(x, view.y - 66), Color("#b38e63", 0.65), 2.0)
+    draw_rect(Rect2(150, 170, 285, 150), Color("#6d4a36"), true)
+    draw_rect(Rect2(165, 185, 255, 120), Color("#e6d5b6"), true)
+    draw_rect(Rect2(180, 195, 115, 24), Color("#c8d6d3"), true)
+    draw_rect(Rect2(640, 155, 210, 135), Color("#5b3d2c"), true)
+    draw_rect(Rect2(650, 165, 190, 115), Color("#202b2b"), true)
+    if house_tv_on:
+        draw_rect(Rect2(660, 175, 170, 95), Color("#8dc6c3"), true)
+        for i in range(8):
+            var yy := 180.0 + float(i) * 11.0
+            draw_line(Vector2(665, yy), Vector2(825, yy + sin(anim_time * 3.0 + float(i)) * 3.0), Color("#e9f2d8", 0.55), 2.0)
+    if house_level >= 2:
+        draw_rect(Rect2(900, 140, 210, 170), Color("#806044"), true)
+        draw_rect(Rect2(920, 160, 170, 130), Color("#d6c09a"), true)
+        _text_left("آشپزخانه", Vector2(950, 190), 17, Color("#684b32"), 150)
+    if house_level >= 3:
+        draw_rect(Rect2(900, 350, 210, 140), Color("#6b513d"), true)
+        draw_rect(Rect2(920, 370, 170, 100), Color("#c5a77d"), true)
+        _text_left("اتاق اضافه", Vector2(950, 405), 16, Color("#684b32"), 150)
+    _text_left("خانه آبادی • سطح %d" % house_level, Vector2(105, 105), 25, Color("#fff0c8"), 420)
+    _hud_button(house_exit_rect, "خروج", Color("#68483a"))
+    _hud_button(house_tv_rect, "خاموش کردن تلویزیون" if house_tv_on else "روشن کردن تلویزیون", Color("#405b70"))
+    _hud_button(house_sleep_rect, "خوابیدن", Color("#526c43"))
