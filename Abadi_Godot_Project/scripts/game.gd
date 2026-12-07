@@ -1521,7 +1521,7 @@ func _farm_status() -> Dictionary:
     return {"ready":ready, "growing":growing, "moist":moist, "poor_soil":poor_soil}
 
 func _draw_decor() -> void:
-    # A varied tree line frames the farm and gives the village a richer sense of scale.
+    # Layered tree line, bushes and a small flower border frame the farm.
     _draw_tree(Vector2(-11, -7), 1.18, Color("#a5bd77"))
     _draw_tree(Vector2(-8, -8), 0.92, Color("#b2c987"))
     _draw_tree(Vector2(10, -8), 1.12, Color("#9ebd78"))
@@ -1530,25 +1530,68 @@ func _draw_decor() -> void:
     _draw_tree(Vector2(-10, 7), 1.2, Color("#91b36e"))
     _draw_tree(Vector2(10, 7), 1.16, Color("#a6c27b"))
     _draw_tree(Vector2(13, 3), 0.9, Color("#b7c987"))
-    # A few low fence posts frame the growing plots without cluttering the view.
+    # Fence posts and rails now form a readable enclosure rather than isolated stakes.
     for x in range(-2, 4):
         var post := _world_point(Vector2(x, -2))
-        draw_rect(Rect2(post + Vector2(-3, -22), Vector2(6, 24)), Color("#76543a"))
-        draw_rect(Rect2(post + Vector2(-5, -25), Vector2(10, 5)), Color("#c29a62"))
+        draw_rect(Rect2(post + Vector2(-3, -22), Vector2(6, 24)), Color("#76543a"), true)
+        draw_rect(Rect2(post + Vector2(-5, -25), Vector2(10, 5)), Color("#c29a62"), true)
+        draw_rect(Rect2(post + Vector2(-4, -15), Vector2(8, 3)), Color("#d0a56b"), true)
+    for x in range(-2, 3):
+        var rail_start := _world_point(Vector2(x, -2)) + Vector2(4, -15)
+        var rail_end := _world_point(Vector2(x + 1, -2)) + Vector2(-4, -15)
+        draw_line(rail_start, rail_end, Color("#b88a56"), 4.0, false)
+        draw_line(rail_start + Vector2(0, 7), rail_end + Vector2(0, 7), Color("#8a6240"), 3.0, false)
     for y in range(-1, 2):
         var post := _world_point(Vector2(4, y))
-        draw_rect(Rect2(post + Vector2(-3, -22), Vector2(6, 24)), Color("#76543a"))
-        draw_rect(Rect2(post + Vector2(-5, -25), Vector2(10, 5)), Color("#c29a62"))
+        draw_rect(Rect2(post + Vector2(-3, -22), Vector2(6, 24)), Color("#76543a"), true)
+        draw_rect(Rect2(post + Vector2(-5, -25), Vector2(10, 5)), Color("#c29a62"), true)
+    for y in range(-1, 1):
+        var rail_start := _world_point(Vector2(4, y)) + Vector2(-3, -15)
+        var rail_end := _world_point(Vector2(4, y + 1)) + Vector2(-3, -15)
+        draw_line(rail_start, rail_end, Color("#b88a56"), 4.0, false)
+        draw_line(rail_start + Vector2(0, 7), rail_end + Vector2(0, 7), Color("#8a6240"), 3.0, false)
+    # Pixel-cluster flower beds add color near paths, not over the usable crop plots.
+    for flower_index in range(7):
+        var fp := _world_point(Vector2(-7.0 + float(flower_index) * 0.55, -1.0)) + Vector2(0, -4)
+        draw_rect(Rect2(fp + Vector2(-1, -2), Vector2(2, 7)), Color("#527b43"), true)
+        var petal := Color("#f0d27c") if flower_index % 2 == 0 else Color("#e8a9a0")
+        draw_rect(Rect2(fp + Vector2(-4, -7), Vector2(4, 4)), petal, true)
+        draw_rect(Rect2(fp + Vector2(2, -7), Vector2(4, 4)), petal, true)
+        draw_rect(Rect2(fp + Vector2(-1, -4), Vector2(3, 3)), Color("#9b7041"), true)
+    # Low shrubs use chunky stepped silhouettes and a two-tone leaf palette.
+    for bush_index in range(4):
+        var bp := _world_point(Vector2(8.0 + float(bush_index) * 0.65, 1.0)) + Vector2(0, -5)
+        draw_rect(Rect2(bp + Vector2(-13, -8), Vector2(26, 13)), Color("#3e693b"), true)
+        draw_rect(Rect2(bp + Vector2(-9, -13), Vector2(18, 8)), Color("#5d8a48"), true)
+        draw_rect(Rect2(bp + Vector2(-5, -15), Vector2(7, 4)), Color("#8eb65c"), true)
 
 func _draw_animals() -> void:
+    # A compact wooden pen and water trough anchor the livestock area.
+    if chickens > 0 or cows > 0:
+        var pen := _world_point(Vector2(-5.1, -4.1))
+        draw_rect(Rect2(pen + Vector2(-48, 14), Vector2(96, 7)), Color("#59442f", 0.22), true)
+        for side in range(5):
+            var fx := pen.x - 42.0 + float(side) * 21.0
+            draw_rect(Rect2(Vector2(fx, pen.y - 5), Vector2(4, 25)), Color("#805b3d"), true)
+            draw_rect(Rect2(Vector2(fx - 2, pen.y - 8), Vector2(8, 4)), Color("#c19a64"), true)
+        draw_line(pen + Vector2(-40, 2), pen + Vector2(40, 2), Color("#b58a58"), 4.0, false)
+        draw_line(pen + Vector2(-40, 10), pen + Vector2(40, 10), Color("#8d6746"), 3.0, false)
+        draw_rect(Rect2(pen + Vector2(39, 17), Vector2(22, 9)), Color("#806247"), true)
+        draw_rect(Rect2(pen + Vector2(42, 18), Vector2(16, 5)), Color("#70b7c0"), true)
     for i in range(chickens):
         var p := _world_point(Vector2(-5.0 + float(i % 4) * 0.45, -3.2 + float(i / 4) * 0.35))
         p.y += animal_bob * (0.5 + float(i % 3) * 0.2)
+        draw_rect(Rect2(p + Vector2(-17, 15), Vector2(34, 6)), Color("#2c3928", 0.22), true)
         _draw_atlas_sprite(Vector2i(6, 1), p + Vector2(0, -3), Vector2(48, 48))
+        draw_rect(Rect2(p + Vector2(-7, -13), Vector2(5, 3)), Color("#f2d89a"), true)
+        draw_rect(Rect2(p + Vector2(4, -10), Vector2(4, 3)), Color("#d9a64c"), true)
     for i in range(cows):
         var p := _world_point(Vector2(-5.5 + float(i % 3) * 0.8, -5.3 + float(i / 3) * 0.5))
         p.y += animal_bob * 0.35
+        draw_rect(Rect2(p + Vector2(-26, 22), Vector2(52, 8)), Color("#2c3928", 0.22), true)
         _draw_atlas_sprite(Vector2i(7, 1), p + Vector2(0, -5), Vector2(78, 70))
+        draw_rect(Rect2(p + Vector2(-18, -13), Vector2(8, 6)), Color("#f4eee0"), true)
+        draw_rect(Rect2(p + Vector2(11, -9), Vector2(7, 5)), Color("#f4eee0"), true)
 
 func _draw_villager() -> void:
     var p := _world_point(villager_pos)
