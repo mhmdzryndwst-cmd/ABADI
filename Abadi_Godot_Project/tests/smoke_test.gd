@@ -894,11 +894,12 @@ func _run_tests() -> void:
     if not _expect(is_equal_approx(float(game.call("_vehicle_fuel_capacity")), 94.0), "Fuel upgrades should add eight tank units per level"): return
     game.set("vehicle_fuel_level", 0)
 
-    game.set("owned_vehicles", [0, 1])
+    var cycle_test_owned_vehicles: Array[int] = [0, 1]
+    game.set("owned_vehicles", cycle_test_owned_vehicles)
     game.set("vehicle_index", 0)
     game.set("in_vehicle", false)
     game.call("_cycle_vehicle", -1)
-    if not _expect(int(game.get("vehicle_index")) == 1, "Cycling backward should wrap to the last owned pickup"): return
+    if not _expect(int(game.get("vehicle_index")) == 1, "Cycling backward should wrap to the last owned pickup; index=" + str(game.get("vehicle_index")) + ", owned=" + str(game.get("owned_vehicles")) + ", in_vehicle=" + str(game.get("in_vehicle")) + ", save_ok=" + str(game.call("_save_game_silent")) + "): return
     game.call("_cycle_vehicle", 1)
     if not _expect(int(game.get("vehicle_index")) == 0, "Cycling forward should wrap to the first owned pickup"): return
     game.set("player_pos", Vector2(50, 50))
