@@ -71,17 +71,10 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           EOF2
 
-      - name: Apply verified Android export fixes
+      - name: Configure Android debug signing
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          game = Path("Abadi_Godot_Project/scripts/game.gd")
-          src = game.read_text()
-          old = "var h := [10.0,23.0,39.0][crop_stage[i]-1]"
-          new = "var h: float = [10.0,23.0,39.0][crop_stage[i]-1]"
-          if old not in src:
-              raise SystemExit("Expected crop height declaration was not found")
-          game.write_text(src.replace(old, new, 1))
           preset = Path("Abadi_Godot_Project/export_presets.cfg")
           lines = preset.read_text().splitlines()
           replacements = {
@@ -104,10 +97,9 @@ jobs:
           missing = set(replacements) - seen
           if missing:
               raise SystemExit("Missing expected preset keys: " + repr(sorted(missing)))
-          preset.write_text("\n".join(output) + "\n")
-          print("Applied typed crop height and configured debug signing.")
+          preset.write_text("\\n".join(output) + "\\n")
+          print("Configured Android debug signing.")
           PY
-          grep -n 'var h: float' Abadi_Godot_Project/scripts/game.gd
           grep -n 'keystore/debug' Abadi_Godot_Project/export_presets.cfg
 
       - name: Enable Android ETC2 ASTC texture compression
