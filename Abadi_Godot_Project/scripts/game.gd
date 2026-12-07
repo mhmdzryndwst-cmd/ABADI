@@ -108,6 +108,7 @@ var title_font: Font
 var world_atlas: Texture2D
 var item_icons: Texture2D
 var shop_services_view := false
+var shop_animal_view := false
 var intro_active := true
 var intro_phase := 0 # 0: studio logo, 1: cinematic transition, 2: game title
 var intro_time := 0.0
@@ -198,6 +199,9 @@ var panel_rect := Rect2(320, 130, 640, 470)
 var panel_close_rect := Rect2(900, 143, 42, 42)
 var shop_supplies_rect := Rect2(365, 225, 250, 62)
 var shop_animal_rect := Rect2(635, 225, 250, 62)
+var shop_chicken_rect := Rect2(350, 285, 185, 150)
+var shop_cow_rect := Rect2(555, 285, 185, 150)
+var shop_sheep_rect := Rect2(760, 285, 185, 150)
 var shop_land_rect := Rect2(365, 300, 250, 62)
 var shop_building_rect := Rect2(635, 300, 250, 62)
 var shop_vehicle_rect := Rect2(365, 375, 250, 62)
@@ -2162,7 +2166,14 @@ func _draw_game_panel() -> void:
                 _text_left("× " + str(item["count"]), Vector2(r.position.x + 56, r.position.y + 46), 17, Color("#fff0c8"), 124)
             _text_left("محصولات برداشت‌شده در چهار خانه جداگانه نگهداری می‌شوند.", Vector2(365, 590), 11, Color("#b8c8b3"), 520)
         GamePanel.SHOP:
-            if not shop_services_view:
+            if shop_animal_view:
+                _text_left("دام موردنظرت را انتخاب کن؛ خرید از همین‌جا انجام می‌شود.", Vector2(365, 225), 14, Color("#d8d0bc"), 540)
+                _hud_button(shop_chicken_rect, "🐔 مرغ\n۲۵۰ تومان", Color("#526c43"))
+                _hud_button(shop_cow_rect, "🐄 گاو\n۹۰۰ تومان", Color("#526c43"))
+                _hud_button(shop_sheep_rect, "🐑 گوسفند\n۶۵۰ تومان", Color("#526c43"))
+                _text_left("مرغ تخم‌مرغ، گاو شیر و گوسفند پشم تولید می‌کند؛ خوراک دام فراموش نشود.", Vector2(365, 475), 13, Color("#f0dba9"), 540)
+                _hud_button(shop_back_to_items_rect, "بازگشت به خدمات فروشگاه", Color("#526c43"))
+            elif not shop_services_view:
                 _text_left("برای خرید هر وسیله، تصویر آن را لمس کن.", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
                 var shop_items := _shop_items()
                 for i in range(shop_items.size()):
@@ -2354,7 +2365,12 @@ func _handle_panel_input(pos: Vector2) -> void:
         return
     match active_panel:
         GamePanel.SHOP:
-            if shop_back_to_items_rect.has_point(pos):
+            if shop_animal_view:
+                if shop_chicken_rect.has_point(pos): _buy_animal("chicken")
+                elif shop_cow_rect.has_point(pos): _buy_animal("cow")
+                elif shop_sheep_rect.has_point(pos): _buy_animal("sheep")
+                elif shop_back_to_items_rect.has_point(pos): shop_animal_view = false
+            elif shop_back_to_items_rect.has_point(pos):
                 shop_services_view = not shop_services_view
             elif not shop_services_view:
                 var shop_items := _shop_items()
@@ -2367,7 +2383,7 @@ func _handle_panel_input(pos: Vector2) -> void:
                         return
             else:
                 if shop_supplies_rect.has_point(pos): shop_services_view = false
-                elif shop_animal_rect.has_point(pos): _buy_animal()
+                elif shop_animal_rect.has_point(pos): shop_animal_view = true
                 elif shop_land_rect.has_point(pos): _buy_land()
                 elif shop_building_rect.has_point(pos): _buy_building()
                 elif shop_vehicle_rect.has_point(pos): _buy_next_vehicle()
@@ -3231,19 +3247,25 @@ func _collect_wool() -> void:
 func _buy_supplies() -> void:
     _say("برای خرید هر بذر یا وسیله، تصویر همان کالا را در فروشگاه لمس کن.")
 
-func _buy_animal() -> void:
-    var animal_kind := ""
+func _buy_animal(animal_kind_override: String = "") -> void:
+    var animal_kind := animal_kind_override
     var price := 0
-    if _near(player_pos,Vector2(-5,-4),3.0):
+    if animal_kind == "chicken":
+        price = 250
+    elif animal_kind == "cow":
+        price = 900
+    elif animal_kind == "sheep":
+        price = 650
+    elif _near(player_pos,Vector2(-5,-4),3.0):
         animal_kind = "chicken"
         price = 250
-    elif _near(player_pos,Vector2(-5,-6),3.0):
+    elif animal_kind.is_empty() and _near(player_pos,Vector2(-5,-6),3.0):
         animal_kind = "cow"
         price = 900
-    elif _near(player_pos,Vector2(-9,-7),3.0):
+    elif animal_kind.is_empty() and _near(player_pos,Vector2(-9,-7),3.0):
         animal_kind = "sheep"
         price = 650
-    else:
+    elif animal_kind.is_empty():
         _say("برای خرید مرغ، گاو یا گوسفند کنار جایگاه همان دام برو.")
         return
     if money < price:
