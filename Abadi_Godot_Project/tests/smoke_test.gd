@@ -536,6 +536,10 @@ func _run_tests() -> void:
     game.set("carried_milk", 1)
     game.set("market_price", 125)
     game.set("money", 1000)
+    # This isolated transaction test starts immediately before the final
+    # tutorial event; the normal playthrough reaches it after plant/water/harvest.
+    game.set("tutorial_step", game.get("TUTORIAL_STEPS").size() - 1)
+    game.set("tutorial_completed", false)
     var mixed_sale_earned := int(game.call("_crop_market_value", "wheat", 1)) + int(game.call("_crop_market_value", "corn", 1)) + 2 * 45 + 110
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 + mixed_sale_earned, "Mixed crop, egg and milk sale should calculate the exact seasonal payout"): return
@@ -552,7 +556,7 @@ func _run_tests() -> void:
     sale_save_file.close()
     if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1000 + mixed_sale_earned and int(sale_save_data.get("harvest", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
     if not _expect(int(sale_save_data.get("daily_earned", -1)) == mixed_sale_earned and int(sale_save_data.get("lifetime_sales", -1)) == mixed_sale_earned, "Sale counters must be persisted with the payout"): return
-    if not _expect(int(sale_save_data.get("tutorial_step", -1)) == 5 and bool(sale_save_data.get("tutorial_completed", false)), "Final sale tutorial progress must persist in the same sale transaction"): return
+    if not _expect(int(sale_save_data.get("tutorial_step", -1)) == game.get("TUTORIAL_STEPS").size() and bool(sale_save_data.get("tutorial_completed", false)), "Final sale tutorial progress must persist in the same sale transaction"): return
 
     # Weather must follow the deterministic daily cycle and rain must water active crops.
     game.set("day", 5)
@@ -583,7 +587,7 @@ func _run_tests() -> void:
     game.call("_tutorial_event", "harvest")
     game.call("_tutorial_event", "load")
     game.call("_tutorial_event", "sell")
-    if not _expect(bool(game.get("tutorial_completed")) and int(game.get("tutorial_step")) == 5, "Completing the final tutorial event should finish the tutorial"): return
+    if not _expect(bool(game.get("tutorial_completed")) and int(game.get("tutorial_step")) == game.get("TUTORIAL_STEPS").size(), "Completing the final tutorial event should finish the tutorial"): return
     game.call("_tutorial_event", "plant")
     if not _expect(int(game.get("tutorial_step")) == 5, "Completed tutorial must not restart or advance again"): return
 
