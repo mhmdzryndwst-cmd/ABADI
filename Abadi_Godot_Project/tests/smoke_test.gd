@@ -526,36 +526,31 @@ func _run_tests() -> void:
     game.call("_load_cargo")
     if not _expect(int(game.get("harvest")) == 7 and int(game.get("cargo")) == 12, "Invalid harvest manifests must not be loaded"): return
 
-    # Selling must reject inconsistent typed cargo, then correctly settle a valid mixed load.
-    game.set("truck_pos", Vector2(7, -3))
-    game.set("cargo", 12)
-    game.set("cargo_stock", {"wheat":5, "corn":0, "pumpkin":0, "turnip":0})
+    # Selling is now done directly at the village market on foot; no vehicle cargo is required.
+    game.set("player_pos", Vector2(7, -3))
+    game.set("cargo", 0)
+    game.set("cargo_stock", {"wheat":0, "corn":0, "pumpkin":0, "turnip":0})
+    game.set("harvest", 12)
+    game.set("harvest_stock", {"wheat":5, "corn":5, "pumpkin":0, "turnip":0})
     game.set("carried_eggs", 2)
     game.set("carried_milk", 1)
     game.set("market_price", 125)
     game.set("money", 1000)
-    game.call("_try_sell")
-    if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 12, "Selling must reject inconsistent cargo atomically"): return
-
-    game.set("cargo", 2)
-    game.set("cargo_stock", {"wheat":1, "corn":1, "pumpkin":0, "turnip":0})
-    game.set("harvest", 0)
-    game.set("harvest_stock", {"wheat":0, "corn":0, "pumpkin":0, "turnip":0})
     var mixed_sale_earned := int(game.call("_crop_market_value", "wheat", 1)) + int(game.call("_crop_market_value", "corn", 1)) + 2 * 45 + 110
     game.call("_try_sell")
     if not _expect(int(game.get("money")) == 1000 + mixed_sale_earned, "Mixed crop, egg and milk sale should calculate the exact seasonal payout"): return
     if not _expect(int(game.get("daily_earned")) == mixed_sale_earned and int(game.get("lifetime_sales")) == mixed_sale_earned, "Successful sale must update daily and lifetime sales counters"): return
     if not _expect(int(game.get("reputation")) > 0, "Successful sale should increase village reputation"): return
-    if not _expect(int(game.get("cargo")) == 0 and int(game.get("carried_eggs")) == 0 and int(game.get("carried_milk")) == 0, "Successful sale should clear all sold cargo"): return
-    var sold_stock: Dictionary = game.get("cargo_stock")
-    if not _expect(int(sold_stock["wheat"]) == 0 and int(sold_stock["corn"]) == 0, "Successful sale should clear each typed crop slot"): return
+    if not _expect(int(game.get("harvest")) == 0 and int(game.get("carried_eggs")) == 0 and int(game.get("carried_milk")) == 0, "Successful sale should clear all sold inventory"): return
+    var sold_stock: Dictionary = game.get("harvest_stock")
+    if not _expect(int(sold_stock["wheat"]) == 0 and int(sold_stock["corn"]) == 0, "Successful sale should clear each harvested crop slot"): return
     var before_save_revision := int(game.get("save_revision"))
     if not _expect(bool(game.call("_save_game_silent")) and int(game.get("save_revision")) == before_save_revision + 1, "Successful silent save should advance the save revision exactly once"): return
     var sale_save_file := FileAccess.open("user://rural_life_save.json", FileAccess.READ)
     if not _expect(sale_save_file != null, "Successful sale should persist immediately"): return
     var sale_save_data = JSON.parse_string(sale_save_file.get_as_text())
     sale_save_file.close()
-    if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1000 + mixed_sale_earned and int(sale_save_data.get("cargo", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
+    if not _expect(typeof(sale_save_data) == TYPE_DICTIONARY and int(sale_save_data.get("money", -1)) == 1000 + mixed_sale_earned and int(sale_save_data.get("harvest", -1)) == 0 and int(sale_save_data.get("carried_eggs", -1)) == 0 and int(sale_save_data.get("carried_milk", -1)) == 0, "Sale payout and cleared cargo must be committed in the same save"): return
     if not _expect(int(sale_save_data.get("daily_earned", -1)) == mixed_sale_earned and int(sale_save_data.get("lifetime_sales", -1)) == mixed_sale_earned, "Sale counters must be persisted with the payout"): return
     if not _expect(int(sale_save_data.get("tutorial_step", -1)) == 5 and bool(sale_save_data.get("tutorial_completed", false)), "Final sale tutorial progress must persist in the same sale transaction"): return
 
