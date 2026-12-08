@@ -768,17 +768,19 @@ func _run_tests() -> void:
     game.call("_apply_tool", 0)
     if not _expect(int((game.get("crop_stage") as Array)[0]) == 0 and int((game.get("seed_stock") as Dictionary)["wheat"]) == 1, "Failed farm save must roll back planting and seed consumption"): return
     if not _expect(int(game.get("seeds")) == 1, "Failed planting must also restore the legacy wheat seed counter"): return
-    game.set("in_vehicle", true)
-    game.set("truck_pos", Vector2(7, -3))
-    game.set("cargo", 1)
-    game.set("cargo_stock", {"wheat":1,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("in_vehicle", false)
+    game.set("player_pos", Vector2(7, -3))
+    game.set("harvest", 1)
+    game.set("harvest_stock", {"wheat":1,"corn":0,"pumpkin":0,"turnip":0})
+    game.set("cargo", 0)
+    game.set("cargo_stock", {"wheat":0,"corn":0,"pumpkin":0,"turnip":0})
     game.set("carried_eggs", 0)
     game.set("carried_milk", 0)
     game.set("money", 1000)
     game.set("daily_earned", 0)
     game.set("lifetime_sales", 0)
     game.call("_try_sell")
-    if not _expect(int(game.get("money")) == 1000 and int(game.get("cargo")) == 1 and int((game.get("cargo_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve all cargo"): return
+    if not _expect(int(game.get("money")) == 1000 and int(game.get("harvest")) == 1 and int((game.get("harvest_stock") as Dictionary)["wheat"]) == 1, "Failed sale save must roll back payout and preserve harvested stock"): return
     if not _expect(int(game.get("daily_earned")) == 0 and int(game.get("lifetime_sales")) == 0, "Failed sale must restore both daily and lifetime sales counters"): return
     game.set("in_vehicle", true)
     game.set("truck_pos", Vector2(7, -3))
