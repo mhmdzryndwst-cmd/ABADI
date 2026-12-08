@@ -3398,6 +3398,8 @@ func _try_sell() -> void:
     var previous_daily_earned := daily_earned
     var previous_lifetime_sales := lifetime_sales
     var previous_reputation := reputation
+    var previous_harvest := harvest
+    var previous_harvest_stock := harvest_stock.duplicate(true)
     var previous_cargo := cargo
     var previous_cargo_stock := cargo_stock.duplicate(true)
     var previous_carried_eggs := carried_eggs
@@ -3430,6 +3432,8 @@ func _try_sell() -> void:
         daily_earned = previous_daily_earned
         lifetime_sales = previous_lifetime_sales
         reputation = previous_reputation
+        harvest = previous_harvest
+        harvest_stock = previous_harvest_stock
         cargo = previous_cargo
         cargo_stock = previous_cargo_stock
         carried_eggs = previous_carried_eggs
