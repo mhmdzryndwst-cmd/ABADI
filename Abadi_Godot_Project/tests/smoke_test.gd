@@ -991,7 +991,7 @@ func _run_tests() -> void:
     if not _expect(int(game.call("_achievement_progress", 0)) == 31, "Harvest achievement should use lifetime harvest totals"): return
     if not _expect(int(game.call("_achievement_progress", 1)) == 5200, "Sales achievement should use lifetime sales totals"): return
     if not _expect(int(game.call("_achievement_progress", 2)) == 3, "Animal achievement should count both animal species"): return
-    if not _expect(int(game.call("_achievement_progress", 3)) == 3, "Vehicle achievement should count distinct owned vehicles"): return
+    if not _expect(int(game.call("_achievement_progress", 3)) == 31, "Second harvest achievement should use lifetime harvest totals"): return
     if not _expect(int(game.call("_achievement_progress", 4)) == 30, "Reputation achievement should use village reputation"): return
     if not _expect(int(game.call("_achievement_progress", 5)) == 2, "Building achievement should count owned development buildings"): return
 
