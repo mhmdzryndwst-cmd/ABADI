@@ -497,7 +497,8 @@ func _draw() -> void:
         _draw_menu_screen()
         return
     var center := get_viewport_rect().size * 0.5
-    camera_offset = center - _iso(truck_pos if in_vehicle else player_pos)
+    in_vehicle = false
+    camera_offset = center - _iso(player_pos)
     _draw_world()
     if house_inside:
         _draw_house_interior()
@@ -2395,7 +2396,7 @@ func _draw_game_panel() -> void:
                     "حرکت: جوی‌استیک سمت چپ یا کلیدهای WASD",
                     "کاشت، آبیاری و برداشت: ابزار را انتخاب کن و زمین را لمس کن",
                     "نزدیک حاج رضا برو و دکمه اقدام را برای گفتگو بزن",
-                    "محصول را با وانت بارگیری کن و در بازار بفروش",
+                    "محصولات برداشت‌شده را به بازار روستا ببر و بفروش",
                     "فروشگاه: خرید بذر، خوراک دام، مرغ، گاو، گوسفند و گسترش زمین",
                     "دامداری: هر دام جایگاه جدا دارد؛ خوراک بده و از آن‌ها مراقبت کن؛ گوسفند پشم می‌دهد.",
                     "دفتر روستا: مأموریت‌ها، دستاوردها و پاداش روزانه"
@@ -2903,9 +2904,7 @@ func _draw_minimap() -> void:
     draw_circle(rect.position + Vector2(125, 95), 12, Color("#f1d27b"))
     draw_circle(rect.position + Vector2(380, 86), 10, Color("#f1d27b"))
     var player := rect.position + Vector2(250, 150) + Vector2(player_pos.x * 7.0, player_pos.y * 4.0)
-    var truck := rect.position + Vector2(250, 150) + Vector2(truck_pos.x * 7.0, truck_pos.y * 4.0)
     draw_circle(player, 8, Color("#55b9e8"))
-    draw_circle(truck, 9, Color("#e5a84c"))
     _text_left("مزرعه", rect.position + Vector2(78, 45), 14, Color.WHITE, 90)
     _text_left("بازار", rect.position + Vector2(337, 45), 14, Color.WHITE, 90)
     _text_left("آبی: موقعیت تو", rect.position + Vector2(15, 285), 14, Color("#fff0c8"), 300)
@@ -3047,22 +3046,19 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_4: selected_tool = "fertilize"; _say("ابزار کود انتخاب شد.")
             KEY_5: selected_tool = "compost"; _say("ابزار کمپوست انتخاب شد.")
             KEY_P: selected_tool = "spray"; _say("سم‌پاش انتخاب شد.")
-            KEY_E: _toggle_vehicle()
+            # Vehicle controls removed from the game.
             KEY_SPACE: _use_tool()
-            KEY_L: _load_cargo()
+            # Cargo loading is no longer part of the player loop.
             KEY_B: _buy_animal()
             KEY_N: _buy_land()
-            KEY_V: _buy_next_vehicle()
-            KEY_F: _refuel()
-            KEY_R: _repair_vehicle()
+            # Vehicle shop and maintenance controls removed.
             KEY_H: show_help = not show_help; achievements_visible = false
             KEY_M: active_panel = GamePanel.MAP if active_panel != GamePanel.MAP else GamePanel.NONE
-            KEY_U: _upgrade_vehicle()
+            # No vehicle upgrades.
             KEY_K: _deliver_order()
             KEY_O: _buy_building()
             KEY_J: _claim_daily_reward()
-            KEY_BRACKETRIGHT: _cycle_vehicle(1)
-            KEY_BRACKETLEFT: _cycle_vehicle(-1)
+            # No vehicle selection.
 
     if event is InputEventScreenTouch:
         if event.pressed:
@@ -3127,13 +3123,6 @@ func _handle_game_pointer(pos: Vector2) -> void:
             _try_sell()
         elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
             _talk_to_villager()
-        elif in_vehicle:
-            if _near(truck_pos, Vector2(7, -3), 3.0):
-                _try_sell()
-            else:
-                _load_cargo()
-        elif player_pos.distance_to(truck_pos) <= 5.0:
-            _toggle_vehicle()
         else:
             _use_tool()
     elif pos.distance_to(joystick_center) < 100.0:
@@ -3162,9 +3151,7 @@ func _use_tool_at(screen_pos: Vector2) -> void:
     if best>=0 and best_dist<1.6: _apply_tool(best)
 
 func _use_tool() -> void:
-    if in_vehicle:
-        _interact_vehicle()
-        return
+    # The player now carries harvested goods directly; no vehicle interaction.
     var target := Vector2i(roundi(player_pos.x),roundi(player_pos.y))
     var best := -1
     var dist := 999.0
