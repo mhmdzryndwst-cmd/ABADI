@@ -1815,7 +1815,8 @@ func _draw_shop_building() -> void:
     draw_rect(Rect2(p + Vector2(18, -22), Vector2(19, 20)), Color("#9fc5c8"), true)
     draw_rect(Rect2(p + Vector2(-34, -67), Vector2(68, 17)), Color("#49372b"), true)
     draw_rect(Rect2(p + Vector2(-32, -65), Vector2(64, 13)), Color("#d6b66e"), false, 1.0)
-    # Shop entry is proximity-based; no permanent shop sign is displayed.
+    _text("بازار و پوشاک", p + Vector2(-28, -55), 10, Color("#fff0c8"))
+    # The same village shop now clearly advertises clothing as a real in-world service.
 
 func _draw_studio_billboard() -> void:
     var p := _world_point(Vector2(-2.2, 4.1))
@@ -2213,20 +2214,27 @@ func _draw_player() -> void:
     # Neck, face, hair and the recognizable straw farmer hat.
     draw_rect(Rect2(p + Vector2(-6, -11 + bob), Vector2(12, 10)), Color("#c58b65"), true)
     draw_rect(Rect2(p + Vector2(-11, -27 + bob), Vector2(22, 18)), Color("#dca47b"), true)
-    var hair_color := Color("#65442f")
-    draw_rect(Rect2(p + Vector2(-12, -28 + bob), Vector2(24, 7)), hair_color, true)
-    draw_rect(Rect2(p + Vector2(-12, -23 + bob), Vector2(5, 12)), hair_color, true)
-    draw_rect(Rect2(p + Vector2(7, -23 + bob), Vector2(5, 12)), hair_color, true)
-    if character_gender == 1:
-        draw_rect(Rect2(p + Vector2(-13, -25 + bob), Vector2(4, 17)), Color("#4c3329"), true)
-        draw_rect(Rect2(p + Vector2(9, -25 + bob), Vector2(4, 17)), Color("#4c3329"), true)
+    var hair_color := Color("#65442f") if character_gender == 0 else Color("#39283a")
+    if character_gender == 0:
+        # Male farmer: short cropped hair and a broad straw hat.
+        draw_rect(Rect2(p + Vector2(-12, -28 + bob), Vector2(24, 7)), hair_color, true)
+        draw_rect(Rect2(p + Vector2(-12, -23 + bob), Vector2(5, 10)), hair_color, true)
+        draw_rect(Rect2(p + Vector2(7, -23 + bob), Vector2(5, 10)), hair_color, true)
+        draw_rect(Rect2(p + Vector2(-19, -31 + bob), Vector2(38, 6)), Color("#8d693d"), true)
+        draw_rect(Rect2(p + Vector2(-13, -38 + bob), Vector2(26, 9)), Color("#bd9654"), true)
+        draw_rect(Rect2(p + Vector2(-10, -36 + bob), Vector2(20, 3)), Color("#d9b66f"), true)
+        draw_rect(Rect2(p + Vector2(-18, -28 + bob), Vector2(36, 3)), Color("#e2c27a"), true)
+    else:
+        # Female farmer: long side locks, a visible fringe and a flower clip; no hat.
+        draw_rect(Rect2(p + Vector2(-14, -29 + bob), Vector2(28, 9)), hair_color, true)
+        draw_rect(Rect2(p + Vector2(-14, -23 + bob), Vector2(6, 25)), hair_color, true)
+        draw_rect(Rect2(p + Vector2(8, -23 + bob), Vector2(6, 25)), hair_color, true)
+        draw_rect(Rect2(p + Vector2(-11, -27 + bob), Vector2(22, 5)), Color("#51384c"), true)
+        draw_rect(Rect2(p + Vector2(10, -28 + bob), Vector2(5, 5)), Color("#e9a5b6"), true)
+        draw_rect(Rect2(p + Vector2(12, -30 + bob), Vector2(2, 9)), Color("#f4d18a"), true)
     draw_rect(Rect2(p + Vector2(-7, -20 + bob), Vector2(3, 3)), Color("#382c27"), true)
     draw_rect(Rect2(p + Vector2(4, -20 + bob), Vector2(3, 3)), Color("#382c27"), true)
     draw_rect(Rect2(p + Vector2(-2, -15 + bob), Vector2(5, 3)), Color("#9c604e"), true)
-    draw_rect(Rect2(p + Vector2(-19, -31 + bob), Vector2(38, 6)), Color("#8d693d"), true)
-    draw_rect(Rect2(p + Vector2(-13, -38 + bob), Vector2(26, 9)), Color("#bd9654"), true)
-    draw_rect(Rect2(p + Vector2(-10, -36 + bob), Vector2(20, 3)), Color("#d9b66f"), true)
-    draw_rect(Rect2(p + Vector2(-18, -28 + bob), Vector2(36, 3)), Color("#e2c27a"), true)
     # Backpack strap and tiny stitched pocket make the farmer silhouette readable.
     draw_rect(Rect2(p + Vector2(10, -1 + bob), Vector2(3, 15)), Color("#59412e"), true)
     draw_rect(Rect2(p + Vector2(-10, 4 + bob), Vector2(8, 7)), Color("#805234"), true)
@@ -2378,6 +2386,7 @@ func _draw_game_panel() -> void:
                     _draw_item_icon(str(item["id"]), str(item["kind"]), r.position + Vector2(42, 42), Vector2(62, 62))
                     _text_left(str(item["name"]), r.position + Vector2(84, 31), 13, Color("#fff0c8"), 90)
                     _text_left(str(item["amount"]) + " عدد  •  " + str(item["price"]) + " سکه", r.position + Vector2(84, 57), 11, Color("#d9c18a"), 92)
+                _hud_button(clothing_rect, "👕 ورود مستقیم به لباس‌فروشی", Color("#81516a"))
                 _hud_button(shop_back_to_items_rect, "خدمات دیگر فروشگاه", Color("#526c43"))
             else:
                 _text_left("خدمات و توسعه‌های روستا", Vector2(365, 218), 15, Color("#d8d0bc"), 520)
@@ -2616,6 +2625,10 @@ func _handle_panel_input(pos: Vector2) -> void:
                 elif shop_cow_rect.has_point(pos): _buy_animal("cow")
                 elif shop_sheep_rect.has_point(pos): _buy_animal("sheep")
                 elif shop_back_to_items_rect.has_point(pos): shop_animal_view = false
+            elif clothing_rect.has_point(pos):
+                shop_clothing_view = true
+                shop_animal_view = false
+                return
             elif shop_back_to_items_rect.has_point(pos):
                 shop_services_view = not shop_services_view
             elif not shop_services_view:
