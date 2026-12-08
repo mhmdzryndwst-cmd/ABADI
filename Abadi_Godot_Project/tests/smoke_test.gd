@@ -587,20 +587,12 @@ func _run_tests() -> void:
     game.call("_tutorial_event", "harvest")
     game.call("_tutorial_event", "load")
     game.call("_tutorial_event", "sell")
-    if not _expect(bool(game.get("tutorial_completed")) and int(game.get("tutorial_step")) == game.get("TUTORIAL_STEPS").size(), "Completing the final tutorial event should finish the tutorial"): return
+    if not _expect(bool(game.get("tutorial_completed")) and int(game.get("tutorial_step")) == 4, "Completing the final tutorial event should finish the tutorial"): return
     game.call("_tutorial_event", "plant")
-    if not _expect(int(game.get("tutorial_step")) == 5, "Completed tutorial must not restart or advance again"): return
+    if not _expect(int(game.get("tutorial_step")) == 4, "Completed tutorial must not restart or advance again"): return
 
-    # Traffic density follows the selected graphics quality.
-    game.set("settings_quality", 0)
-    game.call("_make_traffic")
-    if not _expect((game.get("traffic") as Array).size() == 2, "Low graphics quality should create two traffic vehicles"): return
-    game.set("settings_quality", 1)
-    game.call("_make_traffic")
-    if not _expect((game.get("traffic") as Array).size() == 3, "Medium graphics quality should create three traffic vehicles"): return
-    game.set("settings_quality", 2)
-    game.call("_make_traffic")
-    if not _expect((game.get("traffic") as Array).size() == 4, "High graphics quality should create four traffic vehicles"): return
+    # The world no longer contains any rendered vehicles or road traffic.
+    if not _expect(not game.has_method("_draw_truck") and not game.has_method("_draw_traffic"), "Vehicle and traffic renderers must be absent"): return
 
     # Settings must survive a save/load round trip and clamp unsafe values.
     game.set("settings_quality", 1)
@@ -1245,8 +1237,7 @@ func _run_tests() -> void:
     var winter_price := int(game.call("_crop_market_value", "wheat", 1))
     if not _expect(winter_price > spring_price, "Stored wheat should have a higher market value in winter than spring"): return
     if not _expect((game.get("village_npcs") as Array).size() >= 2, "The village should include additional scheduled NPCs"): return
-    var engine_player := game.get("engine_audio_player") as AudioStreamPlayer
-    if not _expect(engine_player != null and engine_player.stream is AudioStreamGenerator, "The pickup should have a procedural engine audio stream"): return
+    if not _expect(not game.has_method("_draw_truck"), "No pickup renderer should remain in the game"): return
     game.set("day", 21)
     game.set("clock", 15.0)
     game.set("house_inside", true)
