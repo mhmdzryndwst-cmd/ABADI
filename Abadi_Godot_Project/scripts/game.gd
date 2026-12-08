@@ -446,22 +446,9 @@ func _process(delta: float) -> void:
         if move.length() > 1.0:
             move = move.normalized()
 
-    if in_vehicle:
-        if fuel > 0.0 and move.length() > 0.05:
-            var spec := _current_vehicle()
-            truck_angle += move.x * delta * 1.65
-            var forward := Vector2(sin(truck_angle), cos(truck_angle))
-            truck_speed = move.y * (float(spec["speed"]) + vehicle_engine_level * 0.45) * (1.0 - vehicle_damage * 0.006)
-            truck_pos += forward * truck_speed * delta
-            fuel = maxf(0.0, fuel - delta * (0.08 + absf(truck_speed) * 0.018) * (1.0 - vehicle_fuel_level * 0.12))
-            if absf(truck_pos.x) > 13.0 or absf(truck_pos.y) > 10.0:
-                truck_pos = truck_pos.clamp(Vector2(-12,-9), Vector2(12,9))
-                vehicle_damage = minf(100.0, vehicle_damage + 4.0)
-                _say("به مانع برخورد کردی؛ خودرو آسیب دید.")
-        else:
-            truck_speed = move_toward(truck_speed, 0.0, delta * 5.0)
-    else:
-        player_pos += move * player_speed * delta
+    player_pos += move * player_speed * delta
+    in_vehicle = false
+    truck_speed = 0.0
 
     for i in range(crop_stage.size()):
         if crop_stage[i] > 0 and crop_stage[i] < 3:
@@ -1270,11 +1257,9 @@ func _draw_world() -> void:
     _draw_iran_flag()
     _draw_farm_facilities()
     _draw_decor()
-    _draw_traffic()
     _draw_animals()
     _draw_villager()
     _draw_extra_villagers()
-    _draw_truck()
     _draw_player()
     _draw_weather_effects()
     _draw_season_effects()
@@ -2244,16 +2229,41 @@ func _draw_player() -> void:
     draw_rect(Rect2(p + Vector2(-8, 5 + bob), Vector2(4, 2)), Color("#d8ad67"), true)
 
 
+func _draw_resource_icon(kind: String, center: Vector2) -> void:
+    match kind:
+        "coin":
+            draw_circle(center, 8, Color("#9b6b28"))
+            draw_circle(center, 6, Color("#f0c85e"))
+            draw_circle(center, 3, Color("#ffe7a0"))
+        "diamond":
+            draw_colored_polygon(PackedVector2Array([center + Vector2(0, -9), center + Vector2(8, -2), center + Vector2(0, 9), center + Vector2(-8, -2)]), Color("#6fc9e8"))
+            draw_line(center + Vector2(0, -7), center + Vector2(0, 6), Color("#e0f8ff"), 1.5)
+            draw_line(center + Vector2(-5, -2), center + Vector2(5, -2), Color("#e0f8ff"), 1.0)
+        "seed":
+            draw_ellipse_safe(center, Vector2(5, 8), Color("#8ab66a"))
+            draw_line(center + Vector2(-1, 5), center + Vector2(4, -5), Color("#d5edaa"), 1.5)
+        "crop":
+            draw_line(center + Vector2(0, 7), center + Vector2(0, -6), Color("#8bb66b"), 2.0)
+            draw_colored_polygon(PackedVector2Array([center + Vector2(0, -3), center + Vector2(-8, -8), center + Vector2(-7, -1)]), Color("#8fbd68"))
+            draw_colored_polygon(PackedVector2Array([center + Vector2(0, -5), center + Vector2(8, -10), center + Vector2(7, -2)]), Color("#a6ca70"))
+
 func _draw_hud() -> void:
     # Compact, readable top strip: date and a dedicated clock block.
     draw_rect(Rect2(18, 18, 455, 112), Color(0.035, 0.075, 0.06, 0.92), true)
     draw_rect(Rect2(18, 18, 455, 112), Color("#c7a45e"), false, 1.5)
-    _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 48), 19, Color("#f5dfaa"), 330)
-    draw_rect(Rect2(350, 29, 105, 45), Color("#263d30"), true)
-    draw_rect(Rect2(350, 29, 105, 45), Color("#d8b66d"), false, 1.2)
-    _text_left("%02d:00" % int(clock), Vector2(360, 61), 25, Color("#fff0c8"), 88)
-    _text_left("سکه %d   •   الماس %d   •   بذر %d   •   محصول %d" % [money, diamonds, seeds, harvest], Vector2(36, 83), 16, Color.WHITE, 410)
-    _text_left("هوا  %s   •   مرغ %d   گاو %d   گوسفند %d" % [_weather_name(), chickens, cows, sheep], Vector2(36, 111), 14, Color("#d5e5cf"), 410)
+    _text_left("آبادی  •  روز %d  •  %s  •  سال %d" % [day, _season_name(), _season_year()], Vector2(36, 46), 17, Color("#f5dfaa"), 310)
+    draw_rect(Rect2(365, 25, 91, 37), Color("#263d30"), true)
+    draw_rect(Rect2(365, 25, 91, 37), Color("#d8b66d"), false, 1.0)
+    _text_left("%02d:00" % int(clock), Vector2(376, 51), 18, Color("#fff0c8"), 72)
+    _draw_resource_icon("coin", Vector2(47, 78))
+    _text_left("%d" % money, Vector2(61, 83), 14, Color("#fff0c8"), 62)
+    _draw_resource_icon("diamond", Vector2(143, 78))
+    _text_left("%d" % diamonds, Vector2(157, 83), 14, Color("#bfeaff"), 50)
+    _draw_resource_icon("seed", Vector2(237, 78))
+    _text_left("%d" % seeds, Vector2(251, 83), 14, Color("#d5efb5"), 45)
+    _draw_resource_icon("crop", Vector2(324, 78))
+    _text_left("%d" % harvest, Vector2(338, 83), 14, Color("#f3d89a"), 45)
+    _text_left("هوا %s  •  مرغ %d  گاو %d  گوسفند %d" % [_weather_name(), chickens, cows, sheep], Vector2(36, 111), 13, Color("#d5e5cf"), 410)
     _hud_button(pause_button_rect, "تنظیمات", Color("#594532"))
     var farm_info := _farm_status()
     # Tutorial and farm status sit together directly below the date/time strip.
@@ -2372,14 +2382,6 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_animal_rect, "خرید دام", Color("#526c43"))
                 _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
                 _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
-                var next_vehicle_index := -1
-                for vehicle_option in range(vehicles.size()):
-                    if not owned_vehicles.has(vehicle_option):
-                        next_vehicle_index = vehicle_option
-                        break
-                var vehicle_cost_label := "همه خودروها خریداری شده‌اند" if next_vehicle_index < 0 else ("هزینه: %d سکه + %d الماس" % [int(vehicles[next_vehicle_index]["price"]), int(vehicles[next_vehicle_index].get("diamonds", 0))])
-                _text_left(vehicle_cost_label, Vector2(640, 366), 12, Color("#f0d99f"), 240)
-                _hud_button(shop_vehicle_rect, "خرید خودروی بعدی", Color("#4b5961"))
                 _hud_button(shop_order_rect, "تحویل سفارش", Color("#66513a"))
                 _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
                 _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
@@ -2394,7 +2396,7 @@ func _draw_game_panel() -> void:
                     "کاشت، آبیاری و برداشت: ابزار را انتخاب کن و زمین را لمس کن",
                     "نزدیک حاج رضا برو و دکمه اقدام را برای گفتگو بزن",
                     "محصول را با وانت بارگیری کن و در بازار بفروش",
-                    "فروشگاه: خرید بذر، خوراک دام، مرغ، گاو، گوسفند، زمین و خودرو",
+                    "فروشگاه: خرید بذر، خوراک دام، مرغ، گاو، گوسفند و گسترش زمین",
                     "دامداری: هر دام جایگاه جدا دارد؛ خوراک بده و از آن‌ها مراقبت کن؛ گوسفند پشم می‌دهد.",
                     "دفتر روستا: مأموریت‌ها، دستاوردها و پاداش روزانه"
                 ]
@@ -2966,9 +2968,6 @@ func _draw_touch_controls() -> void:
     draw_rect(seed_slot, Color("#d8b66d", 0.95), false, 2.0)
     _draw_item_icon(str(crop_catalog[selected_crop]["id"]), "seed", seed_slot.get_center() + Vector2(0, -4), Vector2(34, 34))
     _text_left("×%d" % int(seed_stock.get(str(crop_catalog[selected_crop]["id"]), 0)), Vector2(702, 679), 12, Color("#fff0c8"), 56)
-    if in_vehicle or player_pos.distance_to(truck_pos) <= 5.0:
-        var vehicle_prompt := "پیاده شو" if in_vehicle else "سوار وانت شو"
-        _hud_button(vehicle_toggle_rect, vehicle_prompt, Color("#4b5961"), true)
     _hud_button(action_button_rect, "اقدام", Color("#315d83"))
 
 
@@ -3117,11 +3116,6 @@ func _handle_game_pointer(pos: Vector2) -> void:
         selected_tool = "spray"
     elif tool_compost_rect.has_point(pos):
         selected_tool = "compost"
-    elif vehicle_toggle_rect.has_point(pos) and (in_vehicle or player_pos.distance_to(truck_pos) <= 5.0):
-        _toggle_vehicle()
-    elif (in_vehicle or player_pos.distance_to(truck_pos) <= 5.0) and pos.distance_to(_world_point(truck_pos)) <= 92.0:
-        # The truck itself is also a large, forgiving touch target on mobile.
-        _toggle_vehicle()
     elif action_button_rect.has_point(pos):
         if not in_vehicle and _near(player_pos, Vector2(-4, -2), 2.8):
             active_panel = GamePanel.HOUSE
