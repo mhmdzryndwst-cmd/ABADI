@@ -85,7 +85,7 @@ var mission_defs: Array[Dictionary] = [
     {"title":"اولین برداشت", "desc":"۱۲ واحد محصول برداشت کن", "target":12, "reward":900, "kind":"harvest"},
     {"title":"تاجر روستا", "desc":"۳۰۰۰ سکه از فروش به دست بیاور", "target":3000, "reward":1400, "kind":"sales"},
     {"title":"دامدار نمونه", "desc":"۵ محصول دامی جمع‌آوری کن", "target":5, "reward":1100, "kind":"animal"},
-    {"title":"راننده حرفه‌ای", "desc":"با وانت به بازار برو و محصول بفروش", "target":1, "reward":1800, "kind":"delivery"}
+    {"title":"بازرگان روستا", "desc":"محصولاتت را در بازار بفروش", "target":3000, "reward":1800, "kind":"sales"}
 ]
 
 var crop_cells: Array[Vector2i] = []
@@ -179,7 +179,7 @@ var achievement_defs: Array[Dictionary] = [
     {"title":"دانه امید", "desc":"۳۰ محصول برداشت کن", "reward":500, "kind":"harvest", "target":30},
     {"title":"اولین معامله", "desc":"۵۰۰۰ سکه فروش ثبت کن", "reward":700, "kind":"sales", "target":5000},
     {"title":"دامدار کوچک", "desc":"۳ حیوان پرورش بده", "reward":600, "kind":"animals", "target":3},
-    {"title":"ناوگان روستا", "desc":"۳ خودروی متفاوت بخر", "reward":1200, "kind":"vehicles", "target":3},
+    {"title":"کشاورز باتجربه", "desc":"۵۰ محصول برداشت کن", "reward":1200, "kind":"harvest", "target":50},
     {"title":"آشنای آبادی", "desc":"اعتبار روستا را به ۳۰ برسان", "reward":900, "kind":"reputation", "target":30},
     {"title":"سازنده آینده", "desc":"هر دو ساختمان توسعه‌ای را بساز", "reward":1800, "kind":"buildings", "target":2}
 ]
@@ -187,8 +187,7 @@ const TUTORIAL_STEPS := [
     {"id":"plant", "text":"قدم اول: نزدیک زمین شو و یک بذر بکار."},
     {"id":"water", "text":"قدم دوم: محصول کاشته‌شده را آبیاری کن."},
     {"id":"harvest", "text":"قدم سوم: پس از رشد محصول، آن را برداشت کن."},
-    {"id":"load", "text":"قدم چهارم: سوار وانت شو و محصول را بارگیری کن."},
-    {"id":"sell", "text":"قدم آخر: به بازار برو و محصولت را بفروش."}
+    {"id":"sell", "text":"قدم چهارم: محصولات برداشت‌شده را به بازار روستا ببر و بفروش."}
 ]
 var order_defs: Array[Dictionary] = [
     {"name":"سفارش سبزی‌فروش", "kind":"crop", "target":12, "reward":1800},
@@ -994,6 +993,8 @@ func _deliver_order() -> void:
 
     # Snapshot every affected value before consuming inventory. If persistence
     # fails, rollback must restore the original cargo, not the already-consumed state.
+    var previous_harvest := harvest
+    var previous_harvest_stock := harvest_stock.duplicate(true)
     var previous_cargo := cargo
     var previous_cargo_stock := cargo_stock.duplicate(true)
     var previous_carried_milk := carried_milk
@@ -1036,6 +1037,8 @@ func _deliver_order() -> void:
 
     # Delivery consumes inventory, so persist the cargo and order ledger together.
     if not _save_game_silent():
+        harvest = previous_harvest
+        harvest_stock = previous_harvest_stock
         cargo = previous_cargo
         cargo_stock = previous_cargo_stock
         carried_milk = previous_carried_milk
@@ -2162,7 +2165,7 @@ func _talk_to_villager() -> void:
     if mission_index == 0:
         line = "اول چند بذر بکار و محصولت را آبیاری کن؛ زمین با صبر به تو برکت می‌دهد."
     elif mission_index == 1:
-        line = "محصول رسیده را با وانت به بازار ببر؛ صبح‌ها قیمت‌ها را بررسی کن."
+        line = "محصول رسیده را به بازار روستا ببر و بفروش؛ صبح‌ها قیمت‌ها را بررسی کن."
     elif villager_friendship >= 10:
         line = "به تو اعتماد دارم؛ اگر همین‌طور ادامه بدهی، این روستا روزی به یک آبادی بزرگ تبدیل می‌شود."
     elif weather_state == 2:
@@ -2383,9 +2386,6 @@ func _draw_game_panel() -> void:
                 _hud_button(shop_land_rect, "گسترش زمین", Color("#405b70"))
                 _hud_button(shop_building_rect, "ساخت‌وساز", Color("#66513a"))
                 _hud_button(shop_order_rect, "تحویل سفارش", Color("#66513a"))
-                _hud_button(shop_refuel_rect, "سوخت‌گیری", Color("#405b70"))
-                _hud_button(shop_repair_rect, "تعمیر خودرو", Color("#66513a"))
-                _hud_button(shop_upgrade_rect, "ارتقای موتور، ظرفیت و باک خودرو", Color("#526c43"))
                 _hud_button(clothing_rect, "ورود به لباس‌فروشی", Color("#81516a"))
                 _hud_button(shop_back_to_items_rect, "بازگشت به بذر و لوازم", Color("#526c43"))
         GamePanel.JOURNAL:
@@ -2631,11 +2631,7 @@ func _handle_panel_input(pos: Vector2) -> void:
                 elif shop_animal_rect.has_point(pos): shop_animal_view = true
                 elif shop_land_rect.has_point(pos): _buy_land()
                 elif shop_building_rect.has_point(pos): _buy_building()
-                elif shop_vehicle_rect.has_point(pos): _buy_next_vehicle()
                 elif shop_order_rect.has_point(pos): _deliver_order()
-                elif shop_refuel_rect.has_point(pos): _refuel()
-                elif shop_repair_rect.has_point(pos): _repair_vehicle()
-                elif shop_upgrade_rect.has_point(pos): _upgrade_vehicle()
                 elif clothing_rect.has_point(pos): shop_clothing_view = true; shop_animal_view = false
         GamePanel.JOURNAL:
             if journal_reward_rect.has_point(pos): _claim_daily_reward()
@@ -2912,7 +2908,7 @@ func _draw_minimap() -> void:
     draw_circle(truck, 9, Color("#e5a84c"))
     _text_left("مزرعه", rect.position + Vector2(78, 45), 14, Color.WHITE, 90)
     _text_left("بازار", rect.position + Vector2(337, 45), 14, Color.WHITE, 90)
-    _text_left("آبی: تو     طلایی: وانت", rect.position + Vector2(15, 285), 14, Color("#fff0c8"), 300)
+    _text_left("آبی: موقعیت تو", rect.position + Vector2(15, 285), 14, Color("#fff0c8"), 300)
 
 func _advance_mission(kind: String, amount: int, persist: bool = true) -> void:
     if amount <= 0 or mission_index < 0 or mission_index >= mission_defs.size():
@@ -3127,6 +3123,8 @@ func _handle_game_pointer(pos: Vector2) -> void:
             shop_animal_view = false
         elif not in_vehicle and (_near(player_pos, Vector2(-5, -4), 2.2) or _near(player_pos, Vector2(-5, -6), 2.2) or _near(player_pos, Vector2(-9, -7), 2.2)):
             _care_for_animals()
+        elif not in_vehicle and _near(player_pos, Vector2(7, -3), 3.0):
+            _try_sell()
         elif not in_vehicle and _near(player_pos, villager_pos, 1.8):
             _talk_to_villager()
         elif in_vehicle:
@@ -3381,23 +3379,20 @@ func _crop_market_value(crop_id: String, quantity: int) -> int:
     return maxi(0, int(round(float(base_price * quantity * market_price) / float(CROP_SELL_PRICE) * seasonal_factor * scarcity_factor)))
 
 func _try_sell() -> void:
-    if not in_vehicle:
-        _say("برای فروش باید با وانت به بازار بروی.")
+    if not _near(player_pos, Vector2(7, -3), 3.0):
+        _say("برای فروش محصولات به بازار روستا نزدیک شو.")
         return
-    if not _near(truck_pos,Vector2(7,-3),3.0):
-        _say("برای فروش، وانت را تا بازار بران.")
-        return
-    var typed_cargo := _typed_crop_stock_total(cargo_stock)
-    if typed_cargo < 0 or typed_cargo != cargo:
-        _say("موجودی بار با اطلاعات محصولات هم‌خوانی ندارد؛ فروش لغو شد.")
+    var typed_harvest := _typed_crop_stock_total(harvest_stock)
+    if typed_harvest < 0 or typed_harvest != harvest:
+        _say("موجودی محصولات با اطلاعات انبار هم‌خوانی ندارد؛ فروش لغو شد.")
         return
     var crop_earned := 0
     for crop in crop_catalog:
         var crop_id := str(crop["id"])
-        crop_earned += _crop_market_value(crop_id, int(cargo_stock.get(crop_id, 0)))
+        crop_earned += _crop_market_value(crop_id, int(harvest_stock.get(crop_id, 0)))
     var earned := crop_earned + carried_eggs * EGG_PRICE + carried_milk * MILK_PRICE + carried_wool * 140
     if earned <= 0:
-        _say("بار وانت خالی است.")
+        _say("محصولی برای فروش همراهت نیست.")
         return
     var previous_money := money
     var previous_daily_earned := daily_earned
@@ -3418,10 +3413,10 @@ func _try_sell() -> void:
     lifetime_sales += earned
     reputation += maxi(1, int(earned / 1500))
     _advance_mission("sales", earned, false)
-    if cargo > 0:
-        _advance_mission("delivery", 1, false)
     cargo = 0
+    harvest = 0
     for crop in crop_catalog:
+        harvest_stock[str(crop["id"])] = 0
         cargo_stock[str(crop["id"])] = 0
     carried_eggs = 0
     carried_milk = 0
